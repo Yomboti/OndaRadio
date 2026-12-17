@@ -125,6 +125,11 @@ El usuario probó Radio Paradise y la captura mostró *«En vivo / Conectando co
 - **Radio Caroline sí tiene historial oficial en su web**: `https://www.radiocaroline.co.uk/acrcloud/songhistory.json` (el mismo que usa su `nowplaying.js`) devuelve `artist/title/album/display`. Su servidor **no manda CORS** (`Access-Control-Allow-Origin` ausente), así que desde GitHub Pages el navegador puede bloquearlo; se deja como intento honesto y el ICY/AARCloud darán el título real sin depender de CORS en la app Android. Ejemplo leído hoy: True Lies — Passchendaele.
 - MangoRadio (laut.fm): el flujo sí expone ICY y CORS con `Icy-Metadata` permitido (verificado OPTIONS 200 + `ACEH=icy-metaint`), y su API `current_song` existe; desde la web puede fallar por CORS en la API, cubierto por ICY.
 
+
+### Paso 12 — Ajustes ya no asoma al subir el reproductor (2026-12-17)
+El usuario mostró en captura que, al subir el reproductor, aparecía abajo la cabecera *«⚙️ Ajustes»* y preguntó por qué, si debería salir solo con el botón de ajustes. Causa: `#settingsSheet` estaba **anidado dentro de `#sheet`** en el HTML, así que heredaba la animación de subida del reproductor y se asomaba (estaba oculto solo por `translateY(102%)`, sin `visibility`, y de hecho el menú ⋮ **no estaba cableado** en el script: no había ningún `onclick` para abrir Ajustes).
+Corrección: (1) el reproductor `#sheet` se cierra antes del menú ⋮ — Ajustes y el menú quedan como hermanos fuera del reproductor; (2) `#settingsSheet` queda `visibility:hidden;pointer-events:none` hasta que tenga `.open`; (3) se cablea el menú ⋮: **⋮ → Ajustes del reproductor** abre Ajustes, **Conseguir esta canción / Enlaces** abren Ajustes y desplazan a su sección, **Ecualizador** abre el EQ, **✕** cierra el menú, y **←** en Ajustes lo cierra. Nada de Ajustes aparece al subir el reproductor.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
