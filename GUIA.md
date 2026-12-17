@@ -200,6 +200,11 @@ Con captura de MANGORADIO el usuario reporto: dos «EN VIVO» (titulo + pastilla
 - **Panel sin botones**: causa — `renderQuality()` corria antes de terminar `loadVariants()` y pintaba el estado de 1 senal; si la busqueda tardaba, el panel quedaba en ese estado estatico. Ahora hay estado **«Buscando las calidades…»** con boton **↻ Buscar calidades** siempre cableado (reintenta `loadVariants`), `variantsLoading` durante la carga y `.qbtns` con altura minima para que el espacio nunca se vea muerto.
 - **MangoRadio verificado**: el directorio devuelve **1** entrada y su `status-json.xsl` da 401 — solo publica una senal (MP3 128). El panel lo dice honestamente («solo tiene 1 señal: MP3 · 128 kbps») en vez de inventar botones. Paradise (6) y Dance Wave (5) si muestran botones reales.
 
+
+### Paso 24 — Calidades como botoncitos de numero bajo el volumen (2026-12-17)
+Pedido del usuario con captura: eliminar el cuadro grande de calidad y ponerlo **debajo del volumen**, en **botoncitos sencillos con el numero de cada calidad, rectangulares con bordes redondos, en una sola fila, sin nombre** («cuando pones el numero ya se sabe que es»).
+Correccion: se elimino `#qualityPanel` completo (HTML+CSS+JS viejo) y nacio `#qualityRow` bajo `#volRow` dentro de la zona de transporte: una sola fila `nowrap` con scroll horizontal si no caben, botones `54px` minimos con radio 12px. `renderQuality()` pinta **solo el numero** (320, 192, 128, 64…) — deduplicado por numero+formato para no perder formatos repetidos en el mismo numero al cambiar de senal; el formato/bitrate completo sigue saliendo en el aviso al tocar («Señal: AAC · 320 kbps»). Si hay 1 senal: numero marcado + boton **↻** para rebuscar.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
