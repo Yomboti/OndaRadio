@@ -671,15 +671,8 @@ async function pollSongViaApi(u){
     }catch(e){}
     return null;
   }
-  // laut.fm (ej. MangoRadio): current_song
-  if(host.includes("laut.fm")){
-    const slug=stationSlugFromUrl(u.href);
-    if(slug){
-      const j=await(await fetch("https://api.laut.fm/station/"+encodeURIComponent(slug)+"/current_song")).json();
-      if(j&&j.title) return {song:((j.artist&&j.artist.name)?j.artist.name+" - ":"")+j.title, src:"api"};
-    }
-    return null;
-  }
+  // laut.fm: su API current_song NO manda CORS (verificado) -> no gastar el turno; manda el ICY del flujo
+  if(host.includes("laut.fm")) return null;
   return null;
 }
 async function pollSongViaIcecast(u){
@@ -703,8 +696,11 @@ async function pollSongViaShoutcast(u){
   return null;
 }
 function icyHttpsUrl(raw){ try{ const x=new URL(raw); if(x.protocol==="http:"&&location.protocol==="https:") x.protocol="https:"; return x.href; }catch(e){ return raw; } }
+let icyUrlNow="";
 function startIcyReader(url){
   url=icyHttpsUrl(url);
+  if(icyAbort&&icyUrlNow===url) return; /* lector31: ya hay uno vivo para esta señal, no reiniciar */
+  icyUrlNow=url;
   // Lee el StreamTitle del flujo real (ICY). Solo funciona si el servidor
   // permite CORS (Access-Control-Allow-Origin) y expone icy-metaint.
   stopIcyReader();
@@ -715,10 +711,11 @@ function startIcyReader(url){
       if(!mi||!res.body||!res.body.getReader){ icyAbort=null; return; }
       icyMetaInt=parseInt(mi,10);
       const reader=res.body.getReader();
-      let sinceMeta=0, metaLeft=null, metaBytes=[];
+      let buf=new Uint8Array(0), sinceMeta=0, metaLeft=-1;
+      const concat=(a,b)=>{ const c=new Uint8Array(a.length+b.length); c.set(a); c.set(b,a.length); return c; };
       const onMeta=(arr)=>{
         try{
-          let mtxt=""; try{ mtxt=new TextDecoder("utf-8",{fatal:false}).decode(new Uint8Array(arr)); }catch(e){ mtxt=""; }
+          let mtxt=""; try{ mtxt=new TextDecoder("utf-8",{fatal:false}).decode(arr); }catch(e){ mtxt=""; }
           let mm=mtxt.match(/StreamTitle='([^']*)'/);
           if(!mm){ let s1=""; for(let i=0;i<arr.length;i++) s1+=String.fromCharCode(arr[i]); mm=s1.match(/StreamTitle='([^']*)'/); }
           if(mm&&mm[1].trim()&&!isJunkTitle(mm[1].trim())){
@@ -731,20 +728,21 @@ function startIcyReader(url){
         while(!ac.signal.aborted){
           const {done,value}=await reader.read();
           if(done) break;
-          let off=0;
-          while(off<value.length){
-            if(metaLeft===null){
-              const take=Math.min(icyMetaInt-sinceMeta, value.length-off);
-              sinceMeta+=take; off+=take;
-              if(sinceMeta>=icyMetaInt){ metaLeft=-1; sinceMeta=0; }
-            }else if(metaLeft===-1){
-              metaLeft=value[off]*16; off++;
-              if(metaLeft===0) metaLeft=null; else metaBytes=[];
+          buf=concat(buf,value);
+          let guard=0;
+          while(buf.length>0&&guard++<10000){
+            if(metaLeft<0){
+              const need=icyMetaInt-sinceMeta;
+              if(buf.length<need) break;
+              buf=buf.subarray(need); sinceMeta=0;
+              if(buf.length<1) break;
+              const mlen=buf[0]*16; buf=buf.subarray(1);
+              if(mlen===0){ metaLeft=-1; }
+              else metaLeft=mlen;
             }else{
-              const take=Math.min(metaLeft-metaBytes.length, value.length-off);
-              for(let i=0;i<take;i++) metaBytes.push(value[off+i]);
-              off+=take;
-              if(metaBytes.length>=metaLeft){ metaLeft=null; const mb=metaBytes; metaBytes=[]; onMeta(mb); }
+              if(buf.length<metaLeft) break;
+              const mb=buf.subarray(0,metaLeft); buf=buf.subarray(metaLeft); metaLeft=-1;
+              onMeta(mb);
             }
           }
         }
@@ -770,9 +768,9 @@ async function pollSong(){
   songMisses++;
   if(!songInfo) startIcyReader(url);
   if(!songInfo){const _el=$("#songArtist"); if(_el&&!/suena|no dice/i.test(_el.textContent)) _el.textContent="Buscando qué suena ahora…";}
-  if(songMisses>=2&&!songInfo){
+  if(songMisses>=3&&!songInfo){
     const el=$("#songArtist");
-    if(el&&!/buscador/i.test(el.textContent)) el.textContent="Esta emisora no dice qué suena — escribe la canción abajo o busca en Descargar 🎵";
+    if(el&&!/buscador/i.test(el.textContent)) el.textContent="Buscando qué suena… si no aparece, usa 🔍 abajo";
   }
 }
 async function applySong(raw,termOverride){
