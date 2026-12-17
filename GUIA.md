@@ -225,6 +225,10 @@ Recordatorio del usuario (17:24): solo radios de musica en toda la cascada. Apli
 
 Pedido del usuario: «que salte primero Radio Browser, despues la segunda que mas radio tiene y despues la que menos radio tiene. Todo por cantidad». Orden aplicado a la cascada de servidores: **1º Radio Browser (69.456 emisoras)** con sus mirrors; **2º laut.fm (17.162 estaciones)**; **3º SomaFM (51 canales)**. Si el 1º falla tras reintentos, se escanea el 2º (con el texto/genero buscado) y solo si ese no da nada, el 3º. El aviso en pantalla lo refleja («por cantidad: laut.fm 2º · SomaFM 3º»).
 
+
+### Paso 29 — Titulo de cancion y fila de calidad en laut.fm (2026-12-17)
+Con captura de Eurodance (laut.fm, sonando 0:54): el usuario reporta que no ve la señal (fila de calidades) ni la cancion («En vivo / Conectando con la emisora…» fijo). Verificacion en vivo: el flujo de Eurodance **si** trae ICY (`icy-metaint 16000`, StreamTitle leido: *Sophie - My World*) y su `current_song` existe (sin CORS). Causas: (1) el texto «Conectando…» del evento `waiting`/playStation quedaba fijo si el primer poll fallaba (miss<2 no pintaba nada); (2) `loadVariants()` para una estacion laut buscaba en Radio Browser (hoy 503: tarda/falla) antes de pintar la fila. Correcciones: `waiting` ya no pisa y `pollSong` refresca a «Buscando qué suena ahora…» mientras no haya titulo; para estaciones laut.fm, `loadVariants` devuelve su **única señal directa** al instante (sin RB); transporte compactado para que volumen + fila `128` entren en la primera pantalla.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
