@@ -299,8 +299,12 @@ async function applySong(raw,termOverride){
 }
 function baseName(n){return (n||"").toLowerCase().replace(/\(.*?\)/g," ").replace(/\b(320k?aac|320|256|192|1441|128|96|64|32|flac\+meta|flac|aac\+|aac|mp3|ogg|opus|hls|hd|eu|us|uk|aac\+meta)\b/gi," ").replace(/[^a-z0-9 ]/gi," ").replace(/\s+/g," ").trim()}
 function isJunkTitle(t){if(!t)return true;const s=String(t).trim();if(!s||s.length<3)return true;const l=s.toLowerCase();if(/^https?:\/\//i.test(s))return true;if(/tracklist/i.test(l))return true;if(/^\d+\s*kbps?\b/i.test(s)&&s.length<14)return true;if(!/[a-záéíóúñüàèìòù]{2,}/i.test(s)&&/[0-9]/.test(s))return true;return false}
+function fibHost(u){try{const h=new URL(u).hostname;return !/\.|^localhost$/.test(h)||/^\d+\.\d+\.\d+\.\d+$/.test(h)}catch(e){return true}}
+function fibPath(u){try{const p=new URL(u).pathname;return p==="/"||p===""||/\/$/.test(p)}catch(e){return false}}
+function fibScore(s){let sc=0;const u=s.url_resolved||s.url||"";if(/^https:/i.test(u))sc+=3;if(!fibHost(u))sc+=10;if(!fibPath(u))sc+=5;sc+=(s.bitrate||0)/1000;return sc}
+function sortByFib(a){return (a||[]).slice().sort((x,y)=>((fibScore(y)-fibScore(x))||(effBitrate(y)-effBitrate(x))))}
 function streamKey(u){try{const x=new URL(u);return x.hostname+"|"+x.pathname.toLowerCase().replace(/\.(mp3|aac|ogg|opus|pls|m3u8?)$/,"")}catch(e){return u}}
-function groupStations(list){const groups=new Map();(list||[]).forEach(s=>{if(!s.url_resolved)return;const key=baseName(s.name)||s.name;if(!groups.has(key))groups.set(key,[]);const g=groups.get(key);const k=streamKey(s.url_resolved);if(!g.some(x=>streamKey(x.url_resolved)===k))g.push(s)});groups.forEach(g=>g.sort((a,b)=>((b.bitrate||0)-(a.bitrate||0))));return groups}
+function groupStations(list){const groups=new Map();(list||[]).forEach(s=>{if(!s.url_resolved)return;const key=baseName(s.name)||s.name;if(!groups.has(key))groups.set(key,[]);const g=groups.get(key);const k=streamKey(s.url_resolved);if(!g.some(x=>streamKey(x.url_resolved)===k))g.push(s)});groups.forEach(g=>{const best=new Map();g.forEach(s=>{const k=streamKey(s.url_resolved);const old=best.get(k);if(!old||fibScore(s)>fibScore(old))best.set(k,s)});const arr=Array.from(best.values());arr.sort((a,b)=>((fibScore(b)-fibScore(a))||(effBitrate(b)-effBitrate(a))));g.length=0;g.push(...arr)});return groups}
 function findSiblings(st){if(!st)return null;const g=groupStations(stations.length?stations:CURATED).get(baseName(st.name));if(g&&g.length>1)return g;if(g&&g.length===1)return g;return null}
 async function fetchIcecastVariants(st){
   const out=[];try{const u=new URL(st.url_resolved||st.url);const j=await(await fetch(u.origin+"/status-json.xsl")).json();
@@ -315,7 +319,7 @@ async function loadVariants(st){
   if(!sibs||sibs.length<=1){try{const q=encodeURIComponent(baseName(st.name)||st.name);const data=await api("/stations/search?hidebroken=true&limit=60&order=votes&reverse=true&name="+q);const g=groupStations(data).get(baseName(st.name));if(g&&g.length>1)sibs=g;}catch(e){}}
   if(!sibs||sibs.length<=1){const ice=await fetchIcecastVariants(st);if(ice.length>1)sibs=ice;}
   if(!sibs){sibs=[st];}
-  sibs=sibs.slice().sort((a,b)=>((effBitrate(b)||0)-(effBitrate(a)||0)));
+  sibs=sortByFib(sibs);
   const seen=new Set();sibs=sibs.filter(s=>{const k=streamKey(s.url_resolved||s.url);if(seen.has(k))return false;seen.add(k);return true});
   siblingList=sibs;return sibs;
 }
@@ -331,7 +335,8 @@ function renderQuality(){
   panel.classList.add("on");
   $("#qualityDesc").textContent="Esta emisora transmite en varias calidades. Toca para cambiar la señal:";
   const curKey=current?streamKey(current.url_resolved||current.url):"";
-  box.innerHTML=effSibs.map((s,i)=>`<button type="button" class="qbtn${streamKey(s.url_resolved||s.url)===curKey?" on":""}" data-qi="${i}">${qualityLabel(s)}</button>`).join("");
+  const seenLab=new Set();const uniqSibs=effSibs.filter(s=>{const l=qualityLabel(s);if(seenLab.has(l))return false;seenLab.add(l);return true});
+  box.innerHTML=uniqSibs.map((s,i)=>`<button type="button" class="qbtn${streamKey(s.url_resolved||s.url)===curKey?" on":""}" data-qi="${effSibs.indexOf(s)}">${qualityLabel(s)}</button>`).join("");
   box.querySelectorAll("[data-qi]").forEach(b=>b.onclick=()=>{const s=effSibs[+b.dataset.qi];if(s)switchQuality(s)});
 }
 function switchQuality(s){
@@ -344,7 +349,8 @@ function switchQuality(s){
 }
 async function maybePickBest(){
   if(!bestQualityPref||!siblingList||siblingList.length<=1||!current)return;
-  const best=siblingList[0];if(best&&streamKey(best.url_resolved)!==streamKey(current.url_resolved||current.url))switchQuality(best);
+  const pool=(qMode==="low")?siblingList.filter(s=>effBitrate(s)<=128):siblingList;
+  const best=pool[0]||siblingList[0];if(best&&streamKey(best.url_resolved)!==streamKey(current.url_resolved||current.url))switchQuality(best);
 }
 function songQuery(){if(songInfo&&(songInfo.artist||songInfo.title))return((songInfo.artist?songInfo.artist+" ":"")+songInfo.title).trim();const q=$("#songQ").value.trim();if(q)return q;return current?current.name:""}
 function updateDownloadLinks(){
@@ -377,7 +383,7 @@ $("#miniInfo").onclick=openSheet;
 function togglePlay(){if(!audio.src)return;if(audio.paused){audio.play().catch(()=>toast("No pude reproducir esta señal"))}else audio.pause()}
 audio.addEventListener("play",()=>{$("#playBtn").textContent="⏸";$("#miniPlay").textContent="⏸";document.body.classList.add("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.add("playing-eq")});
 audio.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#miniPlay").textContent="▶";document.body.classList.remove("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.remove("playing-eq")});
-audio.addEventListener("error",()=>{toast("Esta señal falló. Prueba la siguiente ⏭")});
+audio.addEventListener("error",()=>{toast("Esta señal falló, probando la siguiente… ⏭");if(siblingList&&current){const pool=(qMode==="low"&&siblingList.some(s=>effBitrate(s)<=128))?siblingList.filter(s=>effBitrate(s)<=128):siblingList;const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url));const nxt=pool[idx+1]||pool[0];if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){setTimeout(()=>{if(!audio.paused||audio.readyState<3)switchQuality(nxt)},400);return}toast("Ninguna señal de esta emisora respondió.")}});
 audio.addEventListener("waiting",()=>{$("#songArtist").textContent="Conectando con la emisora…"});
 $("#nextBtn").onclick=()=>{if(stations.length){const n=(currentIdx+1)%stations.length;playStation(stations[n],n)}};
 $("#prevBtn").onclick=()=>{if(stations.length){const n=(currentIdx-1+stations.length)%stations.length;playStation(stations[n],n)}};
