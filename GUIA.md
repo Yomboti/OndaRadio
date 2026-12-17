@@ -117,6 +117,14 @@ Pedido del usuario (nota de voz): *mejorar la captación de canción; buscar alt
 **Implementado (orden de intentos, cada 20 s + lector continuo)**: 1) API propia (SomaFM / Radio Paradise / laut.fm) → 2) `status-json.xsl` filtrado por mount exacto → 3) `currentsong` → en paralelo, **lector ICY continuo** del flujo que está sonando (`fetch` con `Icy-Metadata: 1`, decodifica `StreamTitle` y lo pasa por `applySong`). Bajo el artista se muestra la fuente: *♪ API de la emisora / Título del flujo (ICY) / Servidor Icecast / SHOUTcast*.
 **Mapa verificado → fuente esperada** (resumen): MangoRadio→ICY/API laut.fm · Dance Wave→ICY · Radio Paradise→API · SomaFM→API · Christmas FM→ICY · Radio Armisa→ICY · Navahang→ICY · Intense Radio→ICY/status-json · Radio Caroline→ICY · resto: depende de cada servidor (status-json/currentsong si publica; si no, buscador manual honesto).
 
+
+### Paso 11b — Corrección tras prueba en el teléfono (2026-12-17)
+El usuario probó Radio Paradise y la captura mostró *«En vivo / Conectando con la emisora…»* sin canción. Diagnóstico verificado en vivo:
+- **La API vieja de Radio Paradise está muerta**: `api.radioparadise.com/api/nowplaying?channel=main` devuelve hoy una página «Nothing to see here» (200, sin JSON). La app la llamaba y nunca obtenía título → corregido: ya no se llama ese endpoint.
+- **Paradise SÍ puede dar la canción por ICY**: `stream-uk1.radioparadise.com/aac-320` responde con CORS del origen, expone `Icy-MetaInt` y en el flujo trae `StreamTitle='Cowboy Junkies - Lay it Down'` (leído hoy). Pero el lector ICY tenía dos fallos que aquí se corrigieron: (1) no se relanzaba tras un fallo/preflight (quedaba `icyAbort` puesto y nunca reintentaba) — ahora se limpia en error y en `catch`; (2) el evento `waiting` del audio sobrescribía el artista con «Conectando con la emisora…» aunque ya hubiera título — ahora solo lo pone si aún no hay canción/info.
+- **Radio Caroline sí tiene historial oficial en su web**: `https://www.radiocaroline.co.uk/acrcloud/songhistory.json` (el mismo que usa su `nowplaying.js`) devuelve `artist/title/album/display`. Su servidor **no manda CORS** (`Access-Control-Allow-Origin` ausente), así que desde GitHub Pages el navegador puede bloquearlo; se deja como intento honesto y el ICY/AARCloud darán el título real sin depender de CORS en la app Android. Ejemplo leído hoy: True Lies — Passchendaele.
+- MangoRadio (laut.fm): el flujo sí expone ICY y CORS con `Icy-Metadata` permitido (verificado OPTIONS 200 + `ACEH=icy-metaint`), y su API `current_song` existe; desde la web puede fallar por CORS en la API, cubierto por ICY.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
