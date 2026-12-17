@@ -359,9 +359,6 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
     <div class="iconrow" id="vizIconRow">
       <button type="button" id="vizBtn" title="Visualización">≈</button>
       <button type="button" id="sleepQuickBtn" title="Dormir (30 min)">🌙</button>
-      <button type="button" id="repeatBtn" title="Repetir emisora">🔁</button>
-      <button type="button" id="shuffleBtn" title="Aleatoria">🔀</button>
-      <button type="button" id="shareBtn" title="Compartir">↗</button>
       <button type="button" id="favIconBtn" title="Favorito">🤍</button>
       <button type="button" id="songSearchIconBtn" title="Buscar otra canción">🔍</button>
     </div>
@@ -1140,9 +1137,6 @@ $("#vizBtn").classList.toggle("on",vizOn);
 $("#vizBtn").onclick=()=>{vizOn=!vizOn;store.set("or_viz",vizOn);$("#vizBtn").classList.toggle("on",vizOn);const z=$("#vizCv");if(z)z.style.display=vizOn?"":"none";if(vizOn)vizStart();toast(vizOn?"Visualización encendida ≈":"Visualización apagada")};
 if(!vizOn){const z=$("#vizCv");if(z)z.style.display="none"}
 $("#sleepQuickBtn").onclick=()=>{document.querySelectorAll("#sleepRow button").forEach(x=>x.classList.toggle("on",x.dataset.min==="30"));const b30=document.querySelector('#sleepRow button[data-min="30"]');if(b30)b30.click();$("#sleepQuickBtn").classList.add("on");toast("Se apaga en 30 min 🌙")};
-$("#repeatBtn").onclick=()=>{repeatOn=!repeatOn;$("#repeatBtn").classList.toggle("on",repeatOn);toast(repeatOn?"Repetir esta emisora 🔁":"Repetir apagado")};
-$("#shuffleBtn").onclick=()=>{if(stations.length){const n=Math.floor(Math.random()*stations.length);playStation(stations[n],n);$("#shuffleBtn").classList.add("on");setTimeout(()=>$("#shuffleBtn").classList.remove("on"),600)}else toast("Sin emisoras en la lista")};
-$("#shareBtn").onclick=async()=>{const txt=(songInfo&&songInfo.title)?("🎵 "+songQuery()+" — "+(current?current.name:"")):(current?("📻 "+current.name):"OndaRadio");const url=(current&&(current.homepage||current.url_resolved))||location.href;try{if(navigator.share){await navigator.share({title:"OndaRadio",text:txt,url})}else await copyText(txt+" "+url)}catch(e){}};
 audio.addEventListener("play",()=>{startAt=Date.now();tickPills();vizEnsureAnalyser();vizStart()});
 audio.addEventListener("ended",()=>{if(repeatOn&&current){audio.currentTime=0;audio.play().catch(()=>{});startAt=Date.now()}});
 const __setArt=setArt;

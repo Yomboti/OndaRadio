@@ -189,6 +189,10 @@ Pedido del usuario con captura (caratula pegada a bordes y mas alta que ancha, r
 - **Buscador sin renglon**: se elimino la fila completa ¿Otra cancion?…/Buscar; queda solo el icono **🔍** en la fila de iconos de la cancion, que despliega el buscador colapsado (toggle) y enfoca el campo.
 - **Todo en una pantalla**: panel de calidad compacto bajo la caratula, transporte/visualizacion compactos; el reproductor movil cabe sin scroll en ~740 css px de alto.
 
+
+### Paso 22 — Fuera compartir/aleatorio/repetir del reproductor (2026-12-17)
+Pedido del usuario: eliminar los botones de compartir, aleatorio y repetir («no le veo logico, estamos en la radio»). Se quitaron `↗` compartir, `🔀` aleatoria y `🔁` repetir (HTML y sus handlers; guardado con null-safety para no romper el bloque de visualizacion). Quedan en la fila: ≈ visualizacion, 🌙 dormir, 🤍 favorito de emisora y 🔍 buscar cancion.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
