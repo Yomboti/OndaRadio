@@ -157,7 +157,10 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
     <div id="stName">—</div>
   </div>
   <form class="songsearch" id="songForm"><input id="songQ" placeholder="¿Otra canción? Escríbela y buscamos su carátula…" autocomplete="off"><button type="submit">Buscar</button></form>
-  <div id="qualityPanel" data-zid="quality-panel"><h4>🔊 Calidad de la señal</h4><p id="qualityDesc">Esta emisora tiene varias señales. Elige la calidad:</p><div class="qbtns" id="qbtns"></div><div id="variantsNote"></div></div>
+  <div id="qualityPanel" data-zid="quality-panel"><h4>🔊 Calidad de la señal</h4><p id="qualityDesc">Esta emisora tiene varias señales. Elige la calidad:</p><div class="qbtns" id="qbtns"></div><div id="variantsNote"></div>
+    <div class="sleeprow" id="qmodeRowTop" style="margin-top:10px"><button type="button" data-qmode="low" class="on">Hasta 128 kbps</button><button type="button" data-qmode="all">Todas las calidades</button></div>
+    <p id="qmodeNoteTop" style="color:var(--dim);font-size:12.5px;margin:6px 0 0">Mostrando solo señales hasta 128 kbps.</p>
+  </div>
   <div class="controls">
     <button class="cbtn" id="prevBtn" aria-label="Emisora anterior">⏮</button>
     <button class="cbtn play" id="playBtn" aria-label="Reproducir o pausar">▶</button>
@@ -400,9 +403,10 @@ $("#recBtn").onclick=async()=>{
   }catch(e){info.textContent="Esta emisora no permite grabar la señal directamente (su servidor no lo autoriza). Puedes pedir la canción con el bot de Telegram.";toast("Grabación no permitida por esta señal")}
 };
 const _br=document.querySelectorAll("#bestRow button");_br.forEach(b=>{b.classList.toggle("on",((b.dataset.best==="1")===bestQualityPref));b.onclick=()=>{_br.forEach(x=>x.classList.remove("on"));b.classList.add("on");bestQualityPref=(b.dataset.best==="1");store.set("or_bestq",bestQualityPref);maybePickBest();toast(bestQualityPref?"Siempre la mejor calidad \u2b50":"Calidad de la emisora")}});
-function syncQModeUI(){document.querySelectorAll("#qmodeRow button").forEach(b=>b.classList.toggle("on",b.dataset.qmode===qMode));const n=$("#qmodeNote");if(n)n.textContent=qMode==="low"?"Mostrando solo señales hasta 128 kbps.":"Mostrando todas las calidades disponibles."}
+function syncQModeUI(){document.querySelectorAll("#qmodeRow button,#qmodeRowTop button").forEach(b=>b.classList.toggle("on",b.dataset.qmode===qMode));const msg=qMode==="low"?"Mostrando solo señales hasta 128 kbps.":"Mostrando todas las calidades disponibles.";const n=$("#qmodeNote");if(n)n.textContent=msg;const n2=$("#qmodeNoteTop");if(n2)n2.textContent=msg}
 syncQModeUI();
-document.querySelectorAll("#qmodeRow button").forEach(b=>b.onclick=()=>{qMode=b.dataset.qmode;store.set("or_qmode",qMode);syncQModeUI();if(current){renderQuality();if(qMode==="low"){const cur=effBitrate(current);if(cur>128){const lowSibs=(siblingList||[]).filter(s=>effBitrate(s)<=128);if(lowSibs.length)switchQuality(lowSibs[lowSibs.length-1])}else if(cur===0){const fl=(siblingList||[]).filter(s=>effBitrate(s)>0&&effBitrate(s)<=128);if(fl.length)switchQuality(fl[0])}}else{maybePickBest()}}toast(qMode==="low"?"Modo: hasta 128 kbps 🎚️":"Modo: todas las calidades 🎚️")});
+function bindQMode(sel){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{qMode=b.dataset.qmode;store.set("or_qmode",qMode);syncQModeUI();if(current){renderQuality();if(qMode==="low"){const cur=effBitrate(current);if(cur>128){const lowSibs=(siblingList||[]).filter(s=>effBitrate(s)<=128);if(lowSibs.length)switchQuality(lowSibs[lowSibs.length-1])}else if(cur===0){const fl=(siblingList||[]).filter(s=>effBitrate(s)>0&&effBitrate(s)<=128);if(fl.length)switchQuality(fl[0])}}else{maybePickBest()}}toast(qMode==="low"?"Modo: hasta 128 kbps 🎚️":"Modo: todas las calidades 🎚️")});}
+bindQMode("#qmodeRow button");bindQMode("#qmodeRowTop button");
 buildGenres();loadCountries().then(load);updateDownloadLinks();
 </script>
 </body>
