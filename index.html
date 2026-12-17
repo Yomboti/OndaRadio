@@ -157,6 +157,16 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
 #miniEq canvas{width:100%;height:64px;display:block}
 #eqNoteWarn{display:none;background:#3a2b12;color:#fbbf24;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:10px}
 #eqNoteWarn.show{display:block}
+.transport-zone{position:relative;margin-top:8px;padding:26px 10px 10px;border-radius:26px;overflow:hidden;background:rgba(10,8,20,.35)}
+#vizCv{position:absolute;left:0;right:0;top:34px;width:100%;height:150px;pointer-events:none;opacity:.92}
+.transport-zone .controls{position:relative;z-index:2;margin:34px 0 2px}
+.transport-zone .volrow{position:relative;z-index:2}
+.pills{display:flex;gap:10px;justify-content:center;margin-top:12px;position:relative;z-index:2}
+.pills span{background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.12);color:#e9e6ff;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.iconrow{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.iconrow button{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);font-size:20px;display:flex;align-items:center;justify-content:center;color:#d8d3ff}
+.iconrow button.on{background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;border-color:transparent}
+
 </style>
 </head>
 <body>
@@ -189,18 +199,29 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
   <div class="song">
     <p id="songTitle">En vivo</p><div id="songArtist">Buscando qué suena ahora…</div>
     <div id="stName">—</div>
+    <div class="iconrow" id="vizIconRow">
+      <button type="button" id="vizBtn" title="Visualización">〰️</button>
+      <button type="button" id="sleepQuickBtn" title="Dormir (30 min)">🌙</button>
+      <button type="button" id="repeatBtn" title="Repetir emisora">🔁</button>
+      <button type="button" id="shuffleBtn" title="Aleatoria">🔀</button>
+      <button type="button" id="shareBtn" title="Compartir">↗️</button>
+    </div>
   </div>
   <form class="songsearch" id="songForm"><input id="songQ" placeholder="¿Otra canción? Escríbela y buscamos su carátula…" autocomplete="off"><button type="submit">Buscar</button></form>
   <div id="qualityPanel" data-zid="quality-panel"><h4>🔊 Calidad de la señal</h4><p id="qualityDesc">Esta emisora tiene varias señales. Elige la calidad:</p><div class="qbtns" id="qbtns"></div><div id="variantsNote"></div>
     <div class="sleeprow" id="qmodeRowTop" style="margin-top:10px"><button type="button" data-qmode="low" class="on">Hasta 128 kbps</button><button type="button" data-qmode="all">Todas las calidades</button></div>
     <p id="qmodeNoteTop" style="color:var(--dim);font-size:12.5px;margin:6px 0 0">Mostrando solo señales hasta 128 kbps.</p>
   </div>
+  <div class="transport-zone">
+    <canvas id="vizCv" width="760" height="300"></canvas>
   <div class="controls">
     <button class="cbtn" id="prevBtn" aria-label="Emisora anterior">⏮</button>
     <button class="cbtn play" id="playBtn" aria-label="Reproducir o pausar">▶</button>
     <button class="cbtn" id="nextBtn" aria-label="Emisora siguiente">⏭</button>
   </div>
-  <div class="volrow"><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volumen"><span>🔊</span></div>
+  <div class="volrow">
+    <div class="pills"><span id="pillCur">0:00</span><span id="pillLive">EN VIVO</span><span id="pillDur">∞</span></div>
+  </div><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volumen"><span>🔊</span></div>
 
   <section class="panel" data-zid="download-panel">
     <h3>⬇ Conseguir la canción que suena</h3>
@@ -562,7 +583,7 @@ function ensureCtx(){
       setTimeout(()=>{if(audio.readyState<2&&!audio.paused){}},3000);
       sourceConnected=true;
     }catch(e){/* already connected or blocked */}
-    eqActive=true;applyEqLive(false);return true;
+    eqActive=true;applyEqLive(false);if(typeof vizEnsureAnalyser==="function")vizEnsureAnalyser();return true;
   }catch(e){return false}
 }
 let sourceConnected=false;
@@ -643,6 +664,79 @@ document.querySelectorAll(".dialMinus").forEach(b=>b.onclick=()=>{eqState.bass=M
 document.querySelectorAll(".dialPlus").forEach(b=>b.onclick=()=>{eqState.bass=Math.min(100,eqState.bass+5);eqState.treble=Math.min(100,eqState.treble+5);saveEq();refreshDials();applyEqLive(false)});
 $("#vol").addEventListener("input",()=>{refreshDialsLabelsOnly()});
 setInterval(()=>{if($("#eqSheet").classList.contains("open"))drawCurve()},600);
+
+/* ===== Visualización estilo Poweramp ===== */
+let vizOn=store.get("or_viz",true),vizRaf=null,vizAnalyser=null,vizData=null,vizBars=[],repeatOn=false,startAt=Date.now(),lastSrc="";
+function vizEnsureAnalyser(){
+  if(vizAnalyser||!actx)return vizAnalyser;
+  try{const dest=actx.destination;
+    // analyser tap: create a parallel analyser fed from eqInput output chain tail
+    vizAnalyser=actx.createAnalyser();vizAnalyser.fftSize=256;vizAnalyser.smoothingTimeConstant=0.75;
+    const tail=eqNodes.length?eqNodes[eqNodes.length-1].node:eqInput;
+    try{tail.connect(vizAnalyser)}catch(e){}
+    vizData=new Uint8Array(vizAnalyser.frequencyBinCount);
+  }catch(e){}
+  return vizAnalyser;
+}
+function vizLevels(){
+  const a=vizAnalyser;
+  if(a&&vizData&&!audio.paused){a.getByteFrequencyData(vizData);const out=[];const N=28;for(let i=0;i<N;i++){const idx=Math.floor(Math.pow(i/N,1.7)*vizData.length*0.72);out.push((vizData[idx]||0)/255)}return out}
+  const N=28,out=[];const t=Date.now()/260;
+  for(let i=0;i<N;i++){const base=0.25+0.2*Math.sin(t+i*0.7)+0.12*Math.sin(t*1.7+i*1.9);out.push(audio.paused?0.12:Math.max(0.05,Math.min(1,base)))}
+  return out;
+}
+function drawViz(){
+  const cv=$("#vizCv");if(!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
+  ctx.clearRect(0,0,w,h);
+  const lv=vizLevels();const N=lv.length,bw=w/N;
+  const grad=ctx.createLinearGradient(0,h,0,0);grad.addColorStop(0,"rgba(124,58,237,.0)");grad.addColorStop(.55,"rgba(124,58,237,.85)");grad.addColorStop(1,"rgba(255,45,120,.95)");
+  ctx.fillStyle=grad;
+  lv.forEach((v,i)=>{
+    const bh=8+v*(h*0.82);const x=i*bw+bw*0.22,ww=bw*0.56;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(x,h-bh,ww,bh,6):ctx.rect(x,h-bh,ww,bh);ctx.fill();
+  });
+  // glow line
+  ctx.fillStyle="rgba(255,255,255,.85)";
+  lv.forEach((v,i)=>{const bh=8+v*(h*0.82);ctx.fillRect(i*bw+bw*0.22,h-bh,bw*0.56,2)});
+}
+function vizLoop(){drawViz();vizRaf=requestAnimationFrame(vizLoop)}
+function vizStart(){if(!vizOn)return;vizEnsureAnalyser();if(!vizRaf)vizLoop()}
+function fmtTime(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function tickPills(){const c=$("#pillCur");if(c)c.textContent=fmtTime((Date.now()-startAt)/1000)}
+setInterval(tickPills,1000);
+function tintFromArt(src){
+  if(!src)return;
+  try{
+    const im=new Image();im.crossOrigin="anonymous";
+    im.onload=()=>{try{
+      const cv=document.createElement("canvas");cv.width=24;cv.height=24;const cx=cv.getContext("2d");cx.drawImage(im,0,0,24,24);
+      const d=cx.getImageData(0,0,24,24).data;let R=0,G=0,B=0,n=0;
+      for(let i=0;i<d.length;i+=16){R+=d[i];G+=d[i+1];B+=d[i+2];n++}
+      R=Math.round(R/n);G=Math.round(G/n);B=Math.round(B/n);
+      const sheet=$("#sheet");if(sheet)sheet.style.background=`linear-gradient(180deg,rgb(${Math.round(R*.45)},${Math.round(G*.45)},${Math.round(B*.55)}) 0%,#0b0a14 62%)`;
+      document.body.style.background=`radial-gradient(900px 500px at 15% -10%,rgba(${R},${G},${B},.38),transparent 60%),radial-gradient(800px 500px at 90% 0%,rgba(${B},${R},${Math.round((R+B)/2)},.22),transparent 60%),#0b0a14`;
+    }catch(e){}};
+    im.onerror=()=>{};
+    im.src=src;
+  }catch(e){}
+}
+
+
+if(!window.__orVizInit){window.__orVizInit=1;
+$("#vizBtn").classList.toggle("on",vizOn);
+$("#vizBtn").onclick=()=>{vizOn=!vizOn;store.set("or_viz",vizOn);$("#vizBtn").classList.toggle("on",vizOn);const z=$("#vizCv");if(z)z.style.display=vizOn?"":"none";if(vizOn)vizStart();toast(vizOn?"Visualización encendida 〰️":"Visualización apagada")};
+if(!vizOn){const z=$("#vizCv");if(z)z.style.display="none"}
+$("#sleepQuickBtn").onclick=()=>{document.querySelectorAll("#sleepRow button").forEach(x=>x.classList.toggle("on",x.dataset.min==="30"));const b30=document.querySelector('#sleepRow button[data-min="30"]');if(b30)b30.click();$("#sleepQuickBtn").classList.add("on");toast("Se apaga en 30 min 🌙")};
+$("#repeatBtn").onclick=()=>{repeatOn=!repeatOn;$("#repeatBtn").classList.toggle("on",repeatOn);toast(repeatOn?"Repetir esta emisora 🔁":"Repetir apagado")};
+$("#shuffleBtn").onclick=()=>{if(stations.length){const n=Math.floor(Math.random()*stations.length);playStation(stations[n],n);$("#shuffleBtn").classList.add("on");setTimeout(()=>$("#shuffleBtn").classList.remove("on"),600)}else toast("Sin emisoras en la lista")};
+$("#shareBtn").onclick=async()=>{const txt=(songInfo&&songInfo.title)?("🎵 "+songQuery()+" — "+(current?current.name:"")):(current?("📻 "+current.name):"OndaRadio");const url=(current&&(current.homepage||current.url_resolved))||location.href;try{if(navigator.share){await navigator.share({title:"OndaRadio",text:txt,url})}else await copyText(txt+" "+url)}catch(e){}};
+audio.addEventListener("play",()=>{startAt=Date.now();tickPills();vizEnsureAnalyser();vizStart()});
+audio.addEventListener("ended",()=>{if(repeatOn&&current){audio.currentTime=0;audio.play().catch(()=>{});startAt=Date.now()}});
+const __setArt=setArt;
+setArt=function(src,font){__setArt(src,font);if(src&&src!==lastSrc){lastSrc=src;tintFromArt(src)}};
+vizStart();
+
+}
 buildGenres();loadCountries().then(load);updateDownloadLinks();
 </script>
 </body>
