@@ -87,7 +87,7 @@ main{max-width:1100px;margin:auto;padding:10px 16px 0}
 .songsearch button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-weight:700;min-height:46px}
 #qualityPanel{display:none;max-width:480px;margin:14px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
 #qualityPanel.on{display:block}
-#qualityPanel.qmode-off{display:none}
+#qualityPanel.qmode-off{display:block}
 #qualityPanel h4{margin:0 0 2px;font-size:14px}
 #qualityPanel p{margin:2px 0 8px;color:var(--dim);font-size:12.5px}
 .qbtns{display:flex;gap:8px;flex-wrap:wrap}
@@ -471,7 +471,8 @@ async function playStation(st,idx){
   document.title="▶ "+st.name+" · OndaRadio";
   if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause())}
   startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel();
-  loadVariants(current).then(()=>{renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()});
+  {const qp=$("#qualityPanel"); if(qp){qp.classList.add("on"); const qd=$("#qualityDesc"); if(qd) qd.textContent="Buscando calidades de esta emisora…";}}
+  loadVariants(current).then(()=>{renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()}).catch(()=>renderQuality());
   if(songInfo&&songInfo.art)setArt(songInfo.art);
 }
 function setArt(src,font){const img=$("#art"),m=$("#miniArt");if(src){img.src=src;m.src=src;$("#spinIcon").style.display="none"}else{img.removeAttribute("src");$("#spinIcon").style.display="flex";$("#spinIcon").textContent="📻"}img.onerror=()=>{$("#spinIcon").style.display="flex"};m.onerror=()=>{m.src=""}}
@@ -683,11 +684,43 @@ async function fetchIcecastVariants(st){
   }catch(e){}
   return out;
 }
+
+/* Variantes verificadas cuando el directorio devuelve solo una señal.
+   Radio Paradise (EU) y Radio Caroline tienen varias calidades reales en https;
+   sin esto el selector quedaba oculto porque el directorio solo traía 1. */
+const BUILTIN_VARIANTS={
+  "radio paradise main mix": [
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-320",codec:"AAC",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-320",codec:"MP3",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-192",codec:"MP3",bitrate:192},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-128",codec:"AAC",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-128",codec:"MP3",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-64",codec:"AAC",bitrate:64}
+  ],
+  "radio paradise": [
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-320",codec:"AAC",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-320",codec:"MP3",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-192",codec:"MP3",bitrate:192},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-128",codec:"AAC",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-128",codec:"MP3",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-64",codec:"AAC",bitrate:64}
+  ],
+  "radio caroline": [
+    {name:"Radio Caroline",url_resolved:"https://stream.radiocaroline.net/stream",codec:"MP3",bitrate:128},
+    {name:"Radio Caroline",url_resolved:"https://radiocaroline.ice.infomaniak.ch/radiocaroline-128.mp3",codec:"MP3",bitrate:128}
+  ]
+};
+function builtinVariants(st){
+  const key=baseName(st&&st.name||""); const arr=BUILTIN_VARIANTS[key]; if(!arr||!arr.length)return null;
+  const seen=new Set(); return arr.map(v=>Object.assign({},st,v,{url:v.url_resolved,homepage:st.homepage||"",favicon:st.favicon||"",votes:st.votes||0,lastcheckok:1,country:st.country||"",countrycode:st.countrycode||""})).filter(v=>{const k=streamKey(v.url_resolved);if(seen.has(k))return false;seen.add(k);return true});
+}
 async function loadVariants(st){
   let sibs=findSiblings(st);
   if(!sibs||sibs.length<=1){try{const q=encodeURIComponent(baseName(st.name)||st.name);const data=await api("/stations/search?hidebroken=true&limit=60&order=votes&reverse=true&name="+q);const g=groupStations(data).get(baseName(st.name));if(g&&g.length>1)sibs=g;}catch(e){}}
   if(!sibs||sibs.length<=1){const ice=await fetchIcecastVariants(st);if(ice.length>1)sibs=ice;}
+  if(!sibs||sibs.length<=1){const bv=builtinVariants(st);if(bv&&bv.length>1)sibs=bv;}
   if(!sibs){sibs=[st];}
+  if(st){const bv0=builtinVariants(st);if(bv0&&bv0.length>1){const have=new Set(sibs.map(s=>streamKey(s.url_resolved||s.url)));bv0.forEach(v=>{if(!have.has(streamKey(v.url_resolved||v.url)))sibs.push(v)})}}
   sibs=sortByFib(sibs);
   const seen=new Set();sibs=sibs.filter(s=>{const k=streamKey(s.url_resolved||s.url);if(seen.has(k))return false;seen.add(k);return true});
   siblingList=sibs;return sibs;
@@ -699,7 +732,14 @@ function renderQuality(){
   const panel=$("#qualityPanel"),box=$("#qbtns");if(!panel||!box)return;
   let sibs=siblingList||(current?[current]:[]);
   const effSibs=sibs;
-  if(effSibs.length<=1){panel.classList.remove("on","qmode-off");$("#variantsNote").textContent="";return}
+  if(effSibs.length<=1){
+    panel.classList.add("on");panel.classList.remove("qmode-off");
+    $("#qualityDesc").textContent="Esta emisora solo muestra 1 señal por ahora.";
+    box.innerHTML=`<button type="button" class="qbtn on" disabled>${qualityLabel(effSibs[0]||current||{})}</button><button type="button" class="qbtn" id="qReloadBtn">↻ Buscar calidades</button>`;
+    $("#variantsNote").textContent="Si esta emisora tiene más calidades, toca Buscar calidades.";
+    const rb=$("#qReloadBtn"); if(rb) rb.onclick=async()=>{rb.textContent="Buscando…"; siblingList=null; await loadVariants(current); renderQuality(); if(pickStartQuality)pickStartQuality(); renderQuality();};
+    return;
+  }
   panel.classList.add("on");
   $("#qualityDesc").textContent="Esta emisora transmite en varias calidades. Toca para cambiar la señal:";
   const curKey=current?streamKey(current.url_resolved||current.url):"";
