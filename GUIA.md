@@ -214,6 +214,11 @@ Pedido del usuario: «que no salga con lista inicial, que se carguen lo que real
 Con captura del usuario (17:11, «Sin conexion con el directorio» + lista vacia con mensaje de filtros) y verificacion propia: `de1/de2.api.radio-browser.info` devuelven **503/timeout** sostenidos (antes respondian 200 en <1s; `nl1` ni resuelve DNS). Es una caida/saturacion del servidor gratuito, no el telefono ni la app. Como el Paso 25 elimino la lista integrada, la consecuencia honesta es pantalla vacia con aviso claro.
 Correccion (sin volver a la lista integrada): `api()` pasa a 2 rondas x mirrors con timeout 7s, y `load()` reintenta hasta 3 veces mostrando «El directorio esta ocupado, reintentando… (2/3)»; si sigue caido, el mensaje dice «El servidor de emisoras esta ocupado o caido… vuelve a tocar Buscar» (ya no el enganoso «sin filtros»). Cuando el directorio responda, carga lo escaneado como siempre.
 
+
+### Paso 27 — Varios servidores: si se cae uno, salta a otro (2026-12-17)
+Pedido del usuario: «No puedes buscar otro servidor, tener varios servidores. Si se cae uno, buscar otro servidor». Verificado en vivo el 2026-12-17: Radio Browser de1/de2/all dan **503 sostenido** (nl1 ni resuelve) — es UN cluster; en cambio **SomaFM** (`somafm.com/channels.json`, 51 canales, CORS *, flujos ice1 https 128 verificados) y **laut.fm** (`api.laut.fm/stations`, CORS *, MangoRadio incluida) responden 200.
+Correccion: la app deja de depender de un solo directorio. `bases` rota de1→de2→all→nl1 con reintentos; si Radio Browser falla tras sus reintentos, `loadAltStations()` escanea **SomaFM + laut.fm** (filtrando por el texto buscado/genero) y muestra esas emisoras con la nota «(servidores alternativos: SomaFM · laut.fm)». Sigue siendo escaneo real en el momento — sin lista fija integrada (Paso 25 intacto).
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
