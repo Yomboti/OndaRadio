@@ -333,12 +333,17 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 }
 
 /* Paso30 quepa todo */
+/* Paso32 caratula real mas chica (era #artImg inexistente) */
 @media (max-width:699px){
-  #artImg{width:min(100vw - 28px,40vh) !important}
-  #vizCv{height:40px !important}
-  #sheet .controls{margin:18px 0 0}
-  #sheet .controls .cbtn{min-width:52px;min-height:52px}
+  #sheet .artwrap{width:min(calc(100vw - 28px), 38vh) !important;margin-left:auto !important;margin-right:auto !important}
+  #vizCv{height:36px !important}
+  #sheet .controls{margin:14px 0 0}
+  #sheet .controls .cbtn{min-width:50px;min-height:50px}
+  #sheet .controls .play{width:64px !important;height:64px !important}
   .pill{padding:5px 10px}
+  #sheet .transport-zone{margin-top:6px !important;padding:4px 8px 2px !important}
+  #qualityRow{margin-top:4px !important}
+  #sheet .song{margin-top:4px !important}
 }
 </style>
 </head>
@@ -671,8 +676,15 @@ async function pollSongViaApi(u){
     }catch(e){}
     return null;
   }
-  // laut.fm: su API current_song NO manda CORS (verificado) -> no gastar el turno; manda el ICY del flujo
-  if(host.includes("laut.fm")) return null;
+  // laut.fm: current_song SOLO manda CORS con ?format=json (verificado: ACAO * + titulo actual)
+  if(host.includes("laut.fm")){
+    const slug=stationSlugFromUrl(u.href);
+    if(slug){
+      const j=await(await fetch("https://api.laut.fm/station/"+encodeURIComponent(slug)+"/current_song?format=json")).json();
+      if(j&&j.title) return {song:(((j.artist&&j.artist.name)?j.artist.name+" - ":"")+j.title), src:"api"};
+    }
+    return null;
+  }
   return null;
 }
 async function pollSongViaIcecast(u){
