@@ -1,0 +1,135 @@
+# OndaRadio — Guía de construcción (documento vivo)
+
+> Este documento registra **todo lo que vamos haciendo paso a paso**, para al final crear la **aplicación Android** a partir de lo probado en la web.
+> Web de pruebas: https://yomboti.github.io/OndaRadio/ · Repo: https://github.com/Yomboti/OndaRadio
+> Regla del proyecto: primero se prueba en la web, luego se lleva a la app. Nada se da por hecho en la app sin haberse visto en la web.
+
+---
+
+## 1. Visión del producto
+
+App de **solo radio de música**, con reproductor avanzado tipo **Poweramp**, pensada para el teléfono del usuario (Mi 10T Pro, Termux/ADB es su entorno habitual).
+
+Funciones objetivo (pedidas por el usuario):
+1. Miles de emisoras reales, **solo música**.
+2. Organizar/filtrar por **país**, **tipo de música (género)** y **calidad de señal** — y poder filtrar por los tres a la vez.
+3. **Extraer los enlaces** de cada emisora (señal, web, logo) y exportar listas (.m3u) para Poweramp/VLC.
+4. Reproductor avanzado: **qué canción suena ahora** + **carátula** de la canción.
+5. **Descargar/buscar la canción**: botones a plataformas + **bot de Telegram propio** que devuelve el audio.
+6. **Ecualizador completo estilo Poweramp** (ver §5).
+7. Visualización inspirada en las fotos de Poweramp del usuario (ver §6).
+
+Decisiones de fondo:
+- Datos de emisoras: **Radio Browser** (radio-browser.info), API pública con CORS abierto. Servidores `de1`, `de2`, `nl1`; se usa timeout con reintentos entre mirrors.
+- Carátula/canción: **iTunes Search API** primero, **Deezer** de respaldo. Título en vivo solo cuando la emisora lo publica (SomaFM, Radio Paradise, Icecast `status-json.xsl`, SHOUTcast `currentsong`).
+- Sin cuentas ni contraseñas guardadas en la app. El bot de Telegram se configura solo con su `@usuario`.
+- La web es el prototipo; la app Android final cargará esta misma interfaz o su equivalente nativo reutilizando filtros, reproductor, EQ y enlaces.
+
+---
+
+## 2. Historial de construcción (en orden)
+
+### Paso 1 — Primera versión (2026-12-17)
+- HTML único con lista de emisoras, filtros por género/país/calidad/formato/orden, buscador, favoritos en el dispositivo, reproductor con hoja completa (portada, play/pausa, anterior/siguiente, volumen), metadatos en vivo, carátula iTunes, botones de descarga (YouTube/YT Music/SoundCloud/Deezer/Telegram), copia de enlaces, exportación `.m3u`, grabación de señal, apagado automático e instalación como PWA.
+- Publicada en **GitHub Pages** (`Yomboti/OndaRadio`) con repo y Pages activados vía API de GitHub, y espejo en Zapia Sites.
+- **Incidencia encontrada y corregida**: una llave de más en `copyText()` rompía todo el script (la página no cargaba emisoras). Se validó con un parser JS externo antes de republicar. Lección: validar sintaxis JS en cada cambio.
+
+### Paso 2 — Lista inicial integrada (2026-12-17)
+- El usuario reportó que no cargaban las emisoras (la red hacia Radio Browser se quedaba esperando).
+- Solución: **34 emisoras curadas integradas en la propia página** (música verificada, sin noticias/talk), timeouts de 9 s por mirror y caída elegante a la lista inicial. Verificación: endpoints `countries` (234 países) y `topvote` responden en ~0,6 s con CORS `*`.
+
+### Paso 3 — Selector de calidad por emisora (2026-12-17)
+- El usuario pidió poder **elegir la calidad** cuando una emisora transmite en varias señales (ej. 128 y 320 kbps).
+- Implementación: al abrir una emisora se buscan sus variantes (mismo nombre base en el directorio + montajes del mismo servidor Icecast vía `status-json.xsl`) y aparece el panel **“🔊 Calidad de la señal”** con botones por formato+bitrate; cambiar de señal no corta la reproducción.
+- Correcciones derivadas de capturas del usuario:
+  - Títulos basura (“Tracklist: https://…”, el nombre de la propia emisora) se descartan (`isJunkTitle`) para no inventar canciones ni carátulas.
+  - Carátula de respaldo en **Deezer** cuando iTunes no encuentra el tema.
+  - Etiqueta real por señal: el directorio clasifica mal algunas (FLAC/OPUS salían como “OGG”); ahora se lee el formato por la extensión de la URL y su bitrate real verificado en el servidor (Dance Wave: FLAC 1024, OGG 160, MP3 128, OPUS 96, AAC 64).
+  - Opción “⭐ Siempre la mejor” en Dormir y más, para saltar solo a la máxima calidad de cada emisora.
+
+### Paso 4 — Configuración de calidades visibles (2026-12-17)
+Pedido del usuario, textual en esencia: *dos opciones; la primera siempre activa hasta que se cambie (mostrar calidad desde la más baja hasta 128 kbps) y la segunda todas las calidades disponibles*.
+- Nueva sección **“🎚️ Calidades que se muestran”** con dos botones, **sincronizados** arriba (junto a los botones de calidad) y en su panel:
+  - **Hasta 128 kbps** (defecto, guardado en el dispositivo): solo señales ≤128 kbps; si la emisora tiene una sola señal ≤128 el panel de calidad se oculta (no hay nada que elegir) y si la señal actual supera 128, baja sola a la de 128.
+  - **Todas las calidades**: muestra todas las señales de la emisora.
+- Ajuste el primer intento quedó bajo el reproductor y el usuario no lo veía → duplicado junto al panel de calidad, que es donde mira la pantalla.
+
+### Paso 5 — Señales que fallan (2026-12-17)
+- Captura del usuario: Radio Caroline quedaba en “Conectando…” porque la app elegía su señal con IP:puerto (`78.129.202.200:8040`); la página es HTTPS y el navegador bloquea ese tipo de enlace.
+- Solución (priorizar lo que suena):
+  - Puntuación por señal: **HTTPS + nombre de dominio** por delante; IP:puerto y rutas vacías al final. La agrupación de variantes se ordena por esa puntuación (antes solo por bitrate).
+  - **Reintento automático**: si una señal da error, la app salta sola a la siguiente de la misma emisora (respetando el modo ≤128 si está activo).
+  - Botones de calidad sin duplicados (misma etiqueta formato+bitrate una sola vez).
+- Límite honesto: si una emisora solo existe como IP:puerto, sonará o no según su servidor; la app siempre intenta primero la opción con más probabilidades.
+
+### Paso 6 — Ecualizador completo estilo Poweramp (2026-12-17)
+Véase §5 (detalle completo). Resumen: hoja **“🎚️ Ecualizador”** con 10 bandas + Preamp, curva en vivo, presets, tono Bass/Treble, Balance/Stereo Expand/Volume y guardado en el dispositivo. Apertura con botón dedicado y tocando la mini-curva en “Dormir y más”.
+
+---
+
+## 3. Mapa de pantallas (web actual)
+
+1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
+2. **Mini-reproductor** fijo abajo: carátula pequeña, emisora, play/pausa; toca y abre el reproductor.
+3. **Reproductor (hoja completa)**: carátula grande, título/artista de la canción actual, nombre de la emisora, buscador de canción manual, **panel de calidad** (señales de la misma emisora) + ajuste de modo de calidades, controles (⏮ ▶/⏸ ⏭), volumen, sección **Conseguir la canción** (Telegram/YouTube/YT Music/SoundCloud/Deezer/preview), sección **Enlaces de esta radio** (copiar señal/web/logo + grabar señal), sección **Dormir y más** (apagado automático, mejor-calidad por defecto, **mini-curva EQ** y botón al ecualizador).
+4. **Ecualizador (hoja completa, estilo Poweramp)**: ver §5.
+
+Persistencia web (localStorage): favoritos, bot de Telegram, modo de calidades, preferencia “siempre la mejor”, ajuste de EQ.
+
+---
+
+## 4. Calidad de señal — reglas cerradas
+
+- Cada emisora puede tener varias señales (mismo canal, distinto formato/bitrate). Se agrupan por **nombre base** (sin bitrate ni (EU)/(US) entre paréntesis) + **servidor Icecast** cuando aplica, y se deduplican por URL normalizada.
+- Etiqueta de cada señal = **formato real** (MP3/AAC/OGG/OPUS/FLAC/HLS, leído de la URL) + **bitrate real** (del directorio, o del servidor Icecast si el directorio lo trae a 0).
+- Orden de botones: de **mayor a menor calidad real**, pero presentando primero las señales **que suenan** (HTTPS/dominio) — si la de más bitrate es una IP rota, no va primera.
+- Modo **Hasta 128 kbps** (defecto): filtra a ≤128, oculta el panel si queda ≤1 señal, y baja la señal actual a 128 si hace falta.
+- Modo **Todas las calidades**: sin filtro.
+- “Siempre la mejor” solo salta dentro del modo activo (en modo ≤128, la mejor disponible ≤128).
+
+---
+
+## 5. Ecualizador completo (detalle, según las fotos de Poweramp)
+
+Referencia visual del usuario: faders verticales con knob grande y línea luminosa verde, **Preamp** a la izquierda, bandas 31/62/125/250/500/1K/2K/4K/8K/16K con su valor en dB debajo de cada una, **curva de respuesta en vivo** sobre un espectro de barras, pastilla `ⓘ DVC EQ 10 TON`, botones **Equ / Tone / Limit**, preset central **Bass & Treble** con **Save** y **Reset**, diales grandes **Bass** y **Treble** con arco de colores y porcentaje, y mini-reproductor abajo. Segunda foto: **EQ paramétrico** (Gain/Freq/Q por banda, colores por banda). Tercera: **Balance, Stereo Expand, Tempo y Volume** con diales.
+
+### Implementación web (esta versión)
+- **Pestaña Ecualizador**: Preamp (−12…+12 dB) + 10 bandas (−15…+15 dB) en faders arrastrables (pointer events), valor bajo cada fader, **curva en vivo** calculada desde los dB (curva suave por bandas) sobre barras de espectro, botones **Guardar / Reset / Apagar EQ** y **10 presets** (Plano, Bass Boost, Treble Boost, Pop, Rock, Dance, Jazz, Clásica, Vocal, Acústico). Mini-curva resumen en “Dormir y más” con el preset activo.
+- **Pestaña Tono**: diales **Bass** y **Treble** (−100…100 %) arrastrables en círculo + botones −/+, con arco luminoso; se aplican como estanterías graves/agudas (lowshelf/highshelf) cuando la señal pasa por el EQ.
+- **Pestaña Balance · Estéreo**: diales **Balance** (−1…1, StereoPanner), **Stereo Expand** (0…100 %, guardado; el procesado de ancho requiere la señal por el EQ) y **Volume** (controla el volumen real al instante, sincronizado con el deslizador del reproductor), más Reset.
+- **Cadena de audio**: `MediaElementSource → Preamp → 10× peaking → Bass shelf → Treble shelf → Balance → salida`, ruta que ya teníamos preparada (`crossOrigin=anonymous`). Todo el ajuste se **guarda en el dispositivo** y se reaplica al abrir el EQ.
+
+### Límite técnico de la web (declarado al usuario)
+Los navegadores solo dejan procesar el audio si el servidor de la emisora envía cabecera **CORS** (`Access-Control-Allow-Origin`). Muchas radios no la envían: en esos casos el navegador **silencia** la señal si se intenta procesarla, así que la app detecta el fallo, vuelve a reproducir la señal directa (sin EQ) y **conserva tu curva guardada**. Resumen honesto para el usuario: *en la web, el EQ suena procesado solo en las emisoras que lo permiten; en la app Android sonará siempre*, porque allí el audio no pasa por el navegador.
+
+### Qué NO lleva todavía (queda para pasos siguientes, anotado)
+- EQ paramétrico por banda (Gain/Freq/Q con color por banda, como la foto 2) — la web usa el EQ de 10 bandas; el paramétrico se implementará en la app o como modo avanzado si se pide.
+- Tempo/pitch de radio en vivo (el dial “1.00x” de la foto 3): en radio en directo no tiene sentido bajar el tiempo sin buffer especial; se evaluará para **grabaciones**.
+- Limitador (“Limit”) y volumen por pista.
+
+---
+
+## 6. Visualización objetivo (de las fotos de Poweramp)
+
+Del usuario, para guiar el diseño de la app:
+- **Pantalla principal**: carátula enorme con esquinas redondeadas y brillo de neón violeta/rosa/azul según la portada; título y artista grandes; fila de iconos (visualizador, dormir, repetir, aleatorio); **onda de barras verticales** detrás de los controles de transporte (play gigante en el centro, anterior/siguiente y saltos); tiempos en pastillas oscuras; línea de salida de audio (`WH-1000XM4 LDAC 32 BIT 96 KHZ`) como texto fino; **barra inferior flotante** con 4 iconos (biblioteca, EQ, buscar, menú).
+- **Menú de la canción** (foto del menú contextual): tarjeta con carátula, título, artista·álbum, duración/formato y estrella; acciones Delete, Playlist, Bookmark, Album Art, Info/Tags, Lyrics, Artist, Album, Folder, Genre.
+- **Ajustes** (foto de Settings): lista con icono de color por sección — Look and Feel, Audio, Visualization, Background, Album Art, Library, Headset/Bluetooth, Lock Screen, Misc — cada una con su subtítulo.
+- **Fondo**: la portada difuminada tiñe toda la pantalla (en la web ya se usa degradado violeta/rosa/css por emisora; en la app se derivará del color dominante de la carátula).
+
+---
+
+## 7. Pendiente y orden sugerido hacia la app
+
+1. **Bot de Telegram real**: hoy el botón abre el bot del usuario con el título listo (`t.me/<bot>?start=…` + título copiado). Para que el bot **devuelva el audio solo**, hace falta un mini-servidor (worker) que reciba el título y responda con el archivo. Decidir dónde vive (p. ej. Cloudflare Worker + yt-dlp/YouTube) respetando derechos de autor: la app busca y enlaza; la descarga la hace el servicio elegido por el usuario.
+2. **Carátula/título cuando la emisora no publica metadatos**: seguir probando fuentes por emisora (páginas de tracklist tipo Dance Wave) y el buscador manual ya existente.
+3. **Visualización**: onda de barras detrás del transporte y fondo tintado por carátula (paso visual siguiente en la web).
+4. **App Android**: WebView con esta misma interfaz (rápido, reutiliza todo) o nativa (Flutter) migrando filtros, EQ y enlace de señales; allí el EQ y la grabación funcionan siempre. Firma y publicación como APK directo (sin pasar por Play si no se quiere).
+5. **Grabación de señal**: ya funciona por lectura del stream cuando el servidor lo permite; en la app será directa.
+
+## 8. Verificaciones hechas (evidencia)
+
+- Radio Browser: `countries` → 234 países; `topvote/search` con emisoras verificadas (`lastcheckok=1`); CORS `*` en `de1/de2`.
+- Cada cambio de código pasa **validación de sintaxis JS** (parser externo) y se comprueba en la URL pública de GitHub Pages tras la publicación.
+- Variantes comprobadas contra el servidor real: Dance Wave (Icecast `status-json.xsl`: FLAC 1024, OGG 160, MP3 128, OPUS 96, AAC 64), Radio Paradise (AAC 320/192/128/64, MP3 320/192, FLAC), Radio Caroline (decenas de entradas; las IP:puerto se relegan).
+- iTunes/Deezer responden con CORS para carátula y preview de 30 s.
