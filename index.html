@@ -167,6 +167,33 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
 .iconrow button{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);font-size:20px;display:flex;align-items:center;justify-content:center;color:#d8d3ff}
 .iconrow button.on{background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;border-color:transparent}
 
+
+/* reproductor a pantalla completa */
+#sheet{padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet .artwrap{max-width:min(340px,74vw);margin-top:6px}
+#sheet .song{margin-top:8px}
+#sheet .songsearch{max-width:min(480px,100%)}
+#sheet .controls{margin-top:6px}
+#sheet .transport-zone{margin-top:2px}
+#sheet .volrow{margin-top:2px}
+#sheetFooter{color:var(--dim);font-size:12px;text-align:center;padding:14px 6px 4px;line-height:1.5}
+/* menú de 3 puntos + ajustes */
+.menu-btn{position:relative}
+#dotsMenu{position:fixed;right:10px;top:calc(56px + env(safe-area-inset-top));width:min(320px,92vw);background:#1b1830;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:80;padding:8px;display:none}
+#dotsMenu.open{display:block}
+#dotsMenu button{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:13px 12px;border-radius:14px;font-size:15px;font-weight:600;color:var(--txt)}
+#dotsMenu button:active{background:rgba(255,255,255,.08)}
+#dotsMenu .dm-sub{color:var(--dim);font-size:12px;font-weight:400}
+#settingsSheet{position:fixed;inset:0;background:#0b0a14;z-index:85;transform:translateY(102%);transition:transform .3s ease;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+#settingsSheet.open{transform:translateY(0)}
+#settingsSheet .set-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#settingsSheet .set-head h2{margin:0;font-size:20px;flex:1}
+#settingsSheet .x{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:18px}
+.set-sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+.set-sec h3{margin:0 0 4px;font-size:16px}
+.set-sec p{margin:4px 0;color:var(--dim);font-size:13.5px;line-height:1.5}
+.set-sec .panel{margin:0;border:none;background:none;padding:0}
+.set-sec .panel h3{display:none}
 </style>
 </head>
 <body>
@@ -194,7 +221,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
 </div>
 
 <div id="sheet" aria-hidden="true">
-  <div class="top"><button class="x" id="closeSheet">⌄</button><div style="font-weight:800;letter-spacing:1px">REPRODUCTOR</div><button class="x" id="sheetFav">🤍</button></div>
+  <div class="top"><button class="x" id="closeSheet">⌄</button><button class="menu-btn" id="dotsBtn" aria-label="Más opciones" style="width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:800">⋮</button></div>
   <div class="artwrap"><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div></div>
   <div class="song">
     <p id="songTitle">En vivo</p><div id="songArtist">Buscando qué suena ahora…</div>
@@ -205,6 +232,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
       <button type="button" id="repeatBtn" title="Repetir emisora">🔁</button>
       <button type="button" id="shuffleBtn" title="Aleatoria">🔀</button>
       <button type="button" id="shareBtn" title="Compartir">↗️</button>
+      <button type="button" id="favIconBtn" title="Favorito">🤍</button>
     </div>
   </div>
   <form class="songsearch" id="songForm"><input id="songQ" placeholder="¿Otra canción? Escríbela y buscamos su carátula…" autocomplete="off"><button type="submit">Buscar</button></form>
@@ -219,10 +247,21 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
     <button class="cbtn play" id="playBtn" aria-label="Reproducir o pausar">▶</button>
     <button class="cbtn" id="nextBtn" aria-label="Emisora siguiente">⏭</button>
   </div>
-  <div class="volrow">
-    <div class="pills"><span id="pillCur">0:00</span><span id="pillLive">EN VIVO</span><span id="pillDur">∞</span></div>
-  </div><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volumen"><span>🔊</span></div>
+  <div class="pills" id="pillsRow"><span id="pillCur">0:00</span><span id="pillLive">EN VIVO</span><span id="pillDur">∞</span></div>
+  <div class="volrow" id="volRow"><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volumen"><span>🔊</span></div>
+  </div>
 
+<div id="dotsMenu" role="menu">
+  <button type="button" id="dmSettings">⚙️ Ajustes del reproductor<br><span class="dm-sub">Calidad, enlaces, descarga, EQ y dormir</span></button>
+  <button type="button" id="dmSong">⬇ Conseguir esta canción<br><span class="dm-sub">Telegram, YouTube, Deezer…</span></button>
+  <button type="button" id="dmEq">🎚️ Ecualizador<br><span class="dm-sub">10 bandas, tono, balance</span></button>
+  <button type="button" id="dmLinks">🔗 Enlaces de esta radio<br><span class="dm-sub">Señal, web y logo para copiar</span></button>
+  <button type="button" id="dmClose">✕ Cerrar menú</button>
+</div>
+
+<div id="settingsSheet" aria-hidden="true">
+  <div class="set-head"><button class="x" id="closeSettings" type="button">←</button><h2>⚙️ Ajustes</h2></div>
+  <p style="color:var(--dim);font-size:13px;margin:0 2px">Todo esto vive aquí para que el reproductor se vea limpio, a pantalla completa.</p>
   <section class="panel" data-zid="download-panel">
     <h3>⬇ Conseguir la canción que suena</h3>
     <p id="dlHint">Cuando sepamos el título, lo enviamos a tu bot de Telegram o lo buscamos en las plataformas.</p>
@@ -263,6 +302,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
       <button data-min="0" class="on">Sin apagar</button><button data-min="15">15 min</button><button data-min="30">30 min</button><button data-min="60">60 min</button><button data-min="90">90 min</button>
     </div>
   </section>
+</div>
 </div>
 
 <div id="eqSheet" aria-hidden="true">
