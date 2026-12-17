@@ -85,6 +85,16 @@ Pedido del usuario tras ver la captura: *todo lo de abajo, oculto en ajustes de 
 - Incidencia corregida de pasada: las pastillas de tiempo habían quedado **dentro** del deslizador de volumen por un error de marcado en el Paso 7 (por eso “no se veía el cambio”); quedaron como fila propia sobre el volumen.
 - Verificado: sintaxis JS válida, paneles dentro de la hoja de Ajustes, transporte fuera de ella.
 
+
+### Paso 9 — Ajuste a pantalla móvil y corrección de errores visibles (2026-12-17)
+El usuario pidió expresamente “todo a pantalla móvil” con 5 capturas. Errores vistos en ellas y corregidos:
+- **Reproductor y Ajustes se montaban/scrolleaban juntos** (la hoja de Ajustes abría a mitad de pantalla y dejaba ver el volumen del reproductor detrás): ambas hojas llevan ahora `overscroll-behavior:contain`, flex en columna y rellenos compactos; Ajustes cubre toda la pantalla al abrirse.
+- **Iconos que se veían como cuadritos (tofu)** en la fila de acciones — visualización y compartir usaban glifos que la fuente del teléfono no tiene: sustituidos por símbolos seguros (≈ y ↗).
+- **Mini-curva del ecualizador en blanco al entrar**: se dibuja al arrancar la app, no solo al abrir el EQ.
+- **Onda de visualización desajustada en pantallas estrechas**: el canvas se ajusta al ancho real del teléfono (`vizFit`) al iniciar.
+- **Todo el layout ≤480 px** (360–430 px reales): cabecera, buscador, chips, selectores 2×2, tarjetas (logo 52 px), mini-reproductor, reproductor (carátula ≤300 px/68 vw, botones 44 px, play 70 px), Ajustes, faders EQ (66 px), diales (96 px) y paddings laterales reducidos a 12 px. Objeto: que nada se corte, nada baile y todo quepa a un pulgar, como en Poweramp.
+- Confirmado en las capturas del usuario funcionando: lista de 80 emisoras con insignias de calidad, reproductor Dance Wave!, menú ⋮ arriba a la derecha, Ajustes con descarga/calidades/enlaces y modo ≤128 activo.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
