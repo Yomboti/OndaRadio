@@ -95,6 +95,15 @@ El usuario pidió expresamente “todo a pantalla móvil” con 5 capturas. Erro
 - **Todo el layout ≤480 px** (360–430 px reales): cabecera, buscador, chips, selectores 2×2, tarjetas (logo 52 px), mini-reproductor, reproductor (carátula ≤300 px/68 vw, botones 44 px, play 70 px), Ajustes, faders EQ (66 px), diales (96 px) y paddings laterales reducidos a 12 px. Objeto: que nada se corte, nada baile y todo quepa a un pulgar, como en Poweramp.
 - Confirmado en las capturas del usuario funcionando: lista de 80 emisoras con insignias de calidad, reproductor Dance Wave!, menú ⋮ arriba a la derecha, Ajustes con descarga/calidades/enlaces y modo ≤128 activo.
 
+
+### Paso 10 — Mi servidor: gustos y configuración (2026-12-17)
+Pedido del usuario (nota de voz): *un servidor propio para guardar configuraciones, emisoras que me gustan, marcar canciones; botoncito de me gusta / no me gusta en la carátula, igual que el corazoncito de la emisora abajo, e ir guardando todo eso*.
+- **En la carátula** (sobre la portada, abajo a la derecha): **🤍 me gusta** la canción que suena y **👍 no me gusta** (al marcar 👎 se vuelve 👎 y la canción queda anotada como no gustada). Tocar de nuevo quita la marca. El **corazoncito de la emisora** (en la lista y en la fila de iconos del reproductor) sigue marcando emisoras, ahora **sincronizado** con Mis gustos.
+- **🗄️ Mi servidor · Mis gustos** dentro de Ajustes: listas *Mis canciones* y *Mis emisoras* con quitar/escuchar, todo guardado en el teléfono.
+- **Servidor durable en Zapia**: página con datos *OndaRadio — Mis gustos* (https://site.zapia.com/wkhcv5s7) con dos colecciones privadas `read: own` — `mis_gustos` (kind/ref/title/artist/station/url/art/note/day, una fila por persona) y `configuracion` (key/value: qmode, bestq, EQ, bot). Ahí quedan tus gustos y ajustes en tu cuenta, para cambiar de teléfono o navegador sin perderlos.
+- **Límite técnico declarado**: el reproductor de GitHub Pages no puede escribir en el servidor de Zapia (orígenes distintos, sin claves en la página — nunca se guardan secretos en el cliente). Por eso los gustos nacen en el teléfono y el servidor Zapia es la copia durable/intercambio: al abrirlo dentro de Zapia con tu cuenta, ves y administras todo. Cuando exista la app Android, este mismo servidor guardará directamente desde el reproductor (sin contraseñas en la app).
+- Verificado: esquema publicado (`data describe` muestra mis_gustos + configuracion con lectura propia), página de datos sin `innerHTML` (construida con createElement/textContent), botones de la carátula presentes en la web pública.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
