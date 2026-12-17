@@ -331,6 +331,15 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   #qualityRow{margin-top:6px}
   #qualityRow .qbtn{padding:8px 10px;min-width:50px}
 }
+
+/* Paso30 quepa todo */
+@media (max-width:699px){
+  #artImg{width:min(100vw - 28px,40vh) !important}
+  #vizCv{height:40px !important}
+  #sheet .controls{margin:18px 0 0}
+  #sheet .controls .cbtn{min-width:52px;min-height:52px}
+  .pill{padding:5px 10px}
+}
 </style>
 </head>
 <body>
@@ -709,8 +718,9 @@ function startIcyReader(url){
       let sinceMeta=0, metaLeft=null, metaBytes=[];
       const onMeta=(arr)=>{
         try{
-          const mtxt=new TextDecoder("utf-8").decode(new Uint8Array(arr));
-          const mm=mtxt.match(/StreamTitle='([^']*)'/);
+          let mtxt=""; try{ mtxt=new TextDecoder("utf-8",{fatal:false}).decode(new Uint8Array(arr)); }catch(e){ mtxt=""; }
+          let mm=mtxt.match(/StreamTitle='([^']*)'/);
+          if(!mm){ let s1=""; for(let i=0;i<arr.length;i++) s1+=String.fromCharCode(arr[i]); mm=s1.match(/StreamTitle='([^']*)'/); }
           if(mm&&mm[1].trim()&&!isJunkTitle(mm[1].trim())){
             const raw=mm[1].trim();
             if(!songInfo||songInfo.raw!==raw){ setSongSource("icy"); applySong(raw); }
@@ -756,9 +766,9 @@ async function pollSong(){
     if(!songInfo||songInfo.raw!==hit.song) applySong(hit.song);
     return;
   }
-  // sin título por web: (re)arranca el lector ICY del flujo
+  // sin título por web: (re)arranca el lector ICY del flujo (forzado cada poll si sigue sin título)
   songMisses++;
-  if(!icyAbort) startIcyReader(url);
+  if(!songInfo) startIcyReader(url);
   if(!songInfo){const _el=$("#songArtist"); if(_el&&!/suena|no dice/i.test(_el.textContent)) _el.textContent="Buscando qué suena ahora…";}
   if(songMisses>=2&&!songInfo){
     const el=$("#songArtist");
