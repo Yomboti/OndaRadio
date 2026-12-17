@@ -75,11 +75,21 @@ Véase §5 (detalle completo). Resumen: hoja **“🎚️ Ecualizador”** con 1
 - **Pastillas de tiempo** bajo el transporte: transcurrido de escucha en vivo (`0:00`…), EN VIVO, ∞. En radio no hay duración total que mostrar; los segundos cuentan desde que pulsas play.
 - La visualización se apaga con el mismo botón guardado en el dispositivo (`or_viz`).
 
+
+### Paso 8 — Reproductor limpio a pantalla completa + menú ⋮ / Ajustes (2026-12-17)
+Pedido del usuario tras ver la captura: *todo lo de abajo, oculto en ajustes de 3 puntitos; el reproductor ajustado a la pantalla del teléfono*.
+- La hoja del reproductor ahora es **una sola pantalla** (carátula, título, controles, visualización, volumen) sin scroll largo: carátula limitada al 74 % del ancho, márgenes compactos y áreas seguras.
+- **Debajo de los controles ya no hay paneles**: todo (Conseguir la canción, Calidades que se muestran, Enlaces de esta radio, Dormir y más con la mini-curva EQ) vive en la hoja **⚙️ Ajustes**.
+- Botón **⋮** arriba a la derecha abre un menú flotante: *Ajustes del reproductor* (abre la hoja), *Conseguir esta canción* (baja hasta el panel de descarga), *Ecualizador* (abre el EQ directo), *Enlaces de esta radio* y *Cerrar menú*.
+- El favorito 🤍/❤️ se movió a la fila de iconos (visualización, dormir, repetir, aleatoria, compartir, favorito).
+- Incidencia corregida de pasada: las pastillas de tiempo habían quedado **dentro** del deslizador de volumen por un error de marcado en el Paso 7 (por eso “no se veía el cambio”); quedaron como fila propia sobre el volumen.
+- Verificado: sintaxis JS válida, paneles dentro de la hoja de Ajustes, transporte fuera de ella.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
 2. **Mini-reproductor** fijo abajo: carátula pequeña, emisora, play/pausa; toca y abre el reproductor.
-3. **Reproductor (hoja completa)**: carátula grande, título/artista de la canción actual, nombre de la emisora, buscador de canción manual, **panel de calidad** (señales de la misma emisora) + ajuste de modo de calidades, controles (⏮ ▶/⏸ ⏭), volumen, sección **Conseguir la canción** (Telegram/YouTube/YT Music/SoundCloud/Deezer/preview), sección **Enlaces de esta radio** (copiar señal/web/logo + grabar señal), sección **Dormir y más** (apagado automático, mejor-calidad por defecto, **mini-curva EQ** y botón al ecualizador).
+3. **Reproductor (hoja completa, a pantalla completa)**: carátula grande, título/artista de la canción actual, nombre de la emisora, buscador de canción manual, **panel de calidad** (señales de la misma emisora) + ajuste de modo de calidades, controles (⏮ ▶/⏸ ⏭), volumen, sección **Conseguir la canción** (Telegram/YouTube/YT Music/SoundCloud/Deezer/preview), sección **Enlaces de esta radio** (copiar señal/web/logo + grabar señal), sección **Dormir y más** (apagado automático, mejor-calidad por defecto, **mini-curva EQ** y botón al ecualizador).
 4. **Ecualizador (hoja completa, estilo Poweramp)**: ver §5.
 
 Persistencia web (localStorage): favoritos, bot de Telegram, modo de calidades, preferencia “siempre la mejor”, ajuste de EQ.
