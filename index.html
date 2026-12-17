@@ -380,7 +380,7 @@ function render(){
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toggleFav(uuid){const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];toast("Quitado de favoritos")}else{favs[uuid]=st;toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
-function syncFavBtn(){if(current)$("#sheetFav").textContent=favs[current.stationuuid]?"❤️":"🤍"}
+function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 async function playStation(st,idx){
   current=st;currentIdx=idx;audio.src=st.url_resolved||st.url;
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
@@ -515,7 +515,7 @@ audio.addEventListener("waiting",()=>{$("#songArtist").textContent="Conectando c
 $("#nextBtn").onclick=()=>{if(stations.length){const n=(currentIdx+1)%stations.length;playStation(stations[n],n)}};
 $("#prevBtn").onclick=()=>{if(stations.length){const n=(currentIdx-1+stations.length)%stations.length;playStation(stations[n],n)}};
 $("#vol").oninput=e=>{audio.volume=+e.target.value};
-$("#sheetFav").onclick=()=>{if(current)toggleFav(current.stationuuid)};
+const _sf=$("#sheetFav");if(_sf)_sf.onclick=()=>{if(current)toggleFav(current.stationuuid)};
 $("#songForm").onsubmit=e=>{e.preventDefault();const q=$("#songQ").value.trim();if(q){songInfo=null;applySong(q,q);toast("Carátula buscada 🎨")}};
 $("#previewBtn").onclick=()=>{const u=$("#previewBtn").dataset.url;if(!u)return;if(previewAudio&&!previewAudio.paused){previewAudio.pause();$("#previewBtn").textContent="▶ Escuchar preview";return}if(!previewAudio)previewAudio=new Audio();previewAudio.src=u;previewAudio.play().catch(()=>toast("Preview no disponible"));$("#previewBtn").textContent="⏸ Pausar preview";previewAudio.onended=()=>$("#previewBtn").textContent="▶ Escuchar preview"};
 $("#botUser").value=botUser;
@@ -777,7 +777,8 @@ setArt=function(src,font){__setArt(src,font);if(src&&src!==lastSrc){lastSrc=src;
 vizStart();
 
 }
-buildGenres();loadCountries().then(load);updateDownloadLinks();
+try{stations=CURATED.slice();render();$("#count").textContent=stations.length+" emisoras (lista inicial)"}catch(e){try{$("#count").textContent="Toca Buscar"}catch(e2){}}
+buildGenres();loadCountries().then(load);updateDownloadLinks();setTimeout(()=>{try{if(!document.querySelector(".st")){stations=CURATED.slice();render();$("#count").textContent=stations.length+" emisoras (lista inicial)"}}catch(e){}},4000);
 </script>
 </body>
 </html>
