@@ -177,6 +177,10 @@ El usuario seguía sin ver el selector («Todavía no sale… No hay un ajuste»
 ### Paso 19 — Panel de calidad arriba en el reproductor, sin scroll (2026-12-17)
 El usuario seguía sin verlo en la v26 pese a `display:block`. Causa restante: el panel vivía **debajo del buscador de canción**, y con carátula+canción+buscador el reproductor móvil superaba el alto de pantalla (el sheet hace scroll interno; sin bajar, el panel quedaba fuera de vista). Corrección: el panel **🔊 Calidad de la señal** se movió **dentro de la zona de la canción, justo tras la fila de iconos** (encima del buscador), la carátula móvil baja a ~150 px, la visualización/transport se compactan y `openSheet()` arranca con `scrollTop=0`. Así el selector se ve en la primera pantalla nada más abrir una emisora, sin ajustes.
 
+
+### Paso 20 — Caratula grande de lado a lado; resto mas abajo (2026-12-17)
+Pedido del usuario: «La caratula agrandarlo y bajar mas los controles y las demas cosas que abarque 4x4 desde un lado a otro». Correccion: la caratula ocupa **todo el ancho de la pantalla** en el reproductor (en movil se pega de borde a borde, sin radios laterales: `width:calc(100% + 32px);margin:8px -16px`, imagen a ancho completo 1:1), el panel de calidad pasa a ir **justo debajo de la caratula** (antes del titulo, siempre visible), y la zona de cancion/buscador/transporte bajan con margenes mayores (`margin-top` 12/14/22 px). Se unificaron todas las reglas viejas de `.artwrap` (150/210/300/340px) a ancho completo para que ninguna regla anterior vuelva a encogerla.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
