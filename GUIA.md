@@ -193,6 +193,13 @@ Pedido del usuario con captura (caratula pegada a bordes y mas alta que ancha, r
 ### Paso 22 — Fuera compartir/aleatorio/repetir del reproductor (2026-12-17)
 Pedido del usuario: eliminar los botones de compartir, aleatorio y repetir («no le veo logico, estamos en la radio»). Se quitaron `↗` compartir, `🔀` aleatoria y `🔁` repetir (HTML y sus handlers; guardado con null-safety para no romper el bloque de visualizacion). Quedan en la fila: ≈ visualizacion, 🌙 dormir, 🤍 favorito de emisora y 🔍 buscar cancion.
 
+
+### Paso 23 — Un solo «En vivo» y panel de calidad que nunca se queda vacio (2026-12-17)
+Con captura de MANGORADIO el usuario reporto: dos «EN VIVO» (titulo + pastilla) y el panel de calidad mostrando solo el texto «Esta emisora transmite en varias calidades» sin botones.
+- **Un solo EN VIVO**: se elimino la pastilla `EN VIVO` (quedan `0:00 · ∞`); el unico «En vivo» es el titulo cuando aun no hay cancion.
+- **Panel sin botones**: causa — `renderQuality()` corria antes de terminar `loadVariants()` y pintaba el estado de 1 senal; si la busqueda tardaba, el panel quedaba en ese estado estatico. Ahora hay estado **«Buscando las calidades…»** con boton **↻ Buscar calidades** siempre cableado (reintenta `loadVariants`), `variantsLoading` durante la carga y `.qbtns` con altura minima para que el espacio nunca se vea muerto.
+- **MangoRadio verificado**: el directorio devuelve **1** entrada y su `status-json.xsl` da 401 — solo publica una senal (MP3 128). El panel lo dice honestamente («solo tiene 1 señal: MP3 · 128 kbps») en vez de inventar botones. Paradise (6) y Dance Wave (5) si muestran botones reales.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
