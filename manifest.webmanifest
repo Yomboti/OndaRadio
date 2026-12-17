@@ -1,0 +1,14 @@
+{
+  "name": "OndaRadio",
+  "short_name": "OndaRadio",
+  "description": "Radio de música del mundo por país y género, con carátula de la canción actual.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0b0a14",
+  "theme_color": "#0b0a14",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
