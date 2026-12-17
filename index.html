@@ -290,6 +290,39 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   #sheet .artwrap{width:calc(100% + 32px) !important;max-width:none !important;margin:8px -16px 10px !important}
   #sheet #art{border-radius:0 !important;width:100%}
 }
+
+/* Paso21 caratula cuadrada con margen */
+@media (max-width:699px){
+  #sheet .artwrap{width:auto !important;max-width:none !important;margin:6px 14px 8px !important;aspect-ratio:1/1}
+  #sheet #art{border-radius:18px !important;width:100%;height:100%;object-fit:cover}
+  #sheet .art-top{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:flex-start;z-index:5}
+  #sheet .art-top-sp{flex:1}
+  #sheet .art-top-btn{width:44px;height:44px;border-radius:50%;background:rgba(10,8,20,.55);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:20px;font-weight:800}
+  #sheet .songsearch-collapsed{display:none;max-width:100%;margin:10px auto 0}
+  #sheet .songsearch-collapsed.open{display:flex}
+  #sheet .songsearch-collapsed input{flex:1;min-width:0}
+  #sheet .songsearch-collapsed button[type=submit]{flex:none;width:48px}
+}
+
+/* Paso21b cabe en pantalla */
+@media (max-width:699px){
+  #sheet{padding-top:calc(6px + env(safe-area-inset-top))}
+  #sheet .artwrap{width:min(calc(100vw - 28px), 46vh) !important;margin-left:auto !important;margin-right:auto !important}
+  #qualityPanel{margin:6px 14px 0;padding:8px 10px}
+  #qualityPanel h4{font-size:13px}
+  #qualityPanel p{font-size:11.5px;margin:0 0 6px}
+  .qbtn{min-width:76px;padding:8px 4px;font-size:12.5px}
+  #sheet .song{margin-top:8px}
+  #songTitle{font-size:18px}
+  #songArtist{font-size:13px}
+  #stName{font-size:13px}
+  .iconrow{margin-top:8px}
+  .iconrow button{width:42px;height:42px}
+  #sheet .transport-zone{margin-top:10px;padding:8px 8px 6px}
+  #vizCv{height:64px;top:10px}
+  .controls .cbtn{width:50px;height:50px}
+  .controls .play{width:66px;height:66px}
+}
 </style>
 </head>
 <body>
@@ -317,8 +350,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 </div>
 
 <div id="sheet" aria-hidden="true">
-  <div class="top"><button class="x" id="closeSheet">⌄</button><button class="menu-btn" id="dotsBtn" aria-label="Más opciones" style="width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:800">⋮</button></div>
-  <div class="artwrap"><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div><div class="like-row"><button type="button" class="like-btn" id="songFavBtn" title="Me gusta esta canción">🤍</button></div></div>
+  <div class="artwrap"><div class="art-top"><button class="x art-top-btn" id="closeSheet" aria-label="Cerrar reproductor">⌄</button><span class="art-top-sp"></span><button class="menu-btn art-top-btn" id="dotsBtn" aria-label="Más opciones">⋮</button></div><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div><div class="like-row"><button type="button" class="like-btn" id="songFavBtn" title="Me gusta esta canción">🤍</button></div></div>
   <div id="qualityPanel" data-zid="quality-panel"><h4>🔊 Calidad de la señal</h4><p id="qualityDesc">Esta emisora tiene varias señales. Elige la calidad:</p><div class="qbtns" id="qbtns"></div><div id="variantsNote"></div>
     </div>
   <div class="song">
@@ -331,10 +363,12 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
       <button type="button" id="shuffleBtn" title="Aleatoria">🔀</button>
       <button type="button" id="shareBtn" title="Compartir">↗</button>
       <button type="button" id="favIconBtn" title="Favorito">🤍</button>
+      <button type="button" id="songSearchIconBtn" title="Buscar otra canción">🔍</button>
     </div>
+    <form class="songsearch songsearch-collapsed" id="songForm"><input id="songQ" placeholder="¿Otra canción? Escríbela y buscamos su carátula…" autocomplete="off"><button type="submit">🔍</button></form>
   </div>
   
-  <form class="songsearch" id="songForm"><input id="songQ" placeholder="¿Otra canción? Escríbela y buscamos su carátula…" autocomplete="off"><button type="submit">Buscar</button></form>
+  
   <div class="transport-zone">
     <canvas id="vizCv" width="760" height="300"></canvas>
   <div class="controls">
@@ -855,6 +889,8 @@ $("#nextBtn").onclick=()=>{if(stations.length){const n=(currentIdx+1)%stations.l
 $("#prevBtn").onclick=()=>{if(stations.length){const n=(currentIdx-1+stations.length)%stations.length;playStation(stations[n],n)}};
 $("#vol").oninput=e=>{audio.volume=+e.target.value};
 const _sf=$("#sheetFav");if(_sf)_sf.onclick=()=>{if(current)toggleFav(current.stationuuid)};
+/* Paso21 toggle buscador */
+const _ssb=$("#songSearchIconBtn"); if(_ssb)_ssb.onclick=()=>{const f=$("#songForm"); f.classList.toggle("open"); _ssb.classList.toggle("on",f.classList.contains("open")); if(f.classList.contains("open")){const inp=$("#songQ"); if(inp)inp.focus()}};
 $("#songForm").onsubmit=e=>{e.preventDefault();const q=$("#songQ").value.trim();if(q){songInfo=null;applySong(q,q);toast("Carátula buscada 🎨")}};
 $("#previewBtn").onclick=()=>{const u=$("#previewBtn").dataset.url;if(!u)return;if(previewAudio&&!previewAudio.paused){previewAudio.pause();$("#previewBtn").textContent="▶ Escuchar preview";return}if(!previewAudio)previewAudio=new Audio();previewAudio.src=u;previewAudio.play().catch(()=>toast("Preview no disponible"));$("#previewBtn").textContent="⏸ Pausar preview";previewAudio.onended=()=>$("#previewBtn").textContent="▶ Escuchar preview"};
 $("#botUser").value=botUser;

@@ -181,6 +181,14 @@ El usuario seguía sin verlo en la v26 pese a `display:block`. Causa restante: e
 ### Paso 20 — Caratula grande de lado a lado; resto mas abajo (2026-12-17)
 Pedido del usuario: «La caratula agrandarlo y bajar mas los controles y las demas cosas que abarque 4x4 desde un lado a otro». Correccion: la caratula ocupa **todo el ancho de la pantalla** en el reproductor (en movil se pega de borde a borde, sin radios laterales: `width:calc(100% + 32px);margin:8px -16px`, imagen a ancho completo 1:1), el panel de calidad pasa a ir **justo debajo de la caratula** (antes del titulo, siempre visible), y la zona de cancion/buscador/transporte bajan con margenes mayores (`margin-top` 12/14/22 px). Se unificaron todas las reglas viejas de `.artwrap` (150/210/300/340px) a ancho completo para que ninguna regla anterior vuelva a encogerla.
 
+
+### Paso 21 — Caratula cuadrada con margen, botones arriba dentro de ella y buscador solo icono (2026-12-17)
+Pedido del usuario con captura (caratula pegada a bordes y mas alta que ancha, renglon de buscar ocupando fila, controles fuera de pantalla):
+- **Caratula cuadrada ancho=alto con margen lateral** (`width:min(100vw-28px,46vh)`, `aspect-ratio:1/1`, `object-fit:cover`, radio 18px): ya no se pega a los bordes ni se estira.
+- **Botones de arriba dentro de la caratula**: ⌄ (cerrar) y ⋮ (menu) van sobre la imagen, esquinas superiores, sobre fondo translucido; se elimino la fila `.top` superior.
+- **Buscador sin renglon**: se elimino la fila completa ¿Otra cancion?…/Buscar; queda solo el icono **🔍** en la fila de iconos de la cancion, que despliega el buscador colapsado (toggle) y enfoca el campo.
+- **Todo en una pantalla**: panel de calidad compacto bajo la caratula, transporte/visualizacion compactos; el reproductor movil cabe sin scroll en ~740 css px de alto.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
