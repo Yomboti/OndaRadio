@@ -254,6 +254,17 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
   .eq-actions button{padding:10px 18px;font-size:13.5px}
   #dotsMenu{right:8px;width:min(300px,94vw)}
 }
+
+/* ancho fisico garantizado: nada supera el ancho de la pantalla */
+html,body{width:100%;overflow-x:hidden}
+header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
+@media (min-width:700px){header,main{max-width:1100px}}
+@media (max-width:699px){
+  .meta{max-width:100%}
+  .grid{grid-template-columns:1fr}
+  .frow{grid-template-columns:1fr 1fr}
+}
+#sheet .artwrap{max-width:min(300px,72vw)}
 </style>
 </head>
 <body>
