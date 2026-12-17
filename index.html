@@ -512,10 +512,18 @@ async function pollSongViaApi(u){
     if(ch&&ch.lastPlaying) return {song:ch.lastPlaying, src:"api"};
     return null;
   }
-  // Radio Paradise: su API pública vieja ya no responde (devuelve página "Nothing to see here").
-  // La canción va en el ICY del flujo (StreamTitle) y el servidor SÍ expone icy-metaint + CORS.
-  // Por eso aquí no se inventa endpoint: se deja actuar al lector ICY.
-  if(host.includes("radioparadise.com")) return null;
+  // Radio Paradise: su API real es /api/now_playing?chan=N (verificado: devuelve artist/title/cover),
+  // pero NO manda CORS, así que desde la web suele quedar bloqueada. La vía que SÍ funciona en web
+  // es el ICY del flujo en https (el servidor expone icy-metaint y permite CORS). Se intenta la API
+  // por si algún día manda CORS; el lector ICY (con https) es el que da el título aquí.
+  if(host.includes("radioparadise.com")){
+    try{
+      const chan=(u.pathname.includes("mellow")||u.pathname.includes("world")||u.pathname.includes("rock")) ? "1" : "main";
+      const j=await(await fetch("https://api.radioparadise.com/api/now_playing?chan="+chan)).json();
+      if(j&&j.title) return {song:(j.artist?j.artist+" - ":"")+j.title, src:"api", art:(j.cover||"")};
+    }catch(e){}
+    return null;
+  }
   // Radio Caroline: historial oficial de su web (acrcloud/songhistory.json).
   // Su servidor no manda CORS, así que desde la web puede bloquearlo; queda como intento
   // y el título real lo dará el ICY cuando el servidor lo permita / la app Android.
@@ -542,10 +550,10 @@ async function pollSongViaApi(u){
 async function pollSongViaIcecast(u){
   // status-json.xsl del mismo servidor; filtrar por mount exacto
   try{
-    const j=await(await fetch(u.origin+"/status-json.xsl")).json();
+    const _o=new URL(icyHttpsUrl(u.href)).origin; const j=await(await fetch(_o+"/status-json.xsl")).json();
     const srcs=(j&&j.icestats&&j.icestats.source)||[];
     const arr=Array.isArray(srcs)?srcs:[srcs];
-    const mine=arr.filter(s=>(s.listenurl||"").replace(/\/$/,"")===u.href.replace(/\/$/,""));
+    const _strip=s=>(s||"").replace(/^https?:\/\//,"").replace(/\/$/,""); const mine=arr.filter(s=>_strip(s.listenurl)===_strip(u.href)||_strip(s.listenurl)===_strip(icyHttpsUrl(u.href)));
     const pick=(mine[0]||arr[0]||{});
     if(pick&&pick.title&&!isJunkTitle(pick.title)) return {song:pick.title, src:"icecast"};
   }catch(e){}
@@ -553,13 +561,15 @@ async function pollSongViaIcecast(u){
 }
 async function pollSongViaShoutcast(u){
   try{
-    const t=await(await fetch(u.origin+"/currentsong?sid=1")).text();
+    const t=await(await fetch(new URL(icyHttpsUrl(u.href)).origin+"/currentsong?sid=1")).text();
     const m=t.match(/<body[^>]*>([^<]+)/i);
     if(m&&m[1].trim()&&!isJunkTitle(m[1].trim())) return {song:m[1].trim(), src:"shoutcast"};
   }catch(e){}
   return null;
 }
+function icyHttpsUrl(raw){ try{ const x=new URL(raw); if(x.protocol==="http:"&&location.protocol==="https:") x.protocol="https:"; return x.href; }catch(e){ return raw; } }
 function startIcyReader(url){
+  url=icyHttpsUrl(url);
   // Lee el StreamTitle del flujo real (ICY). Solo funciona si el servidor
   // permite CORS (Access-Control-Allow-Origin) y expone icy-metaint.
   stopIcyReader();
