@@ -137,6 +137,14 @@ Segunda captura del usuario con Paradise en «En vivo / Conectando con la emisor
 - La API real de Paradise sí existe y funciona sin navegador: `https://api.radioparadise.com/api/now_playing?chan=main` (o `chan=1` para los otros mixes) devuelve `artist/title/album/cover` — pero **no manda CORS**, así que desde la web queda bloqueada; se deja como intento y la vía web es el ICY en https.
 - Corrección: nuevo helper `icyHttpsUrl()` que sube el esquema a https cuando la página es https; se aplica al lector ICY, a `status-json.xsl` y a `currentsong`. El mount de Icecast se compara ignorando el esquema. Resultado esperado: Paradise (y cualquier emisora http cuyo host tenga https) muestra título por ICY en la web; las que solo existan en http sin https seguirán con el aviso honesto/buscador manual hasta la app Android.
 
+
+### Paso 13 — Radio Caroline: la señal guardada estaba muerta; se usa su dominio https (2026-12-17)
+Captura del usuario: Radio Caroline en «En vivo / Conectando con la emisora…» con el aviso *«No pude reproducir esta señal»*. Diagnóstico verificado en vivo:
+- La señal guardada era la dirección por IP `http://78.129.202.200:8040/;` (la más votada en el directorio, pero **ya no responde**: conexión rechazada hoy). Además, desde una página https ni siquiera podría leerse su título por http.
+- **La emisora tiene señal oficial por dominio propio**: `https://stream.radiocaroline.net/stream` — verificada hoy: 200 audio/mpeg, CORS `*`, `icy-metaint=16384`. Su `currentsong?sid=1` devuelve la canción completa (*Thursday's Child - When We Where Kings*). Ojo: su bloque ICY trae solo «Thursday» (truncado), así que para Caroline el título bueno viene de `currentsong`; el ICY «Thursday» se descarta por incompleto (sin artista) y no debe tapar el bueno.
+- Hay además un segundo servidor oficial con título ICY perfecto: `https://radiocaroline.ice.infomaniak.ch/radiocaroline-128.mp3` → *LLOYD COLE AND THE COMMOTIONS - Lost weekend* (leído hoy). Se deja anotado como reserva.
+- Corrección: la emisora curada «Radio Caroline» apunta ahora al dominio https, y se añadió `PREFERRED_STREAMS`/`applyPreferredStream()` en `playStation` para que **cualquier** entrada de Radio Caroline (directorio, favoritos) use la señal https verificada. Igual para Radio Paradise EU (https verificado: ICY *KOKOROKO - Abusey Junction*). Si la dirección IP muere, la app ya no queda muda en Caroline.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
