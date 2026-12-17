@@ -152,6 +152,13 @@ El usuario reportó «Sigue sin reproducir» tras el cambio de señal de Carolin
 - Corrección: (1) se quita el `crossOrigin` global — **la reproducción manda** y funciona con cualquier señal, tenga CORS o no; (2) el `crossOrigin="anonymous"` solo se pone dentro de `ensureCtx()` cuando el EQ intenta conectarse, con el respaldo existente de soltarlo si el servidor bloquea (la curva queda guardada); (3) `togglePlay` ahora muestra el motivo real del fallo (p. ej. permiso de sonido) en vez de un genérico «No pude reproducir»; (4) `playStation` y `switchQuality` cargan el audio ya con `icyHttpsUrl()` (https cuando la página es https) y `switchQuality` también respeta `PREFERRED_STREAMS`.
 - Verificado tras el arreglo: Caroline https 200 audio/mpeg; Paradise https 200 audio/aac; Mango 200 — las tres señales reproducibles sin exigir CORS al reproductor.
 
+
+### Paso 15 — Sin ajuste de calidades: todas visibles, arranque en 128 (2026-12-17)
+Pedido del usuario (nota de voz): *eliminar la restricción de calidad del ajuste; mostrar todas las calidades en la misma pantalla del reproductor (con los tres puntitos/⋮ para elegir); empezar preferentemente por 128 kbps y, si la señal es más alta, coger la menor de 128*.
+- **Eliminado** el ajuste «Calidades que se muestran» (modos low/all): ya no existe `qMode`, ni los botones *Hasta 128 / Todas* — ni en el reproductor ni en Ajustes. El panel **🔊 Calidad de la señal** del reproductor muestra **todas** las señales de la emisora (formato · kbps), y se elige tocando cualquiera; el menú ⋮ sigue abriendo Ajustes para descarga/enlaces/EQ/dormir.
+- **Arranque preferido 128**: al abrir una emisora, `pickStartQuality()` selecciona automáticamente 128 kbps si existe; si no hay 128 pero sí señales ≤128, la **más alta por debajo de 128**; si todas pasan de 128, la **menor disponible**. Verificado con casos: [320,192,128,96,64]→128 · [320,256]→256 · [64,96]→96 · [320,192,64]→64.
+- Se conserva aparte la preferencia *⭐ Siempre la mejor* en Ajustes: si está activada, manda esa (mayor calidad disponible) sobre el arranque en 128. El reintento automático al fallar una señal recorre todas sin filtro.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
