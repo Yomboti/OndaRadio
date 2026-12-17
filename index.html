@@ -300,7 +300,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   <div class="top"><button class="x" id="closeSheet">⌄</button><button class="menu-btn" id="dotsBtn" aria-label="Más opciones" style="width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:800">⋮</button></div>
   <div class="artwrap"><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div><div class="like-row"><button type="button" class="like-btn" id="songFavBtn" title="Me gusta esta canción">🤍</button></div></div>
   <div class="song">
-    <p id="songTitle">En vivo</p><div id="songArtist">Buscando qué suena ahora…</div>
+    <p id="songTitle">En vivo</p><div id="songArtist">Buscando qué suena ahora…</div><div id="songSrc" style="color:var(--dim);font-size:12px;margin-top:2px"></div>
     <div id="stName">—</div>
     <div class="iconrow" id="vizIconRow">
       <button type="button" id="vizBtn" title="Visualización">≈</button>
@@ -467,12 +467,12 @@ function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs
 async function playStation(st,idx){
   current=st;currentIdx=idx;audio.src=st.url_resolved||st.url;
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
-  setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;updateDownloadLinks();
+  setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
   openSheet();renderLinks();
   try{await audio.play()}catch(e){toast("Toca ▶ para escuchar esta señal")}
   document.title="▶ "+st.name+" · OndaRadio";
   if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause())}
-  startSongPoll();buildLinksPanel();
+  startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel();
   loadVariants(current).then(()=>{renderQuality();maybePickBest()});
   if(songInfo&&songInfo.art)setArt(songInfo.art);
 }
@@ -480,14 +480,140 @@ function setArt(src,font){const img=$("#art"),m=$("#miniArt");if(src){img.src=sr
 function openSheet(){$("#sheet").classList.add("open");$("#sheet").setAttribute("aria-hidden","false")}
 function closeSheet(){$("#sheet").classList.remove("open");$("#sheet").setAttribute("aria-hidden","true")}
 function startSongPoll(){clearInterval(songPoll);pollSong();songPoll=setInterval(pollSong,20000)}
-async function pollSong(){if(!current)return;let song="";const url=current.url_resolved||current.url;const pollOrigin=new URL(url).origin;try{const u=new URL(url);
-  if(u.hostname.includes("somafm.com")){const id=u.pathname.split("/").filter(Boolean)[0];const cj=await(await fetch("https://somafm.com/channels.json")).json();const ch=(cj.channels||[]).find(c=>c.id===id);if(ch)song=ch.lastPlaying||""}
-  else if(u.hostname.includes("radioparadise.com")){const j=await(await fetch("https://api.radioparadise.com/api/nowplaying?channel=main")).json();if(j&&j.title)song=(j.artist?j.artist+" - ":"")+j.title}
-}catch(e){}
-  if(!song){try{const u=new URL(url);const t=await(await fetch(u.origin+"/currentsong?sid=1")).text();const m=t.match(/<body[^>]*>([^<]+)/i);if(m)song=m[1].trim()}catch(e){}}
-  if(!song){try{const u=new URL(url);const j=await(await fetch(u.origin+"/status-json.xsl")).json();const srcs=(j&&j.icestats&&j.icestats.source)||[];const arr=Array.isArray(srcs)?srcs:[srcs];if(arr[0]&&arr[0].title)song=arr[0].title}catch(e){}}
-  if(song&&song===current.name)song="";
-  if(song&&(!songInfo||songInfo.raw!==song))applySong(song);
+/* ===== Captación de canción mejorada (Paso 11) =====
+   Orden: 1) API propia de la emisora (SomaFM, Radio Paradise, laut.fm)
+          2) ICY StreamTitle leído del propio flujo (fetch con Icy-Metadata)
+          3) status-json.xsl / currentsong (SHOUTcast)
+   Si una emisora no publica título por ninguna vía, NO se inventa:
+   queda el buscador manual y el aviso honesto en pantalla.
+   Verificado 2026-12-17 contra los flujos reales (ver GUIA Paso 11). */
+let icyAbort=null, icyMetaInt=0, songSource="", songMisses=0;
+function stationSlugFromUrl(u){ try{ const x=new URL(u); const seg=x.pathname.split("/").filter(Boolean); return seg.length?seg[0]:""; }catch(e){ return ""; } }
+function nowSourceLabel(src){
+  if(src==="api") return "API de la emisora";
+  if(src==="icy") return "Título del flujo (ICY)";
+  if(src==="icecast") return "Servidor Icecast";
+  if(src==="shoutcast") return "Servidor SHOUTcast";
+  return "";
+}
+function setSongSource(src){ songSource=src; const el=$("#songSrc"); if(el) el.textContent = src ? ("♪ "+nowSourceLabel(src)) : ""; }
+async function pollSongViaApi(u){
+  const host=u.hostname.toLowerCase();
+  // SomaFM: channels.json -> lastPlaying
+  if(host.includes("somafm.com")){
+    const id=stationSlugFromUrl(u.href);
+    const cj=await(await fetch("https://somafm.com/channels.json")).json();
+    const ch=(cj.channels||[]).find(c=>c.id===id);
+    if(ch&&ch.lastPlaying) return {song:ch.lastPlaying, src:"api"};
+    return null;
+  }
+  // Radio Paradise: nowplaying
+  if(host.includes("radioparadise.com")){
+    const j=await(await fetch("https://api.radioparadise.com/api/nowplaying?channel=main")).json();
+    if(j&&j.title) return {song:(j.artist?j.artist+" - ":"")+j.title, src:"api"};
+    return null;
+  }
+  // laut.fm (ej. MangoRadio): current_song
+  if(host.includes("laut.fm")){
+    const slug=stationSlugFromUrl(u.href);
+    if(slug){
+      const j=await(await fetch("https://api.laut.fm/station/"+encodeURIComponent(slug)+"/current_song")).json();
+      if(j&&j.title) return {song:((j.artist&&j.artist.name)?j.artist.name+" - ":"")+j.title, src:"api"};
+    }
+    return null;
+  }
+  return null;
+}
+async function pollSongViaIcecast(u){
+  // status-json.xsl del mismo servidor; filtrar por mount exacto
+  try{
+    const j=await(await fetch(u.origin+"/status-json.xsl")).json();
+    const srcs=(j&&j.icestats&&j.icestats.source)||[];
+    const arr=Array.isArray(srcs)?srcs:[srcs];
+    const mine=arr.filter(s=>(s.listenurl||"").replace(/\/$/,"")===u.href.replace(/\/$/,""));
+    const pick=(mine[0]||arr[0]||{});
+    if(pick&&pick.title&&!isJunkTitle(pick.title)) return {song:pick.title, src:"icecast"};
+  }catch(e){}
+  return null;
+}
+async function pollSongViaShoutcast(u){
+  try{
+    const t=await(await fetch(u.origin+"/currentsong?sid=1")).text();
+    const m=t.match(/<body[^>]*>([^<]+)/i);
+    if(m&&m[1].trim()&&!isJunkTitle(m[1].trim())) return {song:m[1].trim(), src:"shoutcast"};
+  }catch(e){}
+  return null;
+}
+function startIcyReader(url){
+  // Lee el StreamTitle del flujo real (ICY). Solo funciona si el servidor
+  // permite CORS (Access-Control-Allow-Origin) y expone icy-metaint.
+  stopIcyReader();
+  try{
+    const ac=new AbortController(); icyAbort=ac;
+    fetch(url,{headers:{"Icy-Metadata":"1"},signal:ac.signal}).then(async res=>{
+      const mi=res.headers.get("icy-metaint");
+      if(!mi||!res.body||!res.body.getReader) return;
+      icyMetaInt=parseInt(mi,10);
+      const reader=res.body.getReader();
+      let sinceMeta=0, metaLeft=null, metaBytes=[];
+      const pump=async()=>{
+        try{
+          while(!ac.signal.aborted){
+            const {done,value}=await reader.read();
+            if(done) break;
+            // decodificar metadatos
+            let off=0;
+            while(off<value.length){
+              if(metaLeft===null){
+                const take=Math.min(icyMetaInt-sinceMeta, value.length-off);
+                sinceMeta+=take; off+=take;
+                if(sinceMeta>=icyMetaInt){ metaLeft=-1; sinceMeta=0; }
+              }else if(metaLeft===-1){
+                metaLeft=value[off]*16; off++;
+                if(metaLeft===0) metaLeft=null; else metaBytes=[];
+              }else{
+                const take=Math.min(metaLeft-metaBytes.length, value.length-off);
+                for(let i=0;i<take;i++) metaBytes.push(value[off+i]);
+                off+=take;
+                if(metaBytes.length>=metaLeft){
+                  metaLeft=null;
+                  const mtxt=new TextDecoder("utf-8").decode(new Uint8Array(metaBytes)); metaBytes=[];
+                  const mm=mtxt.match(/StreamTitle='([^']*)'/);
+                  if(mm&&mm[1].trim()&&!isJunkTitle(mm[1].trim())){
+                    const raw=mm[1].trim();
+                    if(!songInfo||songInfo.raw!==raw){ setSongSource("icy"); applySong(raw); }
+                  }
+                }
+              }
+            }
+          }
+        }catch(e){}
+      };
+      pump();
+    }).catch(()=>{});
+  }catch(e){}
+}
+function stopIcyReader(){ if(icyAbort){ try{icyAbort.abort()}catch(e){} icyAbort=null; } }
+async function pollSong(){
+  if(!current) return;
+  const url=current.url_resolved||current.url;
+  let u; try{ u=new URL(url); }catch(e){ return; }
+  let hit=null;
+  try{ hit=await pollSongViaApi(u); }catch(e){}
+  if(!hit){ try{ hit=await pollSongViaIcecast(u); }catch(e){} }
+  if(!hit){ try{ hit=await pollSongViaShoutcast(u); }catch(e){} }
+  if(hit&&hit.song&&hit.song!==current.name&&!isJunkTitle(hit.song)){
+    songMisses=0; setSongSource(hit.src);
+    if(!songInfo||songInfo.raw!==hit.song) applySong(hit.song);
+    return;
+  }
+  // sin título por web: (re)arranca el lector ICY del flujo
+  songMisses++;
+  if(!icyAbort) startIcyReader(url);
+  if(songMisses>=2&&!songInfo){
+    const el=$("#songArtist");
+    if(el&&!/buscador/i.test(el.textContent)) el.textContent="Esta emisora no dice qué suena — escribe la canción abajo o busca en Descargar 🎵";
+  }
 }
 async function applySong(raw,termOverride){
   if(isJunkTitle(raw)&&!termOverride)return;
