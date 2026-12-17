@@ -265,6 +265,11 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   .frow{grid-template-columns:1fr 1fr}
 }
 #sheet .artwrap{max-width:min(300px,72vw)}
+
+.like-row{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;z-index:3}
+.like-btn{width:52px;height:52px;border-radius:50%;background:rgba(10,8,20,.72);border:1px solid rgba(255,255,255,.25);font-size:24px;display:flex;align-items:center;justify-content:center;color:#fff}
+.like-btn.on{background:linear-gradient(135deg,var(--vio),var(--pink));border-color:transparent}
+.artwrap{position:relative}
 </style>
 </head>
 <body>
@@ -293,7 +298,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 
 <div id="sheet" aria-hidden="true">
   <div class="top"><button class="x" id="closeSheet">⌄</button><button class="menu-btn" id="dotsBtn" aria-label="Más opciones" style="width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:800">⋮</button></div>
-  <div class="artwrap"><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div></div>
+  <div class="artwrap"><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div><div class="like-row"><button type="button" class="like-btn" id="songDislikeBtn" title="No me gusta esta canción">👍</button><button type="button" class="like-btn" id="songFavBtn" title="Me gusta esta canción">🤍</button></div></div>
   <div class="song">
     <p id="songTitle">En vivo</p><div id="songArtist">Buscando qué suena ahora…</div>
     <div id="stName">—</div>
@@ -362,6 +367,13 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
     <p id="recInfo"></p>
   </section>
 
+  <section class="set-sec" data-zid="server-panel">
+    <h3>🗄️ Mi servidor · Mis gustos</h3>
+    <p id="serverState">Tus gustos quedan en este teléfono y, al abrir tu página de servidor en Zapia, en tu cuenta.</p>
+    <div id="myLists"></div>
+    <div class="dlgrid"><a class="wide" href="https://site.zapia.com/wkhcv5s7" target="_blank" rel="noopener" style="background:linear-gradient(135deg,var(--vio),var(--pink));border:none">🗄️ Abrir mi servidor (Zapia)</a></div>
+    <p style="margin-top:8px">Consejo: abre el servidor dentro de la app Zapia — ahí tus canciones, emisoras, calidades y ecualizador quedan guardados en tu cuenta.</p>
+  </section>
   <section class="panel" data-zid="extras-panel">
     <h3>🌙 Dormir y más</h3>
     <p>Apagado automático del reproductor:</p>
@@ -450,7 +462,7 @@ function render(){
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function toggleFav(uuid){const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];toast("Quitado de favoritos")}else{favs[uuid]=st;toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
+function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 async function playStation(st,idx){
   current=st;currentIdx=idx;audio.src=st.url_resolved||st.url;
@@ -850,6 +862,61 @@ vizStart();
 
 }
 try{stations=CURATED.slice();render();$("#count").textContent=stations.length+" emisoras (lista inicial)"}catch(e){try{$("#count").textContent="Toca Buscar"}catch(e2){}}
+
+/* ===== Mis gustos (en este teléfono, sincronizables a tu servidor Zapia) ===== */
+let myLikes = store.get("or_mylikes", {}); // ref -> {kind,ref,title,artist,station,url,art,note,day}
+function likeRefForSong(info){ if(!info) return ""; const a=(info.artist||"").trim().toLowerCase(), t=(info.title||"").trim().toLowerCase(); return a&&t ? (a+" — "+t) : ""; }
+function likeRefForStation(st){ return st ? ("radio:"+st.stationuuid) : ""; }
+function saveMyLikes(){ store.set("or_mylikes", myLikes); drawMyLists(); }
+function songLikeFields(note){
+  return {kind:"song", ref:likeRefForSong(songInfo), title:songInfo.title||"", artist:songInfo.artist||"", station:(current&&current.name)||"", url:(current&&(current.url_resolved||current.url))||"", art:songInfo.art||"", note:note||"", day:new Date().toISOString().slice(0,10)};
+}
+function toggleSongLike(){
+  const ref=likeRefForSong(songInfo);
+  if(!ref){ toast("Espera a que se vea el título de la canción 🎵"); return; }
+  if(myLikes[ref] && myLikes[ref].note!=="no-me-gusta"){ delete myLikes[ref]; toast("Canción quitada de tus gustos"); }
+  else{ myLikes[ref]=songLikeFields(""); toast("Canción guardada en Mis gustos ❤️"); }
+  saveMyLikes(); syncLikeButtons();
+}
+function toggleSongDislike(){
+  const ref=likeRefForSong(songInfo);
+  if(!ref){ toast("Espera a que se vea el título de la canción 🎵"); return; }
+  if(myLikes[ref] && myLikes[ref].note==="no-me-gusta"){ delete myLikes[ref]; toast("Marca quitada"); }
+  else{ myLikes[ref]=songLikeFields("no-me-gusta"); toast("Anotada como no me gusta 👎"); }
+  saveMyLikes(); syncLikeButtons();
+}
+function syncLikeButtons(){
+  const refS=likeRefForSong(songInfo);
+  const bS=$("#songFavBtn"); if(bS){ const on=refS&&myLikes[refS]&&myLikes[refS].note!=="no-me-gusta"; bS.textContent=on?"❤️":"🤍"; bS.classList.toggle("on",!!on); }
+  const bD=$("#songDislikeBtn"); if(bD){ const on=refS&&myLikes[refS]&&myLikes[refS].note==="no-me-gusta"; bD.textContent=on?"👎":"👍"; bD.classList.toggle("on",!!on); }
+  const bR=$("#favIconBtn"); if(bR&&current){ const refR=likeRefForStation(current); const on=myLikes[refR]||favs[current.stationuuid]; bR.textContent=on?"❤️":"🤍"; bR.classList.toggle("on",!!on); }
+}
+function drawMyLists(){
+  const box=$("#myLists"); if(!box) return;
+  while(box.firstChild) box.removeChild(box.firstChild);
+  const songs=[],radios=[];
+  Object.keys(myLikes).forEach(ref=>{ const v=myLikes[ref]; (v.kind==="song"?songs:radios).push(v); });
+  const favStations=Object.values(favs||{});
+  const mkRow=(title,sub,btnTxt,btnFn)=>{
+    const row=document.createElement("div"); row.className="linkrow";
+    const code=document.createElement("code"); code.textContent=title+(sub?" · "+sub:""); code.title=title;
+    const btn=document.createElement("button"); btn.type="button"; btn.textContent=btnTxt; btn.onclick=btnFn;
+    row.appendChild(code); row.appendChild(btn); return row;
+  };
+  const h1=document.createElement("h3"); h1.textContent="❤️ Mis canciones ("+songs.length+")"; box.appendChild(h1);
+  if(!songs.length){ const p=document.createElement("p"); p.textContent="Todavía no marcaste ninguna canción. Toca 🤍 en la carátula cuando suene una que te guste."; box.appendChild(p); }
+  songs.forEach(v=>{ const dis=v.note==="no-me-gusta"; box.appendChild(mkRow((dis?"👎 ":"")+(v.artist?v.artist+" — ":"")+(v.title||v.ref), v.station||"", "✕ Quitar", ()=>{ delete myLikes[v.ref]; saveMyLikes(); syncLikeButtons(); })); });
+  const h2=document.createElement("h3"); h2.textContent="📻 Mis emisoras ("+(radios.length+favStations.length)+")"; box.appendChild(h2);
+  if(!radios.length&&!favStations.length){ const p=document.createElement("p"); p.textContent="Sin emisoras marcadas todavía. Toca el corazoncito de una emisora."; box.appendChild(p); }
+  radios.forEach(v=>{ box.appendChild(mkRow(v.title||v.station||v.ref, "", "▶ Escuchar", ()=>{ if(v.url) playStation({name:v.title||v.station||"Emisora", url_resolved:v.url, url:v.url, favicon:v.art||"", codec:"", bitrate:0, country:"", countrycode:""}, -1); })); });
+  favStations.forEach(st=>{ if(radios.some(r=>r.url===(st.url_resolved||st.url))) return; box.appendChild(mkRow(st.name, (st.country||"")+" · ❤️ local", "▶ Escuchar", ()=>playStation(st, stations.indexOf(st)))); });
+}
+
+
+const _sb=$("#songFavBtn"); if(_sb) _sb.onclick=e=>{e.stopPropagation(); toggleSongLike();};
+const _sd=$("#songDislikeBtn"); if(_sd) _sd.onclick=e=>{e.stopPropagation(); toggleSongDislike();};
+drawMyLists();
+
 buildGenres();loadCountries().then(load);updateDownloadLinks();setTimeout(()=>{try{if(!document.querySelector(".st")){stations=CURATED.slice();render();$("#count").textContent=stations.length+" emisoras (lista inicial)"}}catch(e){}},4000);
 </script>
 </body>
