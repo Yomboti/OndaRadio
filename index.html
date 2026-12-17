@@ -283,7 +283,7 @@ function buildLinksPanel(){if(!current)return;const s=current;const rows=[["Señ
   document.querySelectorAll("#linkRows [data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
 }
 function renderLinks(){buildLinksPanel();syncFavBtn()}
-async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(t);toast("Copiado 📋")}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copiado 📋")}catch(_){toast(t)}ta.remove()}}}
+async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(t);toast("Copiado 📋")}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copiado 📋")}catch(_){toast(t)}ta.remove()}}
 function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}let out="#EXTM3U\n";stations.forEach(s=>{out+=`#EXTINF:-1 tvg-logo="${s.favicon||""}" group-title="${(s.country||"").replace(/"/g,"")}",${s.name}\n${s.url_resolved||s.url}\n`});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
 /* events */
 $("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;shownOnlyFavs=false;buildGenres();load()};
