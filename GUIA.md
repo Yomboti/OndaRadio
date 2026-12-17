@@ -173,6 +173,10 @@ Corrección: (1) el panel **🔊 Calidad de la señal** ahora se muestra siempre
 ### Paso 18 — Panel de calidad visible siempre, sin ajustes (2026-12-17)
 El usuario seguía sin ver el selector («Todavía no sale… No hay un ajuste»). Causa: el panel nacía `display:none` y solo aparecía con la clase `.on` tras cargar variantes; además quedaba bajo el pliegue en móvil (carátula 300 px + canción + buscador empujaban la zona de transporte fuera de pantalla). Corrección sin ningún ajuste: `#qualityPanel{display:block}` permanente, `qpAlways()`+`renderQuality()` fuerzan visible al abrir la emisora, y la carátula móvil baja a ~210 px para que el panel entre en la primera pantalla sin hacer scroll. El menú ⋮/Ajustes ya no tiene nada que ver con mostrarlo.
 
+
+### Paso 19 — Panel de calidad arriba en el reproductor, sin scroll (2026-12-17)
+El usuario seguía sin verlo en la v26 pese a `display:block`. Causa restante: el panel vivía **debajo del buscador de canción**, y con carátula+canción+buscador el reproductor móvil superaba el alto de pantalla (el sheet hace scroll interno; sin bajar, el panel quedaba fuera de vista). Corrección: el panel **🔊 Calidad de la señal** se movió **dentro de la zona de la canción, justo tras la fila de iconos** (encima del buscador), la carátula móvil baja a ~150 px, la visualización/transport se compactan y `openSheet()` arranca con `scrollTop=0`. Así el selector se ve en la primera pantalla nada más abrir una emisora, sin ajustes.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
