@@ -145,6 +145,13 @@ Captura del usuario: Radio Caroline en «En vivo / Conectando con la emisora…�
 - Hay además un segundo servidor oficial con título ICY perfecto: `https://radiocaroline.ice.infomaniak.ch/radiocaroline-128.mp3` → *LLOYD COLE AND THE COMMOTIONS - Lost weekend* (leído hoy). Se deja anotado como reserva.
 - Corrección: la emisora curada «Radio Caroline» apunta ahora al dominio https, y se añadió `PREFERRED_STREAMS`/`applyPreferredStream()` en `playStation` para que **cualquier** entrada de Radio Caroline (directorio, favoritos) use la señal https verificada. Igual para Radio Paradise EU (https verificado: ICY *KOKOROKO - Abusey Junction*). Si la dirección IP muere, la app ya no queda muda en Caroline.
 
+
+### Paso 14 — No reproducía: el audio forzado con CORS tumbaba señales (2026-12-17)
+El usuario reportó «Sigue sin reproducir» tras el cambio de señal de Caroline. Revisión del código de reproducción:
+- El elemento `<audio>` tenía `crossOrigin="anonymous"` **global y permanente**. Con ese modo, el navegador exige `Access-Control-Allow-Origin` del servidor para cargar el stream; una señal sin ACAO (o que responde 405 al preflight, como el nginx de Caroline) **no suena en absoluto**, aunque el enlace directo funcione. Verificado hoy: `https://stream.radiocaroline.net/stream` responde 200 audio/mpeg con `ACAO=*` pero **405 Method Not Allowed a OPTIONS** y sin exponer `icy-metaint` — es decir, suena sin CORS, pero el modo forzado la ponía en riesgo.
+- Corrección: (1) se quita el `crossOrigin` global — **la reproducción manda** y funciona con cualquier señal, tenga CORS o no; (2) el `crossOrigin="anonymous"` solo se pone dentro de `ensureCtx()` cuando el EQ intenta conectarse, con el respaldo existente de soltarlo si el servidor bloquea (la curva queda guardada); (3) `togglePlay` ahora muestra el motivo real del fallo (p. ej. permiso de sonido) en vez de un genérico «No pude reproducir»; (4) `playStation` y `switchQuality` cargan el audio ya con `icyHttpsUrl()` (https cuando la página es https) y `switchQuality` también respeta `PREFERRED_STREAMS`.
+- Verificado tras el arreglo: Caroline https 200 audio/mpeg; Paradise https 200 audio/aac; Mango 200 — las tres señales reproducibles sin exigir CORS al reproductor.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
