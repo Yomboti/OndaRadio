@@ -205,6 +205,10 @@ Con captura de MANGORADIO el usuario reporto: dos «EN VIVO» (titulo + pastilla
 Pedido del usuario con captura: eliminar el cuadro grande de calidad y ponerlo **debajo del volumen**, en **botoncitos sencillos con el numero de cada calidad, rectangulares con bordes redondos, en una sola fila, sin nombre** («cuando pones el numero ya se sabe que es»).
 Correccion: se elimino `#qualityPanel` completo (HTML+CSS+JS viejo) y nacio `#qualityRow` bajo `#volRow` dentro de la zona de transporte: una sola fila `nowrap` con scroll horizontal si no caben, botones `54px` minimos con radio 12px. `renderQuality()` pinta **solo el numero** (320, 192, 128, 64…) — deduplicado por numero+formato para no perder formatos repetidos en el mismo numero al cambiar de senal; el formato/bitrate completo sigue saliendo en el aviso al tocar («Señal: AAC · 320 kbps»). Si hay 1 senal: numero marcado + boton **↻** para rebuscar.
 
+
+### Paso 25 — Sin lista inicial: solo lo escaneado (2026-12-17)
+Pedido del usuario: «que no salga con lista inicial, que se carguen lo que realmente el escanea». Se elimino `CURATED` (las 34 emisoras integradas en el codigo) y **todos** sus usos: arranque (ya no pinta lista falsa; muestra «Escaneando emisoras…»), `load()` vacio/error (sin resultados: mensaje honesto y reintento con Buscar; sin conexion: «Sin conexion con el directorio»), `findSiblings()` (solo agrupa lo escaneado en `stations`) y el rescate a los 4 s (reintenta `load()` en vez de meter la lista integrada). Verificado en vivo: el directorio devuelve hoy 80 topvote verificadas (`lastcheckok=1`), asi que la app arranca con el escaneo real.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
