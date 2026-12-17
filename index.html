@@ -474,7 +474,17 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
 const audio=$("#player"); /* sin crossOrigin: la reproducción manda; el EQ es opcional */
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
-async function api(path,timeoutMs){timeoutMs=timeoutMs||9000;let last;for(const b of bases){const ctl=("AbortController"in window)?new AbortController():null;let handle=null;if(ctl){if("AbortSignal"in window&&AbortSignal.timeout){try{handle=setTimeout(()=>ctl.abort(),timeoutMs)}catch(e){}}}try{const r=await fetch(b+path,ctl?{signal:ctl.signal}:undefined);if(handle)clearTimeout(handle);if(r.ok)return await r.json();last=new Error(r.status)}catch(e){if(handle)clearTimeout(handle);last=e}}throw last||new Error("sin conexión")}
+async function api(path,timeoutMs){timeoutMs=timeoutMs||7000;let last;const tries=2;
+  for(let k=0;k<tries;k++){
+    for(const b of bases){
+      const ctl=("AbortController"in window)?new AbortController():null;let handle=null;
+      if(ctl){try{handle=setTimeout(()=>ctl.abort(),timeoutMs)}catch(e){}}
+      try{const r=await fetch(b+path,ctl?{signal:ctl.signal}:undefined);if(handle)clearTimeout(handle);if(r.ok)return await r.json();last=new Error(r.status)}
+      catch(e){if(handle)clearTimeout(handle);last=e}
+    }
+    if(k<tries-1) await new Promise(r=>setTimeout(r,1500));
+  }
+  throw last||new Error("sin conexión")}
 function flag(cc){if(!cc||cc.length!==2)return"🌐";return cc.toUpperCase().split("").map(c=>String.fromCodePoint(127397+c.charCodeAt(0))).join("")}
 function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "+b+" kbps","q2"];if(b>=192)return["Alta · "+b+" kbps","q1"];if(b>=128)return["Buena · "+b+" kbps",""];if(b>=64)return["Media · "+b+" kbps","q3"];return["Baja · "+b+" kbps","q4"]}
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
@@ -484,9 +494,17 @@ function currentParams(){const p=new URLSearchParams();p.set("hidebroken","true"
 async function load(){
   const list=$("#list");list.innerHTML='<div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>';$("#count").textContent="Buscando emisoras…";
   if(shownOnlyFavs){stations=Object.values(favs);applyClientFilters();render();return}
-  try{const{mode,qs}=currentParams();let data=mode==="topvote"?await api("/stations/topvote/80?"+qs):await api("/stations/search?"+qs);
+  try{
+    const {mode,qs}=currentParams();
+    let data=null,lastErr=null;
+    for(let intento=0;intento<3&&!data;intento++){
+      try{data=mode==="topvote"?await api("/stations/topvote/80?"+qs):await api("/stations/search?"+qs)}
+      catch(e){lastErr=e; if(intento<2){$("#count").textContent="El directorio está ocupado, reintentando… ("+(intento+2)+"/3)"; await new Promise(r=>setTimeout(r,2500))}}
+    }
+    if(!data) throw lastErr||new Error("sin conexión");
     stations=data.filter(s=>s.url_resolved&&s.lastcheckok===1);applyClientFilters();render();
-  }catch(e){stations=[];render();$("#count").textContent="Sin conexión con el directorio — revisa tu internet y toca Buscar ↻"}
+    if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
+  }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
 }
 function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
 function render(){

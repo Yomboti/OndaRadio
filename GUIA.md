@@ -209,6 +209,11 @@ Correccion: se elimino `#qualityPanel` completo (HTML+CSS+JS viejo) y nacio `#qu
 ### Paso 25 — Sin lista inicial: solo lo escaneado (2026-12-17)
 Pedido del usuario: «que no salga con lista inicial, que se carguen lo que realmente el escanea». Se elimino `CURATED` (las 34 emisoras integradas en el codigo) y **todos** sus usos: arranque (ya no pinta lista falsa; muestra «Escaneando emisoras…»), `load()` vacio/error (sin resultados: mensaje honesto y reintento con Buscar; sin conexion: «Sin conexion con el directorio»), `findSiblings()` (solo agrupa lo escaneado en `stations`) y el rescate a los 4 s (reintenta `load()` en vez de meter la lista integrada). Verificado en vivo: el directorio devuelve hoy 80 topvote verificadas (`lastcheckok=1`), asi que la app arranca con el escaneo real.
 
+
+### Paso 26 — Directorio caido (503): reintentos y mensaje honesto (2026-12-17)
+Con captura del usuario (17:11, «Sin conexion con el directorio» + lista vacia con mensaje de filtros) y verificacion propia: `de1/de2.api.radio-browser.info` devuelven **503/timeout** sostenidos (antes respondian 200 en <1s; `nl1` ni resuelve DNS). Es una caida/saturacion del servidor gratuito, no el telefono ni la app. Como el Paso 25 elimino la lista integrada, la consecuencia honesta es pantalla vacia con aviso claro.
+Correccion (sin volver a la lista integrada): `api()` pasa a 2 rondas x mirrors con timeout 7s, y `load()` reintenta hasta 3 veces mostrando «El directorio esta ocupado, reintentando… (2/3)»; si sigue caido, el mensaje dice «El servidor de emisoras esta ocupado o caido… vuelve a tocar Buscar» (ya no el enganoso «sin filtros»). Cuando el directorio responda, carga lo escaneado como siempre.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
