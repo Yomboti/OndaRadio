@@ -219,6 +219,12 @@ Correccion (sin volver a la lista integrada): `api()` pasa a 2 rondas x mirrors 
 Pedido del usuario: «No puedes buscar otro servidor, tener varios servidores. Si se cae uno, buscar otro servidor». Verificado en vivo el 2026-12-17: Radio Browser de1/de2/all dan **503 sostenido** (nl1 ni resuelve) — es UN cluster; en cambio **SomaFM** (`somafm.com/channels.json`, 51 canales, CORS *, flujos ice1 https 128 verificados) y **laut.fm** (`api.laut.fm/stations`, CORS *, MangoRadio incluida) responden 200.
 Correccion: la app deja de depender de un solo directorio. `bases` rota de1→de2→all→nl1 con reintentos; si Radio Browser falla tras sus reintentos, `loadAltStations()` escanea **SomaFM + laut.fm** (filtrando por el texto buscado/genero) y muestra esas emisoras con la nota «(servidores alternativos: SomaFM · laut.fm)». Sigue siendo escaneo real en el momento — sin lista fija integrada (Paso 25 intacto).
 
+
+### Paso 28 — Servidores por cantidad: RB → laut.fm → SomaFM (2026-12-17)
+Recordatorio del usuario (17:24): solo radios de musica en toda la cascada. Aplicado: `isNonMusicStation()` excluye senales claras de talk/noticias/deportes/podcast/comedia en Radio Browser y en ambos alternativos (laut.fm y SomaFM son plataformas musicales; el filtro es red de seguridad).
+
+Pedido del usuario: «que salte primero Radio Browser, despues la segunda que mas radio tiene y despues la que menos radio tiene. Todo por cantidad». Orden aplicado a la cascada de servidores: **1º Radio Browser (69.456 emisoras)** con sus mirrors; **2º laut.fm (17.162 estaciones)**; **3º SomaFM (51 canales)**. Si el 1º falla tras reintentos, se escanea el 2º (con el texto/genero buscado) y solo si ese no da nada, el 3º. El aviso en pantalla lo refleja («por cantidad: laut.fm 2º · SomaFM 3º»).
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).

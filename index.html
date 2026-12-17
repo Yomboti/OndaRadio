@@ -493,9 +493,9 @@ async function loadCountries(){try{countries=await api("/countries?hidebroken=tr
 function currentParams(){const p=new URLSearchParams();p.set("hidebroken","true");p.set("limit","80");p.set("order",$("#sortSel").value);if($("#sortSel").value!=="name")p.set("reverse","true");const q=$("#q").value.trim(),ct=$("#countrySel").value;let mode="topvote";if(q||ct||(genre&&genre!=="fav")){mode="search";if(q)p.set("name",q);if(ct)p.set("country",ct);if(genre&&genre!=="fav"){p.set("tag",genre);p.set("tagExact","false")}}return{mode,qs:p.toString()}}
 
 /* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
-   Orden: 1) Radio Browser de1/de2/all/nl1 con reintentos (load principal)
-          2) SomaFM channels.json (51 canales https verificados, CORS *)
-          3) laut.fm stations (listado publico, CORS *)
+   Orden POR CANTIDAD: 1) Radio Browser (69.456) de1/de2/all/nl1
+          2) laut.fm stations (17.162, CORS *)
+          3) SomaFM channels.json (51 canales, CORS *)
    Solo se usan si el principal falla: es escaneo real de otros servidores, no lista fija. */
 async function fetchJSON(url,ms){
   const ctl=("AbortController"in window)?new AbortController():null; let h=null;
@@ -507,32 +507,41 @@ function somaIceUrl(id,fmt){
   const m={"mp3":"128-mp3","aac":"256-aac","aacp":"64-aac"}; const suf=m[(fmt||"").toLowerCase()]||"128-mp3";
   return "https://ice1.somafm.com/"+id+"-"+suf;
 }
+
+/* Solo musica: fuera talk/noticias/deportes/podcast/comedia (senales claras no musicales). */
+function isNonMusicStation(s){
+  if(!s) return true;
+  const txt=((s.tags||"")+" "+(s.name||"")).toLowerCase();
+  return /\b(talk|news|noticias|sport|deportes|podcast|comedy|comedia|spoken word|radio talk)\b/.test(txt);
+}
 function qtext(){try{return ($("#q")&&$("#q").value)||""}catch(e){return ""}}
 async function loadAltStations(q,genreSel){
+  // Paso28 orden POR CANTIDAD: 1º Radio Browser (69.456) -> 2º laut.fm (17.162) -> 3º SomaFM (51)
+  const needle=(q||"").trim().toLowerCase();
   const out=[];
-  // 2) SomaFM
+  // 2º) laut.fm — el que mas radio tiene despues de Radio Browser
+  try{
+    const d=await fetchJSON("https://api.laut.fm/stations",12000);
+    let arr=Array.isArray(d)?d.filter(x=>x&&x.active&&x.stream_url):[];
+    if(needle) arr=arr.filter(x=>((x.name||"")+" "+(x.display_name||"")+" "+((x.genres||[]).join(" "))+" "+(x.location||"")).toLowerCase().includes(needle));
+    arr.sort((a,b)=>(a.position||9999)-(b.position||9999));
+    arr.slice(0,150).forEach(x=>{
+      const genres=(x.genres||[]).join(",");
+      if(isNonMusicStation({name:x.display_name||x.name,tags:genres}))return;
+      out.push({stationuuid:"laut-"+x.name,name:x.display_name||x.name,url:x.stream_url,url_resolved:x.stream_url,homepage:x.page_url||"",favicon:(x.images&&(x.images.station_120x120||x.images.station))||"",tags:(genres+" music "+(x.location||"")).toLowerCase(),country:x.location||"",countrycode:"",language:"",votes:100000-(x.position||0),codec:"MP3",bitrate:128,hls:0,lastcheckok:1,altSource:"laut.fm (2º por cantidad)"});
+    });
+  }catch(e){}
+  // 3º) SomaFM — el ultimo recurso (51 canales curados)
   try{
     const d=await fetchJSON("https://somafm.com/channels.json",9000);
     const chs=(d&&d.channels)||[];
     chs.forEach(c=>{
       if(!c||!c.id)return;
+      if(isNonMusicStation({name:c.title||c.id,tags:c.genre||""}))return;
       const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
       const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
       const br=/128/.test(pl.url||"")?128:(/256/.test(pl.url||"")?256:128);
-      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:somaIceUrl(c.id,pl.format),url_resolved:somaIceUrl(c.id,pl.format),homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM"});
-    });
-  }catch(e){}
-  // 3) laut.fm (solo si el texto buscado encaja o sin busqueda: primeras activas por posicion)
-  try{
-    const d=await fetchJSON("https://api.laut.fm/stations",12000);
-    let arr=Array.isArray(d)?d.filter(s=>s&&s.active&&s.stream_url):[];
-    const needle=(q||"").trim().toLowerCase();
-    if(needle) arr=arr.filter(s=>((s.name||"")+" "+(s.display_name||"")+" "+((s.genres||[]).join(" "))+" "+(s.location||"")).toLowerCase().includes(needle));
-    arr.sort((a,b)=>(a.position||9999)-(b.position||9999));
-    arr.slice(0,120).forEach(s=>{
-      const genres=(s.genres||[]).join(",");
-      if(genreSel && !genres.toLowerCase().includes(genreSel.toLowerCase()) && needle) return;
-      out.push({stationuuid:"laut-"+s.name,name:s.display_name||s.name,url:s.stream_url,url_resolved:s.stream_url,homepage:s.page_url||"",favicon:(s.images&&(s.images.station_120x120||s.images.station))||"",tags:(genres+" music "+(s.location||"")).toLowerCase(),country:s.location||"",countrycode:"",language:"",votes:100000-(s.position||0),codec:"MP3",bitrate:128,hls:0,lastcheckok:1,altSource:"laut.fm"});
+      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:somaIceUrl(c.id,pl.format),url_resolved:somaIceUrl(c.id,pl.format),homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
     });
   }catch(e){}
   return out;
@@ -548,12 +557,12 @@ async function load(){
       catch(e){lastErr=e; if(intento<2){$("#count").textContent="El directorio está ocupado, reintentando… ("+(intento+2)+"/3)"; await new Promise(r=>setTimeout(r,2500))}}
     }
     if(!data){
-      $("#count").textContent="Radio Browser caído — buscando en servidores alternativos…";
+      $("#count").textContent="Radio Browser (1º) caído — probando laut.fm (2º) y SomaFM (3º)…";
       const alt=await loadAltStations(qtext(),genre);
-      if(alt&&alt.length){stations=alt;applyClientFilters();render();$("#count").textContent=stations.length+" emisoras (servidores alternativos: SomaFM · laut.fm)";return}
+      if(alt&&alt.length){stations=alt;applyClientFilters();render();$("#count").textContent=stations.length+" emisoras (por cantidad: laut.fm 2º · SomaFM 3º)";return}
       throw lastErr||new Error("sin conexión");
     }
-    stations=data.filter(s=>s.url_resolved&&s.lastcheckok===1);applyClientFilters();render();
+    stations=data.filter(s=>s.url_resolved&&s.lastcheckok===1&&!isNonMusicStation(s));applyClientFilters();render();
     if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
   }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
 }
