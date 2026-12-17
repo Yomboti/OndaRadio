@@ -305,11 +305,13 @@ async function loadVariants(st){
   if(!sibs||sibs.length<=1){try{const q=encodeURIComponent(baseName(st.name)||st.name);const data=await api("/stations/search?hidebroken=true&limit=60&order=votes&reverse=true&name="+q);const g=groupStations(data).get(baseName(st.name));if(g&&g.length>1)sibs=g;}catch(e){}}
   if(!sibs||sibs.length<=1){const ice=await fetchIcecastVariants(st);if(ice.length>1)sibs=ice;}
   if(!sibs){sibs=[st];}
-  sibs=sibs.slice().sort((a,b)=>((b.bitrate||0)-(a.bitrate||0)));
+  sibs=sibs.slice().sort((a,b)=>((effBitrate(b)||0)-(effBitrate(a)||0)));
   const seen=new Set();sibs=sibs.filter(s=>{const k=streamKey(s.url_resolved||s.url);if(seen.has(k))return false;seen.add(k);return true});
   siblingList=sibs;return sibs;
 }
-function qualityLabel(s){const b=s.bitrate||0;const c=(s.codec||"").toUpperCase()||"?";if(b>=1000)return c+" · "+b+" kbps";return b>0?(c+" · "+b+" kbps"):c}
+function wantCodec(u){try{const p=new URL(u).pathname.toLowerCase();if(/\.flac/.test(p))return"FLAC";if(/\.opus/.test(p))return"OPUS";if(/\.ogg$/.test(p))return"OGG";if(/\.aac/.test(p))return"AAC";if(/\.mp3/.test(p))return"MP3";return""}catch(e){return""}}
+function effBitrate(s){const b=s.bitrate||0;if(b>0)return b;const wc=wantCodec(s.url_resolved||s.url||"");if(wc==="FLAC")return 1024;if(/dance\.ogg|retrodance\.ogg/.test(s.url_resolved||""))return 160;return 0}
+function qualityLabel(s){const b=s.bitrate||0;const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c="?";const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return c+" \u00b7 "+bb+" kbps";return c}
 function renderQuality(){
   const panel=$("#qualityPanel"),box=$("#qbtns");if(!panel||!box)return;
   const sibs=siblingList||(current?[current]:[]);
