@@ -467,6 +467,7 @@ async function playStation(st,idx){
   setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
   openSheet();renderLinks();
   try{await audio.play()}catch(e){toast("Toca ▶ para escuchar esta señal")}
+  playRescue();
   document.title="▶ "+st.name+" · OndaRadio";
   if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause())}
   startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel();
@@ -759,6 +760,34 @@ $("#exportBtn").onclick=exportM3U;
 $("#closeSheet").onclick=closeSheet;
 $("#playBtn").onclick=togglePlay;$("#miniPlay").onclick=e=>{e.stopPropagation();togglePlay()};
 $("#miniInfo").onclick=openSheet;
+
+/* Rescate de reproducción: si a los 4 s no hay audio (readyState<2 y pausado/parado),
+   se limpia cualquier crossOrigin del EQ, se recarga la señal y, si sigue muda,
+   se prueba la siguiente variante de la misma emisora. Nunca deja la app en silencio mudo. */
+let rescueTimer=null, rescueTriedSrc="";
+function playRescue(){
+  clearTimeout(rescueTimer);
+  rescueTimer=setTimeout(()=>{
+    try{
+      const ok = !audio.paused && audio.readyState>=2;
+      if(ok) return;
+      if(!current) return;
+      const src=audio.src||current.url_resolved||current.url;
+      if(rescueTriedSrc!==src){
+        rescueTriedSrc=src;
+        try{ audio.crossOrigin=null; }catch(e){}
+        try{ audio.src=icyHttpsUrl(current.url_resolved||current.url); audio.load(); }catch(e){}
+        const pr=audio.play(); if(pr&&pr.catch) pr.catch(()=>{});
+        const el=$("#songArtist"); if(el) el.textContent="Reintentando la señal… 🔊";
+        setTimeout(()=>{ if(audio.paused||audio.readyState<2){ const pool=siblingList||[]; const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url)); const nxt=pool[idx+1]||pool[0]; if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){ switchQuality(nxt); } } },3500);
+        return;
+      }
+      const pool=siblingList||[]; const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url)); const nxt=pool[idx+1]||pool[0];
+      if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)) switchQuality(nxt);
+    }catch(e){}
+  },4000);
+}
+audio.addEventListener("playing",()=>{ clearTimeout(rescueTimer); rescueTriedSrc=""; });
 function togglePlay(){if(!audio.src)return;if(audio.paused){const pr=audio.play();if(pr&&pr.catch)pr.catch(err=>{const msg=(err&&err.name==="NotAllowedError")?"Toca ▶ otra vez para dar permiso de sonido 🔊":("No pude reproducir esta señal"+(err&&err.name?(" ("+err.name+")"):""));toast(msg);const el=$("#songArtist");if(el&&current)el.textContent="No suena esta señal — prueba otra calidad en ⋮ → Ajustes 🔊"}) }else audio.pause()}
 audio.addEventListener("play",()=>{$("#playBtn").textContent="⏸";$("#miniPlay").textContent="⏸";document.body.classList.add("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.add("playing-eq")});
 audio.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#miniPlay").textContent="▶";document.body.classList.remove("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.remove("playing-eq")});
@@ -867,7 +896,7 @@ function ensureCtx(){
     try{
       const ms=actx.createMediaElementSource(audio);
       ms.connect(eqInput);
-      const locked=()=>{if(!done){done=true;eqFailed=true;try{audio.crossOrigin=null;const s2=audio.src;audio.removeAttribute("src");audio.load&&audio.load();if(s2){audio.src=s2;audio.load()}}catch(e){}$("#eqNoteWarn").classList.add("show");toast("Esta emisora no pasa por el EQ en la web — tu curva queda guardada en la app")}};
+      const locked=()=>{if(!done){done=true;eqFailed=true;try{audio.crossOrigin=null;const s2=audio.src;audio.removeAttribute("src");audio.load&&audio.load();if(s2){audio.src=s2;audio.load();const _p=audio.play();if(_p&&_p.catch)_p.catch(()=>{})}}catch(e){}$("#eqNoteWarn").classList.add("show");toast("Esta emisora no pasa por el EQ en la web — tu curva queda guardada en la app")}};
       ms.addEventListener&&ms.addEventListener("error",locked);
       setTimeout(()=>{if(audio.readyState<2&&!audio.paused){}},3000);
       sourceConnected=true;

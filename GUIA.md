@@ -159,6 +159,11 @@ Pedido del usuario (nota de voz): *eliminar la restricción de calidad del ajust
 - **Arranque preferido 128**: al abrir una emisora, `pickStartQuality()` selecciona automáticamente 128 kbps si existe; si no hay 128 pero sí señales ≤128, la **más alta por debajo de 128**; si todas pasan de 128, la **menor disponible**. Verificado con casos: [320,192,128,96,64]→128 · [320,256]→256 · [64,96]→96 · [320,192,64]→64.
 - Se conserva aparte la preferencia *⭐ Siempre la mejor* en Ajustes: si está activada, manda esa (mayor calidad disponible) sobre el arranque en 128. El reintento automático al fallar una señal recorre todas sin filtro.
 
+
+### Paso 16 — Rescate automático si una señal no suena (2026-12-17)
+Tras el Paso 14 el usuario seguía reportando que no reproduce. Verificación en vivo (cabeceras tipo navegador, con Range y Origin): Caroline https 200 audio/mpeg con ACAO=* (ignora Range, sirve el flujo entero); Paradise https 206 con Range; Mango 200 — las tres señales son reproducibles. El punto débil restante no era la red sino el estado del reproductor: una vez que el EQ tocó el audio (crossOrigin/MediaElementSource) una señal puede quedar muda si el servidor no coopera, y el aviso genérico no reintentaba nada.
+Corrección: `playRescue()` — a los 4 s de poner una emisora, si no hay audio (`paused` o `readyState<2`), se quita cualquier crossOrigin, se recarga la señal y se reproduce; si sigue muda a los ~7,5 s, salta sola a la siguiente variante de la emisora. Al sonar (`playing`) el rescate se cancela. El respaldo del EQ (`locked`) ahora también reproduce tras soltar el CORS. Así, una emisora muda nunca deja la app callada sin intentar la siguiente señal.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
