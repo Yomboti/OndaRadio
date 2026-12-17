@@ -67,6 +67,14 @@ Véase §5 (detalle completo). Resumen: hoja **“🎚️ Ecualizador”** con 1
 
 ---
 
+
+### Paso 7 — Visualización estilo Poweramp (2026-12-17)
+- **Onda de barras** detrás de los controles de transporte (canvas 28 barras, degradado violeta→rosa, brillo superior), animada con `requestAnimationFrame`. Si la señal pasa por la cadena de audio (EQ activo), las barras siguen el espectro **real** (AnalyserNode en derivación de la cadena); si no, se anima de forma decorativa al ritmo del reloj — nunca se congela.
+- **Fondo tintado por la carátula**: se calcula el color dominante (muestra 24×24) de la portada/logo y tiñe el reproductor y la página (degradados). Si el servidor de la imagen no permite leer píxeles (CORS), simplemente no se tiñe — no se rompe nada.
+- **Fila de iconos** bajo el título (como la foto de Poweramp): visualización 〰️ (encendida/apagada, guardada), dormir 🌙 (30 min), repetir 🔁, aleatoria 🔀 y compartir ↗️ (hoja de compartir del sistema).
+- **Pastillas de tiempo** bajo el transporte: transcurrido de escucha en vivo (`0:00`…), EN VIVO, ∞. En radio no hay duración total que mostrar; los segundos cuentan desde que pulsas play.
+- La visualización se apaga con el mismo botón guardado en el dispositivo (`or_viz`).
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
@@ -123,7 +131,7 @@ Del usuario, para guiar el diseño de la app:
 
 1. **Bot de Telegram real**: hoy el botón abre el bot del usuario con el título listo (`t.me/<bot>?start=…` + título copiado). Para que el bot **devuelva el audio solo**, hace falta un mini-servidor (worker) que reciba el título y responda con el archivo. Decidir dónde vive (p. ej. Cloudflare Worker + yt-dlp/YouTube) respetando derechos de autor: la app busca y enlaza; la descarga la hace el servicio elegido por el usuario.
 2. **Carátula/título cuando la emisora no publica metadatos**: seguir probando fuentes por emisora (páginas de tracklist tipo Dance Wave) y el buscador manual ya existente.
-3. **Visualización**: onda de barras detrás del transporte y fondo tintado por carátula (paso visual siguiente en la web).
+3. **Visualización**: ✅ hecha en la web (Paso 7) — onda de barras tras el transporte + fondo tintado por carátula + fila de iconos + pastillas. En la app se derivará igual.
 4. **App Android**: WebView con esta misma interfaz (rápido, reutiliza todo) o nativa (Flutter) migrando filtros, EQ y enlace de señales; allí el EQ y la grabación funcionan siempre. Firma y publicación como APK directo (sin pasar por Play si no se quiere).
 5. **Grabación de señal**: ya funciona por lectura del stream cuando el servidor lo permite; en la app será directa.
 
