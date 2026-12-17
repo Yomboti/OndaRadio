@@ -169,6 +169,10 @@ Corrección: `playRescue()` — a los 4 s de poner una emisora, si no hay audio 
 Reporte del usuario: «No sale el selector de calidad en la pantalla del reproductor». Causa: `renderQuality()` ocultaba el panel si solo llegaba 1 variante, y Radio Browser hoy devuelve **solo 1** entrada para «Radio Paradise» (verificado: MP3 320 en phoebe.streamerr) mientras las calidades reales de Paradise EU son 6 señales https (AAC 320/128/64, MP3 320/192/128 — verificadas 206 audio con CORS). Dance Wave sí agrupaba (5) y Caroline agrupaba (6, mayoría IP/http muertas).
 Corrección: (1) el panel **🔊 Calidad de la señal** ahora se muestra siempre al abrir una emisora: mientras busca dice «Buscando calidades…»; (2) si solo hay 1 señal, muestra esa señal marcada + botón **↻ Buscar calidades** (reintenta `loadVariants`); (3) `BUILTIN_VARIANTS` con las variantes verificadas de Radio Paradise (6) y Radio Caroline (2 https) que se fusionan aunque el directorio devuelva una; (4) se anula la clase legacy `qmode-off` que podía ocultar el panel.
 
+
+### Paso 18 — Panel de calidad visible siempre, sin ajustes (2026-12-17)
+El usuario seguía sin ver el selector («Todavía no sale… No hay un ajuste»). Causa: el panel nacía `display:none` y solo aparecía con la clase `.on` tras cargar variantes; además quedaba bajo el pliegue en móvil (carátula 300 px + canción + buscador empujaban la zona de transporte fuera de pantalla). Corrección sin ningún ajuste: `#qualityPanel{display:block}` permanente, `qpAlways()`+`renderQuality()` fuerzan visible al abrir la emisora, y la carátula móvil baja a ~210 px para que el panel entre en la primera pantalla sin hacer scroll. El menú ⋮/Ajustes ya no tiene nada que ver con mostrarlo.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).

@@ -85,7 +85,7 @@ main{max-width:1100px;margin:auto;padding:10px 16px 0}
 .songsearch{display:flex;gap:8px;max-width:460px;margin:14px auto 0}
 .songsearch input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--txt);font-size:15px;min-width:0;outline:none}
 .songsearch button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-weight:700;min-height:46px}
-#qualityPanel{display:none;max-width:480px;margin:14px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+#qualityPanel{display:block;max-width:480px;margin:10px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
 #qualityPanel.on{display:block}
 #qualityPanel.qmode-off{display:block}
 #qualityPanel h4{margin:0 0 2px;font-size:14px}
@@ -224,7 +224,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
   #miniPlay{width:48px;height:48px}
   /* reproductor a pantalla móvil */
   #sheet{display:flex;flex-direction:column}
-  #sheet .artwrap{max-width:min(300px,68vw)}
+  #sheet .artwrap{max-width:min(210px,52vw)}
   #songTitle{font-size:19px}
   #songArtist{font-size:14px}
   .iconrow{gap:9px;margin-top:10px}
@@ -268,7 +268,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   .grid{grid-template-columns:1fr}
   .frow{grid-template-columns:1fr 1fr}
 }
-#sheet .artwrap{max-width:min(300px,72vw)}
+#sheet .artwrap{max-width:min(210px,52vw)}
 
 .like-row{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;z-index:3}
 .like-btn{width:52px;height:52px;border-radius:50%;background:rgba(10,8,20,.72);border:1px solid rgba(255,255,255,.25);font-size:24px;display:flex;align-items:center;justify-content:center;color:#fff}
@@ -465,7 +465,7 @@ async function playStation(st,idx){
   st=applyPreferredStream(st);current=st;currentIdx=idx;audio.src=icyHttpsUrl(st.url_resolved||st.url);
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
   setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
-  openSheet();renderLinks();
+  openSheet();qpAlways();renderLinks();
   try{await audio.play()}catch(e){toast("Toca ▶ para escuchar esta señal")}
   playRescue();
   document.title="▶ "+st.name+" · OndaRadio";
@@ -476,6 +476,7 @@ async function playStation(st,idx){
   if(songInfo&&songInfo.art)setArt(songInfo.art);
 }
 function setArt(src,font){const img=$("#art"),m=$("#miniArt");if(src){img.src=src;m.src=src;$("#spinIcon").style.display="none"}else{img.removeAttribute("src");$("#spinIcon").style.display="flex";$("#spinIcon").textContent="📻"}img.onerror=()=>{$("#spinIcon").style.display="flex"};m.onerror=()=>{m.src=""}}
+function qpAlways(){const qp=$("#qualityPanel"); if(qp){qp.classList.add("on"); qp.style.display="block";} const sh=$("#sheet"); if(sh){/* qpAlways: el panel vive en el reproductor, visible siempre */}}
 function openSheet(){$("#sheet").classList.add("open");$("#sheet").setAttribute("aria-hidden","false")}
 function closeSheet(){$("#sheet").classList.remove("open");$("#sheet").setAttribute("aria-hidden","true")}
 function startSongPoll(){clearInterval(songPoll);pollSong();songPoll=setInterval(pollSong,20000)}
@@ -729,7 +730,7 @@ function wantCodec(u){try{const p=new URL(u).pathname.toLowerCase();if(/\.flac/.
 function effBitrate(s){const b=s.bitrate||0;if(b>0)return b;const wc=wantCodec(s.url_resolved||s.url||"");if(wc==="FLAC")return 1024;if(/dance\.ogg|retrodance\.ogg/.test(s.url_resolved||""))return 160;return 0}
 function qualityLabel(s){const b=s.bitrate||0;const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c="?";const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return c+" \u00b7 "+bb+" kbps";return c}
 function renderQuality(){
-  const panel=$("#qualityPanel"),box=$("#qbtns");if(!panel||!box)return;
+  const panel=$("#qualityPanel"),box=$("#qbtns");if(!panel||!box)return; panel.classList.add("on"); panel.style.display="block";
   let sibs=siblingList||(current?[current]:[]);
   const effSibs=sibs;
   if(effSibs.length<=1){
