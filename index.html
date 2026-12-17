@@ -123,6 +123,40 @@ main{max-width:1100px;margin:auto;padding:10px 16px 0}
 .sk{height:86px;border-radius:18px;background:linear-gradient(100deg,rgba(255,255,255,.04) 40%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 60%);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
 footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;line-height:1.6}
+
+#eqSheet{position:fixed;inset:0;background:#050505;z-index:70;transform:translateY(102%);transition:transform .3s ease;overflow-y:auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom))}
+#eqSheet.open{transform:translateY(0)}
+#eqSheet .topbar{display:flex;align-items:center;background:#1c1c1e;border-radius:999px;padding:10px 18px;gap:14px}
+#eqSheet .topbar .tb-ico{font-size:20px;color:#888;background:none;border:none}
+#eqSheet .topbar .tb-ico.on{color:#fff}
+#eqSheet .topbar .sp{flex:1}
+.eq-tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px}
+.eq-tabs button{flex:none;padding:10px 18px;border-radius:999px;background:#242426;color:#aaa;font-weight:700;font-size:14px;border:none}
+.eq-tabs button.on{background:#3a3a3c;color:#fff}
+.faders{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 4px}
+.fader{flex:none;width:74px;text-align:center}
+.fader .track{position:relative;width:44px;height:230px;margin:0 auto}
+.fader .rail{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#3a3a3c;border-radius:2px}
+.fader .fill{position:absolute;left:50%;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(#c6ff4d,#7ee82a);box-shadow:0 0 8px rgba(140,255,60,.55)}
+.fader .knob{position:absolute;left:50%;transform:translate(-50%,-50%);width:40px;height:64px;border-radius:22px;background:#2b2b2e;border:1px solid #454549;box-shadow:0 4px 10px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;color:#ddd;font-size:16px;touch-action:none}
+.fader .lab{font-weight:700;font-size:13px;margin-top:8px;color:#eee}
+.fader .val{color:#999;font-size:12.5px}
+#eqCurve{width:100%;height:86px;background:#161617;border-radius:16px;margin-top:12px}
+.eq-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.eq-actions button{padding:11px 22px;border-radius:999px;background:#242426;color:#ddd;font-weight:700;font-size:14px;border:none}
+.eq-actions button.warn{background:#3a2b12;color:#fbbf24}
+#eqPresets{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 2px}
+#eqPresets button{flex:none;padding:10px 16px;border-radius:999px;background:#1c1c1e;border:1px solid #333;color:#ccc;font-size:13.5px;font-weight:600}
+#eqPresets button.on{border-color:#7ee82a;color:#c6ff4d}
+.knobs{display:flex;gap:14px;justify-content:space-around;padding:16px 6px 4px;flex-wrap:wrap}
+.dial{text-align:center;width:120px}
+.dial canvas{width:104px;height:104px;touch-action:none}
+.dial .dl{font-weight:700;font-size:13.5px;margin-top:4px}
+.dial .dv{color:#999;font-size:12.5px}
+#miniEq{margin-top:10px;background:#1c1c1e;border-radius:16px;padding:12px;cursor:pointer}
+#miniEq canvas{width:100%;height:64px;display:block}
+#eqNoteWarn{display:none;background:#3a2b12;color:#fbbf24;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:10px}
+#eqNoteWarn.show{display:block}
 </style>
 </head>
 <body>
@@ -202,10 +236,42 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;
     <p>Apagado automático del reproductor:</p>
       <p style="margin-top:12px">Calidad por defecto:</p>
     <div class="sleeprow" id="bestRow"><button type="button" data-best="0" class="on">La de la emisora</button><button type="button" data-best="1">⭐ Siempre la mejor</button></div>
-  <div class="sleeprow" id="sleepRow">
+  <div id="miniEq"><canvas id="miniEqCv" width="700" height="128"></canvas><div id="miniEqLab" style="color:#aaa;font-size:13px;margin-top:6px;text-align:center">Ecualizador · toca para abrir 🎚️</div></div>
+    <div class="eq-actions"><button type="button" id="openEqBtn" style="flex:1">🎚️ Abrir ecualizador completo</button></div>
+      <div class="sleeprow" id="sleepRow">
       <button data-min="0" class="on">Sin apagar</button><button data-min="15">15 min</button><button data-min="30">30 min</button><button data-min="60">60 min</button><button data-min="90">90 min</button>
     </div>
   </section>
+</div>
+
+<div id="eqSheet" aria-hidden="true">
+  <div class="topbar"><button class="tb-ico" id="eqBack" type="button">←</button><span class="tb-ico on">🎚️</span><span class="sp"></span><span class="tb-ico">◎</span></div>
+  <div class="eq-tabs" id="eqTabs"><button type="button" data-tab="band" class="on">Ecualizador</button><button type="button" data-tab="tone">Tono</button><button type="button" data-tab="fx">Balance · Estéreo</button></div>
+  <div id="eqTab-band">
+    <div class="faders" id="faders"></div>
+    <canvas id="eqCurve" width="700" height="172"></canvas>
+    <div class="eq-actions"><button id="eqSaveBtn" type="button">💾 Guardar</button><button id="eqResetBtn" type="button">↺ Reset</button><button id="eqOffBtn" type="button" class="warn">⏻ Apagar EQ</button></div>
+    <p style="color:#888;font-size:13px;margin:10px 2px 0">Presets:</p>
+    <div id="eqPresets"></div>
+    <div id="eqNoteWarn">⚠️ Esta señal se reproduce sin pasar por el ecualizador del teléfono (su servidor no lo autoriza). La curva guarda tu ajuste y sonará procesado en la app Android; en la web se aplica en cuanto la señal lo permita.</div>
+  </div>
+  <div id="eqTab-tone" style="display:none">
+    <div class="knobs">
+      <div class="dial"><canvas class="dialCv" data-dial="bass" width="208" height="208"></canvas><div class="dl">Bass</div><div class="dv" id="dialBassVal">0%</div></div>
+      <div class="dial"><canvas class="dialCv" data-dial="treble" width="208" height="208"></canvas><div class="dl">Treble</div><div class="dv" id="dialTrebleVal">0%</div></div>
+    </div>
+    <p style="color:#888;font-size:13px;padding:0 6px">Toca un dial y arrastra en círculo, o usa − / +.</p>
+    <div class="eq-actions" style="padding:0 6px"><button type="button" class="dialMinus">−</button><button type="button" class="dialPlus">+</button><button type="button" id="dialReset">Reset tono</button></div>
+  </div>
+  <div id="eqTab-fx" style="display:none">
+    <div class="knobs">
+      <div class="dial"><canvas class="dialCv" data-dial="balance" width="208" height="208"></canvas><div class="dl">Balance</div><div class="dv" id="dialBalVal">0.00</div></div>
+      <div class="dial"><canvas class="dialCv" data-dial="stereo" width="208" height="208"></canvas><div class="dl">Stereo Expand</div><div class="dv" id="dialSteVal">0%</div></div>
+      <div class="dial"><canvas class="dialCv" data-dial="volume" width="208" height="208"></canvas><div class="dl">Volume</div><div class="dv" id="dialVolVal">90%</div></div>
+    </div>
+    <p style="color:#888;font-size:13px;padding:0 6px">Balance y volumen extra se aplican al instante. El ancho estéreo solo se procesa si la señal pasa por el ecualizador — aquí se guarda el ajuste para la app.</p>
+    <div class="eq-actions" style="padding:0 6px"><button type="button" id="fxReset">Reset</button></div>
+  </div>
 </div>
 
 <audio id="player" preload="none"></audio>
@@ -413,6 +479,170 @@ function syncQModeUI(){document.querySelectorAll("#qmodeRow button,#qmodeRowTop 
 syncQModeUI();
 function bindQMode(sel){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{qMode=b.dataset.qmode;store.set("or_qmode",qMode);syncQModeUI();if(current){renderQuality();if(qMode==="low"){const cur=effBitrate(current);if(cur>128){const lowSibs=(siblingList||[]).filter(s=>effBitrate(s)<=128);if(lowSibs.length)switchQuality(lowSibs[lowSibs.length-1])}else if(cur===0){const fl=(siblingList||[]).filter(s=>effBitrate(s)>0&&effBitrate(s)<=128);if(fl.length)switchQuality(fl[0])}}else{maybePickBest()}}toast(qMode==="low"?"Modo: hasta 128 kbps 🎚️":"Modo: todas las calidades 🎚️")});}
 bindQMode("#qmodeRow button");bindQMode("#qmodeRowTop button");
+
+/* ===== Ecualizador completo (estilo Poweramp) ===== */
+const EQ_FREQS=[31,62,125,250,500,1000,2000,4000,8000,16000];
+const EQ_LABS=["31","62","125","250","500","1K","2K","4K","8K","16K"];
+const EQ_PRESETS={
+ "Plano":[0,0,0,0,0,0,0,0,0,0],
+ "Bass Boost":[6,5.5,4,2,0,-0.5,-1,-1,0,0],
+ "Treble Boost":[-1,-0.5,0,0.5,1,2,3,4,5,6],
+ "Pop":[ -1,1,2.5,2,0.5,-0.5,1,2.5,4,5],
+ "Rock":[4,3,1.5,0,-1,-1.5,0.5,2.5,4,5],
+ "Dance":[5,4.5,2.5,0.5,-1,-2,-0.5,1.5,3.5,4.5],
+ "Jazz":[2.5,2,1,0.5,0,0.5,1,2,2.5,3],
+ "Clásica":[1.5,1,0.5,0,0.5,1,1.5,2,2.5,3],
+ "Vocal":[ -2,-1,0,1.5,3,3.5,3,1.5,0.5,-0.5],
+ "Acústico":[2,1.5,1,0.5,0,0,0.5,1,1.5,2]
+};
+let eqState=store.get("or_eq",{on:true,preamp:0,gains:[0,0,0,0,0,0,0,0,0,0],bass:0,treble:0,balance:0,stereo:0,preset:"Plano"});
+if(!eqState.gains||eqState.gains.length!==10)eqState.gains=[0,0,0,0,0,0,0,0,0,0];
+let actx=null,eqNodes=[],eqInput=null,eqActive=false,eqFailed=false,panning=null;
+function saveEq(){store.set("or_eq",eqState)}
+function eqDbToLin(db){return Math.pow(10,db/20)}
+function buildFaders(){
+  const wrap=$("#faders");if(!wrap)return;
+  const mk=(lab,val,min,max,idx)=>`<div class="fader" data-idx="${idx}"><div class="track"><div class="rail"></div><div class="fill"></div><div class="knob">—</div></div><div class="lab">${lab}</div><div class="val">${val.toFixed(1)}</div></div>`;
+  wrap.innerHTML=mk("Preamp",eqState.preamp,-12,12,-1)+EQ_LABS.map((l,i)=>mk(l,eqState.gains[i],-15,15,i)).join("");
+  wrap.querySelectorAll(".fader").forEach(f=>{
+    const idx=+f.dataset.idx,knob=f.querySelector(".knob"),track=f.querySelector(".track");
+    const place=()=>{const v=idx<0?eqState.preamp:eqState.gains[idx];const min=idx<0?-12:-15,max=idx<0?12:15;const pct=idx<0?((v-min)/(max-min)):((v-min)/(max-min));const y=(1-pct)*230;knob.style.top=y+"px";const fill=f.querySelector(".fill");fill.style.height=((230-y))+"px";f.querySelector(".val").textContent=v.toFixed(1)};
+    place();f._place=place;
+    const setFromY=clientY=>{const r=track.getBoundingClientRect();let pct=1-(clientY-r.top)/r.height;pct=Math.max(0,Math.min(1,pct));if(idx<0){eqState.preamp=Math.round((-12+pct*24)*10)/10}else{eqState.gains[idx]=Math.round((-15+pct*30)*10)/10}place();applyEqLive(false);drawCurve();drawMiniEq()};
+    knob.addEventListener("pointerdown",e=>{e.preventDefault();knob.setPointerCapture&&knob.setPointerCapture(e.pointerId);const mv=ev=>setFromY(ev.clientY);const up=()=>{knob.removeEventListener("pointermove",mv);knob.removeEventListener("pointerup",up);saveEq()};knob.addEventListener("pointermove",mv);knob.addEventListener("pointerup",up);setFromY(e.clientY)});
+    knob.addEventListener("click",e=>{e.stopPropagation()});
+  });
+}
+function refreshFaders(){document.querySelectorAll("#faders .fader").forEach(f=>f._place&&f._place())}
+function curvePoints(w,h){
+  const pts=[];for(let x=0;x<=w;x+=4){const t=x/w;let db=0;for(let i=0;i<10;i++){const c=(Math.log(EQ_FREQS[i]/31)/Math.log(16000/31));const d=Math.abs(t-c);db+=eqState.gains[i]*Math.exp(-(d*d)/(2*0.045))}db+=eqState.preamp*0.6;const y=h/2-(db/16)*(h/2-6);pts.push([x,Math.max(4,Math.min(h-4,y))])}return pts;
+}
+function drawCurve(){
+  const cv=$("#eqCurve");if(!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="rgba(255,255,255,.12)";ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+  const pts=curvePoints(w,h);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.strokeStyle=eqState.on?"#c6ff4d":"#666";ctx.lineWidth=3;ctx.shadowColor="rgba(140,255,60,.6)";ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=eqState.on?"rgba(140,255,60,.10)":"rgba(255,255,255,.03)";ctx.fill();
+  ctx.fillStyle="#ddd";for(let i=0;i<10;i++){const px=(Math.log(EQ_FREQS[i]/31)/Math.log(16000/31))*w;const py=pts[Math.min(pts.length-1,Math.round(px/4))][1];ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill()}
+  // fake spectrum bars behind
+  ctx.fillStyle="rgba(255,255,255,.18)";for(let i=0;i<36;i++){const bh=18+Math.abs(Math.sin(i*1.7+Date.now()/9000))*(h*.5);ctx.fillRect(i*(w/36)+2,h-bh-8,w/36-5,bh)}
+}
+function drawMiniEq(){
+  const cv=$("#miniEqCv");if(!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  const pts=curvePoints(w,h);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]*(h/172)):ctx.moveTo(p[0],p[1]*(h/172)));
+  ctx.strokeStyle=eqState.on?"#c6ff4d":"#777";ctx.lineWidth=3;ctx.stroke();
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=eqState.on?"rgba(140,255,60,.12)":"rgba(255,255,255,.04)";ctx.fill();
+  const lab=$("#miniEqLab");if(lab)lab.textContent=(eqState.on?"":"⏻ ")+"Ecualizador: "+(eqState.preset||"Plano")+" · toca para abrir 🎚️";
+}
+function buildPresets(){
+  const box=$("#eqPresets");if(!box)return;
+  box.innerHTML=Object.keys(EQ_PRESETS).map(n=>`<button type="button" data-preset="${n}" class="${eqState.preset===n?" on":""}">${n}</button>`).join("");
+  box.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{const n=b.dataset.preset;eqState.gains=EQ_PRESETS[n].slice();eqState.preset=n;eqState.on=true;saveEq();refreshFaders();buildPresets();applyEqLive(true);drawCurve();drawMiniEq();toast("Preset: "+n+" 🎚️")});
+}
+function ensureCtx(){
+  if(actx)return eqActive;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    actx=new AC();eqInput=actx.createGain();eqInput.gain.value=1;
+    let prev=eqInput;
+    const pre=actx.createGain();pre.gain.value=eqState.on?eqDbToLin(eqState.preamp):1;prev.connect(pre);prev=pre;eqNodes.push({type:"preamp",node:pre});
+    EQ_FREQS.forEach((f,i)=>{const fl=actx.createBiquadFilter();fl.type="peaking";fl.frequency.value=f;fl.Q.value=1.1;fl.gain.value=eqState.on?eqState.gains[i]:0;prev.connect(fl);prev=fl;eqNodes.push({type:"band",idx:i,node:fl})});
+    const bass=actx.createBiquadFilter();bass.type="lowshelf";bass.frequency.value=120;bass.gain.value=0;prev.connect(bass);prev=bass;eqNodes.push({type:"bass",node:bass});
+    const treb=actx.createBiquadFilter();treb.type="highshelf";treb.frequency.value=8000;treb.gain.value=0;prev.connect(treb);prev=treb;eqNodes.push({type:"treble",node:treb});
+    const bal=actx.createStereoPanner?actx.createStereoPanner():null;
+    if(bal){prev.connect(bal);prev=bal;eqNodes.push({type:"balance",node:bal})}
+    prev.connect(actx.destination);
+    audio.crossOrigin="anonymous";
+    let done=false;
+    try{
+      const ms=actx.createMediaElementSource(audio);
+      ms.connect(eqInput);
+      const locked=()=>{if(!done){done=true;eqFailed=true;try{audio.crossOrigin=null;const s2=audio.src;audio.removeAttribute("src");audio.load&&audio.load();if(s2){audio.src=s2;audio.load()}}catch(e){}$("#eqNoteWarn").classList.add("show");toast("Esta emisora no pasa por el EQ en la web — tu curva queda guardada en la app")}};
+      ms.addEventListener&&ms.addEventListener("error",locked);
+      setTimeout(()=>{if(audio.readyState<2&&!audio.paused){}},3000);
+      sourceConnected=true;
+    }catch(e){/* already connected or blocked */}
+    eqActive=true;applyEqLive(false);return true;
+  }catch(e){return false}
+}
+let sourceConnected=false;
+function applyEqLive(resume){
+  if(!actx)return;
+  eqNodes.forEach(n=>{
+    try{
+      if(n.type==="preamp")n.node.gain.setTargetAtTime(eqState.on?eqDbToLin(eqState.preamp):1,actx.currentTime,0.03);
+      if(n.type==="band")n.node.gain.setTargetAtTime(eqState.on?eqState.gains[n.idx]:0,actx.currentTime,0.03);
+      if(n.type==="bass")n.node.gain.setTargetAtTime(eqState.on?eqState.bass*0.12:0,actx.currentTime,0.03);
+      if(n.type==="treble")n.node.gain.setTargetAtTime(eqState.on?eqState.treble*0.12:0,actx.currentTime,0.03);
+      if(n.type==="balance")n.node.pan.setTargetAtTime(eqState.balance,actx.currentTime,0.03);
+    }catch(e){}
+  });
+  if(eqState.on){const d=Math.abs(eqState.bass)+Math.abs(eqState.treble);if(d>0&&eqNodes.length){}}
+  if(resume&&actx.state==="suspended")actx.resume().catch(()=>{});
+}
+/* diales */
+const DIALS={
+  bass:{min:-100,max:100,val:()=>eqState.bass,set:v=>{eqState.bass=Math.round(v)},lab:v=>Math.round(v)+"%",color:"#7ee82a"},
+  treble:{min:-100,max:100,val:()=>eqState.treble,set:v=>{eqState.treble=Math.round(v)},lab:v=>Math.round(v)+"%",color:"#22d3ee"},
+  balance:{min:-1,max:1,val:()=>eqState.balance,set:v=>{eqState.balance=Math.round(v*100)/100},lab:v=>v.toFixed(2),color:"#c6ff4d"},
+  stereo:{min:0,max:100,val:()=>eqState.stereo,set:v=>{eqState.stereo=Math.round(v)},lab:v=>Math.round(v)+"%",color:"#4ade80"},
+  volume:{min:0,max:100,val:()=>Math.round(audio.volume*100),set:v=>{audio.volume=Math.max(0,Math.min(1,v/100));const s=$("#vol");if(s)s.value=audio.volume},lab:v=>Math.round(v)+"%",color:"#38bdf8"}
+};
+function angleFor(d,v){const t=(v-d.min)/(d.max-d.min);return (-135+t*270)*Math.PI/180}
+function drawDial(cv,key){
+  const d=DIALS[key];if(!d||!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height,cx=w/2,cy=h/2,r=w*0.36;
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*0.75,Math.PI*2.25);ctx.strokeStyle="#2b2b2e";ctx.lineWidth=14;ctx.stroke();
+  const a=angleFor(d,d.val());ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*0.75,a);ctx.strokeStyle=d.color;ctx.lineWidth=14;ctx.lineCap="round";ctx.shadowColor=d.color;ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(cx,cy,r*0.74,0,7);ctx.fillStyle="#1c1c1e";ctx.fill();ctx.strokeStyle="#3a3a3c";ctx.lineWidth=2;ctx.stroke();
+  const px=cx+Math.sin(a)*r*0.55,py=cy-Math.cos(a)*r*0.55;ctx.fillStyle="#eee";ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();
+}
+function refreshDials(){
+  document.querySelectorAll(".dialCv").forEach(cv=>drawDial(cv,cv.dataset.dial));
+  const set=(id,txt)=>{const e=$(id);if(e)e.textContent=txt};
+  set("#dialBassVal",DIALS.bass.lab(eqState.bass));set("#dialTrebleVal",DIALS.treble.lab(eqState.treble));
+  set("#dialBalVal",DIALS.balance.lab(eqState.balance));set("#dialSteVal",DIALS.stereo.lab(eqState.stereo));
+  set("#dialVolVal",DIALS.volume.lab(audio.volume*100));
+}
+function dialFromEvent(cv,key,ev){
+  const d=DIALS[key],r=cv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let a=Math.atan2(ev.clientX-cx,-(ev.clientY-cy))*180/Math.PI; // -180..180, 0=up
+  let t=(a+135)/270;if(t<0)t+=1;if(t>1)t=1;
+  // map: up(-135..135 sweep) bottom gap
+  let tt;if(a>=135||a<=-135)tt=(a>=135?1:0);else tt=(a+135)/270;
+  const v=d.min+tt*(d.max-d.min);d.set(v);drawDial(cv,key);refreshDialsLabelsOnly();applyEqLive(false);saveEq();
+}
+function refreshDialsLabelsOnly(){const set=(id,txt)=>{const e=$(id);if(e)e.textContent=txt};set("#dialBassVal",DIALS.bass.lab(eqState.bass));set("#dialTrebleVal",DIALS.treble.lab(eqState.treble));set("#dialBalVal",DIALS.balance.lab(eqState.balance));set("#dialSteVal",DIALS.stereo.lab(eqState.stereo));set("#dialVolVal",DIALS.volume.lab(audio.volume*100))}
+function bindDial(cv){
+  const key=cv.dataset.dial;
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);panning=key;dialFromEvent(cv,key,e);
+    const mv=ev=>dialFromEvent(cv,key,ev);const up=()=>{panning=null;cv.removeEventListener("pointermove",mv);cv.removeEventListener("pointerup",up);saveEq()};
+    cv.addEventListener("pointermove",mv);cv.addEventListener("pointerup",up);});
+}
+function openEq(){
+  buildFaders();buildPresets();drawCurve();drawMiniEq();refreshDials();
+  document.querySelectorAll(".dialCv").forEach(bindDial);
+  $("#eqSheet").classList.add("open");$("#eqSheet").setAttribute("aria-hidden","false");
+  // try to route audio (only first time per session chain)
+  if(!actx){ensureCtx()}
+  if(actx&&actx.state==="suspended")actx.resume().catch(()=>{});
+  applyEqLive(true);
+}
+function closeEq(){$("#eqSheet").classList.remove("open");$("#eqSheet").setAttribute("aria-hidden","true");drawMiniEq()}
+
+
+$("#openEqBtn").onclick=openEq;$("#miniEq").onclick=openEq;
+$("#eqBack").onclick=closeEq;
+document.querySelectorAll("#eqTabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#eqTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");["band","tone","fx"].forEach(k=>{const el=$("#eqTab-"+k);if(el)el.style.display=(k===b.dataset.tab?"":"none")});if(b.dataset.tab!=="band"){refreshDials()}else{drawCurve()}});
+$("#eqResetBtn").onclick=()=>{eqState.preamp=0;eqState.gains=[0,0,0,0,0,0,0,0,0,0];eqState.preset="Plano";saveEq();refreshFaders();buildPresets();applyEqLive(false);drawCurve();drawMiniEq();toast("EQ restablecido ↺")};
+$("#eqOffBtn").onclick=()=>{eqState.on=!eqState.on;saveEq();applyEqLive(false);drawCurve();drawMiniEq();toast(eqState.on?"EQ encendido 🎚️":"EQ apagado (guardado)")};
+$("#eqSaveBtn").onclick=()=>{saveEq();toast("Ajuste guardado 💾")};
+$("#dialReset").onclick=()=>{eqState.bass=0;eqState.treble=0;saveEq();refreshDials();applyEqLive(false)};
+$("#fxReset").onclick=()=>{eqState.balance=0;eqState.stereo=0;audio.volume=0.9;const s=$("#vol");if(s)s.value=0.9;saveEq();refreshDials();applyEqLive(false)};
+document.querySelectorAll(".dialMinus").forEach(b=>b.onclick=()=>{eqState.bass=Math.max(-100,eqState.bass-5);eqState.treble=Math.max(-100,eqState.treble-5);saveEq();refreshDials();applyEqLive(false)});
+document.querySelectorAll(".dialPlus").forEach(b=>b.onclick=()=>{eqState.bass=Math.min(100,eqState.bass+5);eqState.treble=Math.min(100,eqState.treble+5);saveEq();refreshDials();applyEqLive(false)});
+$("#vol").addEventListener("input",()=>{refreshDialsLabelsOnly()});
+setInterval(()=>{if($("#eqSheet").classList.contains("open"))drawCurve()},600);
 buildGenres();loadCountries().then(load);updateDownloadLinks();
 </script>
 </body>
