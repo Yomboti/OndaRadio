@@ -266,3 +266,12 @@ Se añadió e integró `playback-coordinator.js` entre la política pura `playba
 Se añadieron cuatro pruebas unitarias para callbacks obsoletos, tiempos de reintento, transiciones de recuperación y mensaje final. El módulo está cargado antes del script principal, incluido en el precache y en el build estático. El Service Worker sube a `ondaradio-shell-v6` para evitar mezclar recursos antiguos con el nuevo módulo.
 
 Alcance real: es una extracción incremental del control de decisiones, no una extracción completa de la ejecución Direct/HLS. La creación/destrucción de Audio/HLS, temporizadores de conexión y resolución de PLS/M3U aún siguen en `index.html`. La integración necesita pasar CI y pruebas de reproducción en Chrome Android antes de considerarse validada.
+
+
+## Motor web Direct + HLS separado — 18-12-2026
+
+Se completó una parte sustancial de la extracción del motor web: `web-playback-engine.js` ahora gestiona tanto el ciclo de vida de audio directo como el de HLS. El adaptador HLS recibe Hls.js, el elemento video y callbacks inyectados; controla MEDIA_ATTACHED/MANIFEST_PARSED/ERROR, recupera errores de medio hasta el límite configurado, clasifica fallos de red/formato, inicia video.play() y destruye listeners, Hls y el recurso de vídeo al liberar.
+
+`index.html` ya no implementa directamente los listeners ni el ciclo interno de Hls.js: delega esa responsabilidad al motor y conserva la política de UI, los tokens de selección, el temporizador de conexión y la transición a otros modos/variantes. Se añadieron pruebas unitarias con Hls.js simulado para attach/loadSource, recuperación de errores, inicio, limpieza, error fatal de red y callbacks obsoletos.
+
+La validación Node/CI es necesaria y no sustituye la prueba real en Chrome Android. Queda por validar en navegador streams Direct MP3/AAC, HLS, PLS/M3U, cambio rápido de emisoras, CORS y autoplay por toque. No se declara aún validación de reproducción real.
