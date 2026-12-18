@@ -23,6 +23,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".EqualizerActivity" android:exported="false" />
+
         <service
             android:name=".PlaybackService"
             android:exported="true"
