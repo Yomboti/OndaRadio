@@ -451,3 +451,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Se añadió package.json con Node test runner y tests/playlist-resolver.test.js. Prueba local ejecutada: 4/4 casos pasaron (PLS orden/títulos, M3U EXTINF/rutas relativas, entradas malformadas y distinción HLS). No se probó aún la página completa en Chrome.
 
 - Web HLS: se corrigió el flag de metadata pendiente para que `.m3u8` no se trate como playlist PLS/M3U. Los manifiestos HLS se mantienen directos y no retrasan el inicio del lector/polling de metadatos. Commits 660899c y 74f2b1a. Pendiente prueba de streaming HLS en navegador.
+
+- CI web: GitHub Actions ejecutó el workflow `OndaRadio web tests` sobre el commit `9793806a` y terminó `success` (run 8). La suite `npm test` completó sin fallos, incluyendo política de contenido y parser PLS/M3U. Es una prueba web/Node; no compila Android ni prueba audio.
