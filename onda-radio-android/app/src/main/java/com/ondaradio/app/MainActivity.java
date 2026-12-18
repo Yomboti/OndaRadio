@@ -885,6 +885,9 @@ public class MainActivity extends Activity {
             return;
         }
         final long generation = ++selectionGeneration;
+        // Detener lectores anteriores inmediatamente, también mientras se resuelve una PLS/M3U.
+        stopIcy();
+        stopSongPoll();
         st = applyPreferredStream(st);
         current = st;
         lastHistoryKey = "";
@@ -1254,6 +1257,9 @@ public class MainActivity extends Activity {
     private void switchQuality(Station s) {
         if (s == null || s.effectiveUrl() == null || s.effectiveUrl().isEmpty()) return;
         selectionGeneration++;
+        // El lector de la variante anterior no debe seguir activo durante el cambio de calidad.
+        stopIcy();
+        stopSongPoll();
         s = applyPreferredStream(s);
         current = s;
         artworkGeneration++;
