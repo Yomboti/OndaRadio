@@ -170,8 +170,11 @@ public class MainActivity extends Activity {
         public void onMediaItemTransition(androidx.media3.common.MediaItem item, int reason) {
             if (item == null || item.localConfiguration == null || current == null) return;
             String actualUrl = item.localConfiguration.uri.toString();
-            if (actualUrl == null || actualUrl.isEmpty()
-                    || actualUrl.equals(current.effectiveUrl())) return;
+            if (actualUrl == null || actualUrl.isEmpty()) return;
+            if (actualUrl.equals(current.effectiveUrl())) {
+                if (!songTitle.isEmpty()) sendNowPlayingMetadata(songTitle, songArtist, currentArtworkUrl);
+                return;
+            }
 
             // PlaybackService puede saltar a una variante cuando una señal falla.
             // Mantener la UI, ICY y polling asociados a la URL que realmente reproduce.
