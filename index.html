@@ -361,7 +361,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
     <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
   </div>
   <div class="meta"><span id="count">Cargando emisoras…</span><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div>
-  <form class="searchbox" id="addUrlForm"><input id="addUrlQ" type="url" inputmode="url" placeholder="Pega enlace de radio (.pls/.m3u/stream) y Enter…" autocomplete="off"><button type="submit">➕ Añadir</button></form>
+  <!-- Paso34: sin pegar URL. Al tocar una emisora se resuelve sola por dentro (motor interno tipo AIMP) -->
   <div id="list" data-zid="stations"><div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
   <footer>Emisoras: Radio Browser (radio-browser.info) · Carátulas y previews: iTunes<br>Los enlaces de cada señal se pueden copiar y exportar en el reproductor.</footer>
 </main>
@@ -608,9 +608,16 @@ function render(){
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
+const _resolvedCache={};
 async function playStation(st,idx){
   st=applyPreferredStream(st);current=st;currentIdx=idx;
-  try{ const _res=await resolveStreamUrl(st.url_resolved||st.url); if(_res&&_res.url){ st=Object.assign({},st,{url_resolved:_res.url,url:_res.url}); current=st; } }catch(e){}
+  /* Paso34 motor interno AIMP (sin pegar URL): al tocar la emisora se resuelve su playlist por dentro.
+     Cache por estacion para no repetir la resolucion en siguiente/anterior. */
+  try{ const _ck=st.stationuuid||(st.url_resolved||st.url); let _res=_resolvedCache[_ck];
+    if(!_res){ _res=await resolveStreamUrl(st.url_resolved||st.url); if(_res) _resolvedCache[_ck]=_res; }
+    if(_res&&_res.url&&_res.url!==(st.url_resolved||st.url)){ st=Object.assign({},st,{url_resolved:_res.url,url:_res.url}); current=st;
+      if(_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)){ siblingList=[st].concat(_res.alternates.map(u=>Object.assign({},st,{url_resolved:u,url:u}))); renderQuality(); } }
+  }catch(e){}
   audio.src=icyHttpsUrl(st.url_resolved||st.url);
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
   setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
@@ -619,7 +626,7 @@ async function playStation(st,idx){
   playRescue();
   document.title="▶ "+st.name+" · OndaRadio";
   if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause())}
-  startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel();
+  startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel(); /* Paso34: lector sobre la senal ya resuelta */
   variantsLoading=true; renderQuality(); loadVariants(current).then(()=>{variantsLoading=false;renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()}).catch(()=>{variantsLoading=false;renderQuality()});
   if(songInfo&&songInfo.art)setArt(songInfo.art);
 }
@@ -937,9 +944,11 @@ function renderQuality(){
     const s=uniq.find(x=>(x.url_resolved||x.url)===b.dataset.qurl); if(s)switchQuality(s);
   });
 }
-function switchQuality(s){
+async function switchQuality(s){
   if(!s||!s.url_resolved)return;const wasPlaying=!audio.paused;
-  s=applyPreferredStream(s);current=Object.assign({},current,s);audio.src=icyHttpsUrl(s.url_resolved||s.url);audio.load();
+  s=applyPreferredStream(s);
+  try{ const _r=await resolveStreamUrl(s.url_resolved||s.url); if(_r&&_r.url) s=Object.assign({},s,{url_resolved:_r.url,url:_r.url}); }catch(e){}
+  current=Object.assign({},current,s);audio.src=icyHttpsUrl(s.url_resolved||s.url);audio.load();
   if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
   if(wasPlaying)audio.play().catch(()=>{});
   renderQuality();buildLinksPanel();pollSong();
@@ -984,13 +993,6 @@ async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(
 function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}let out="#EXTM3U\n";stations.forEach(s=>{out+=`#EXTINF:-1 tvg-logo="${s.favicon||""}" group-title="${(s.country||"").replace(/"/g,"")}",${s.name}\n${s.url_resolved||s.url}\n`});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
 /* events */
 $("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;shownOnlyFavs=false;buildGenres();load()};
-/* Paso33: anadir por URL (estilo AIMP: pegas el enlace y se resuelve la playlist sola) */
-$("#addUrlForm").onsubmit=async e=>{e.preventDefault();const inp=$("#addUrlQ");const raw=(inp.value||"").trim();if(!raw)return;inp.value="";toast("Resolviendo enlace… 🔗");
-  try{ const res=await resolveStreamUrl(raw); const url=(res&&res.url)||icyHttpsUrl(raw); const name=(res&&res.title)||(()=>{try{return new URL(url).hostname}catch(err){return "Radio pegada"}})();
-    const st={stationuuid:"url-"+Math.abs([...url].reduce((a,c)=>((a*31)+c.charCodeAt(0))|0,7)).toString(36),name:String(name).slice(0,80),url:url,url_resolved:url,homepage:"",favicon:"",tags:"music",country:"Pegada por URL",countrycode:"",language:"",votes:999999,codec:"MP3",bitrate:0,hls:/\.m3u8/i.test(url)?1:0,lastcheckok:1,altSource:"URL pegada (Paso33)"};
-    stations=[st].concat(stations.filter(s=>(s.url_resolved||s.url)!==url)); shownOnlyFavs=false; applyClientFilters0(); render(); toast("Añadida: "+st.name); playStation(st,0);
-  }catch(err){ toast("No pude resolver ese enlace"); }};
-function applyClientFilters0(){/* Paso33: las pegadas por URL no se filtran por calidad/codec, siempre visibles */}
 let deb;$("#q").oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{if($("#q").value.trim()){shownOnlyFavs=false;load()}},600)};
 ["countrySel","qualitySel","codecSel","sortSel"].forEach(id=>$("#"+id).onchange=()=>{shownOnlyFavs=false;if(id==="countrySel")genre="";buildGenres();load()});
 $("#exportBtn").onclick=exportM3U;
