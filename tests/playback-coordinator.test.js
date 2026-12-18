@@ -43,5 +43,7 @@ test("conserva el primer stream PLS y todos sus servidores alternativos reales",
     "https://ice4.somafm.com/groovesalad-128-mp3",
     "https://ice5.somafm.com/groovesalad-128-mp3"
   ]);
-  assert.equal(variants[0].stationuuid,station.stationuuid);\n  assert.equal(variants[0]._metadataUrl,variants[0].url);\n  assert.equal(variants[0]._metadataUrlPending,false);
+  assert.equal(variants[0].stationuuid,station.stationuuid);
+  assert.equal(variants[0]._metadataUrl,variants[0].url);
+  assert.equal(variants[0]._metadataUrlPending,false);
 });
