@@ -64,6 +64,8 @@ public class PlaybackService extends MediaSessionService {
     public static final String ACTION_PLAY_URL = "com.ondaradio.app.PLAY_URL";
     public static final String ACTION_SET_EQ = "com.ondaradio.app.SET_EQ";
     public static final String ACTION_SET_PARAM_EQ = "com.ondaradio.app.SET_PARAM_EQ";
+    public static final String ACTION_SET_SLEEP_TIMER = "com.ondaradio.app.SET_SLEEP_TIMER";
+    public static final String EXTRA_SLEEP_MINUTES = "sleep_minutes";
     public static final String ACTION_UPDATE_METADATA = "com.ondaradio.app.UPDATE_METADATA";
     public static final String EXTRA_EQ_ENABLED = "eq_enabled";
     public static final String EXTRA_EQ_BANDS = "eq_bands";
@@ -186,6 +188,8 @@ public class PlaybackService extends MediaSessionService {
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
+    private Runnable sleepTimerRunnable;
+    private long sleepTimerDeadlineMs = 0L;
 
     private void registerNetworkRecovery() {
         connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
@@ -315,6 +319,7 @@ public class PlaybackService extends MediaSessionService {
         player.addListener(playerListener);
         initializeAudioEffects();
         registerNetworkRecovery();
+        restoreSleepTimer();
 
         Intent launchIntent = new Intent(this, MainActivity.class);
         launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -476,6 +481,51 @@ public class PlaybackService extends MediaSessionService {
         }
     }
 
+    private void setSleepTimer(int minutes) {
+        if (sleepTimerRunnable != null) handler.removeCallbacks(sleepTimerRunnable);
+        sleepTimerRunnable = null;
+        if (minutes <= 0) {
+            sleepTimerDeadlineMs = 0L;
+            getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                    .remove("sleep_timer_deadline").apply();
+            android.util.Log.i("OndaRadio", "Temporizador de sueño desactivado");
+            return;
+        }
+        sleepTimerDeadlineMs = System.currentTimeMillis() + minutes * 60_000L;
+        getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                .putLong("sleep_timer_deadline", sleepTimerDeadlineMs).apply();
+        scheduleSleepTimerCallback();
+        android.util.Log.i("OndaRadio", "Temporizador de sueño: " + minutes + " minutos");
+    }
+
+    private void restoreSleepTimer() {
+        sleepTimerDeadlineMs = getSharedPreferences("ondaradio", MODE_PRIVATE)
+                .getLong("sleep_timer_deadline", 0L);
+        if (sleepTimerDeadlineMs <= 0L) return;
+        if (sleepTimerDeadlineMs <= System.currentTimeMillis()) {
+            sleepTimerDeadlineMs = 0L;
+            getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                    .remove("sleep_timer_deadline").apply();
+            return;
+        }
+        scheduleSleepTimerCallback();
+    }
+
+    private void scheduleSleepTimerCallback() {
+        long delay = Math.max(0L, sleepTimerDeadlineMs - System.currentTimeMillis());
+        sleepTimerRunnable = () -> {
+            if (player != null) {
+                player.pause();
+                android.util.Log.i("OndaRadio", "Temporizador finalizado: reproducción pausada");
+            }
+            sleepTimerDeadlineMs = 0L;
+            sleepTimerRunnable = null;
+            getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                    .remove("sleep_timer_deadline").apply();
+        };
+        handler.postDelayed(sleepTimerRunnable, delay);
+    }
+
     private void createChannel() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT < 26 || nm == null) return;
@@ -518,6 +568,8 @@ public class PlaybackService extends MediaSessionService {
                 applyEqualizerSettings(enabled, gains);
             } else if (ACTION_SET_PARAM_EQ.equals(action)) {
                 applyParametricEqJson(intent.getStringExtra(EXTRA_PARAM_EQ_JSON), true);
+            } else if (ACTION_SET_SLEEP_TIMER.equals(action)) {
+                setSleepTimer(intent.getIntExtra(EXTRA_SLEEP_MINUTES, 0));
             }
         }
         return super.onStartCommand(intent, flags, startId);
@@ -821,6 +873,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        sleepTimerRunnable = null;
         unregisterNetworkRecovery();
         notificationArtworkGeneration++;
         notificationArtwork = null;
