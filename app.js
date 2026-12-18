@@ -22,7 +22,8 @@ const stationState=window.OndaStationState.createStationState(store);
 
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),qualityTarget=Number(store.get("or_quality",0))||0,favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0,songLookupGeneration=0,artworkGeneration=0;
 const audio=$("#player");
-if($("#qualitySel")&&["0","64","128","192","256"].includes(String(qualityTarget))) $("#qualitySel").value=String(qualityTarget);
+if(![0,64,128,192,256].includes(qualityTarget))qualityTarget=0;
+if($("#qualitySel"))$("#qualitySel").value=String(qualityTarget);
 function qualityInRange(st,target){return window.OndaQualityPolicy.matches(effBitrate(st),target==null?qualityTarget:target,10)}
 function filterQualityVariants(list,target){return window.OndaQualityPolicy.filter(list,target==null?qualityTarget:target,effBitrate,10)}
 
@@ -380,7 +381,7 @@ function setActiveSection(section,options){
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
-  if(!stations.length){const emptyText=activeSection==="favorites"?"Todavía no has guardado emisoras favoritas. Toca el corazón de una radio para guardarla.":activeSection==="recent"?"Aquí aparecerán las emisoras que escuches.":"🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o baja la calidad mínima.";list.innerHTML='<div class="empty">'+emptyText+'</div>';return}
+  if(!stations.length){const emptyText=activeSection==="favorites"?"Todavía no has guardado emisoras favoritas. Toca el corazón de una radio para guardarla.":activeSection==="recent"?"Aquí aparecerán las emisoras que escuches.":"🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o cambia el rango de calidad.";list.innerHTML='<div class="empty">'+emptyText+'</div>';return}
   list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}">
     <img src="${escapeHtml(s.favicon||"")}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
     <div class="fb">${(s.name||"R").trim().charAt(0).toUpperCase()}</div>
