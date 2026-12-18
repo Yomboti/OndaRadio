@@ -123,30 +123,40 @@ try {
   if (await page.locator("#mini").evaluate(el => el.classList.contains("hide"))) {
     throw new Error("El mini reproductor no apareció al iniciar la emisora.");
   }
-  // Regresión: una emisora que falla después de sonar no debe contaminar las siguientes.
+
+  // Cierra el panel superpuesto antes de seleccionar otra fila de la lista.
+  const selectStation = async index => {
+    if (await page.locator("#sheet").evaluate(el => el.classList.contains("open"))) {
+      await page.locator("#closeSheet").click();
+    }
+    await page.locator(".st").nth(index).click();
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "⏸", null, { timeout: 8000 });
+  };
+
+  // Simula una emisora que llega a reproducir y luego agota sus dos modos.
   const failCurrentStream = async () => {
     const before = await page.evaluate(() => window.__mockAudioInstances.length);
     await page.evaluate(() => {
-      const a=window.__mockAudioInstances[window.__mockAudioInstances.length-1];
-      a.error={code:4}; if(typeof a.onerror==="function")a.onerror();
+      const a = window.__mockAudioInstances[window.__mockAudioInstances.length - 1];
+      a.error = { code: 4 };
+      if (typeof a.onerror === "function") a.onerror();
     });
-    await page.waitForFunction(n=>window.__mockAudioInstances.length>n,before,{timeout:5000});
+    await page.waitForFunction(n => window.__mockAudioInstances.length > n, before, { timeout: 5000 });
     await page.evaluate(() => {
-      const a=window.__mockAudioInstances[window.__mockAudioInstances.length-1];
-      a.error={code:4}; if(typeof a.onerror==="function")a.onerror();
+      const a = window.__mockAudioInstances[window.__mockAudioInstances.length - 1];
+      a.error = { code: 4 };
+      if (typeof a.onerror === "function") a.onerror();
     });
-    await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="▶",null,{timeout:5000});
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "▶", null, { timeout: 8000 });
   };
-  await page.locator(".st").nth(1).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
+
+  await selectStation(1);
   await failCurrentStream();
-  await page.locator(".st").nth(2).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
-  await page.locator(".st").nth(3).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
+  await selectStation(2);
+  await selectStation(3);
   await failCurrentStream();
-  await page.locator(".st").nth(4).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
+  await selectStation(4);
+
   await page.locator("#closeSheet").click();
   await page.locator('#sectionTabs [data-section="favorites"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
@@ -172,7 +182,7 @@ try {
   await page.locator("#pwaInstallBtn").evaluate(el => el.click());
   await page.waitForFunction(() => document.querySelector("#pwaInstallBtn").hidden);
   if (pageErrors.length) throw new Error("Errores JavaScript en navegador: " + pageErrors.join(" | "));
-  console.log("Browser smoke OK: carga, módulos, toque→reproducción, mini-player, Favoritos y Recientes.");
+  console.log("Browser smoke OK: carga, módulos, cambio de emisoras tras dos fallos, mini-player, Favoritos, Recientes y PWA.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
