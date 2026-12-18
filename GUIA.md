@@ -427,3 +427,14 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 ## Historial Android
 
 - Se añadió un historial local de hasta 50 emisoras, guardando nombre, URL, UUID, tags, país, formato, bitrate, HLS, favicon y fecha de escucha. La pantalla principal abre Recientes; tocar una entrada vuelve a la emisora y Borrar limpia el historial. Commits e85e7db, c8838f4 y 9687f69. Pendiente probar navegación, persistencia tras cierre y reproducción desde historial en Android 12.
+
+
+## Ecualización paramétrica y perfiles OPRA — implementación inicial
+
+- Se creó ParametricEqAudioProcessor, un DSP PCM con filtros peak/dip, low/high shelf, low/high pass, band-pass y band-stop. Usa biquads RBJ; las pendientes LP/HP de OPRA (6–36 dB/oct) se implementan como cascadas Butterworth. El motor soporta PCM lineal de 8/16/24/32 bits y float, con endianess correspondiente.
+- PlaybackService inyecta el procesador en DefaultAudioSink mediante DefaultRenderersFactory. El modo paramétrico y el gráfico DynamicsProcessing son exclusivos para evitar doble EQ. El DSP solo trabaja sobre PCM; no procesa passthrough/offload.
+- Se añadió ParametricEqActivity para editar hasta 16 filtros, frecuencia, ganancia, Q, pendiente y preamp; el JSON se guarda localmente.
+- Se añadió OpraProfilesActivity: descarga manual de database_v1.jsonl desde el espejo OPRA, caché privada, búsqueda por marca/modelo, importación de filtros, autor/detalles y enlace al proyecto. Se incluye carga del logo OPRA. La base no se descarga automáticamente; el botón Actualizar base fuerza una actualización.
+- Se añadieron pruebas JUnit para bypass, boost de pico, preamp y pendiente low-pass. No se han ejecutado porque todavía no se compila.
+- Commits principales: fe9ff9c, f93670d, 2cdee08, 5f9898a, b4d985a, 69c209c, 5771761, 1531b52.
+- Estado: implementación estática guardada. Falta compilar, ejecutar pruebas, verificar URL HTTPS del espejo OPRA, buscar modelos reales, comprobar atribución visible, medir CPU/latencia y probar audio en teléfono. No declarar EQ terminado.
