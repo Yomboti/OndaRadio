@@ -253,3 +253,7 @@ No se ha compilado ni probado en el dispositivo. No está confirmado que esto re
 5. Revisar cancelación/propiedad de hilos ICY, consulta de canciones y descarga de carátulas.
 
 Regla vigente: no compilar, generar APK ni desplegar hasta que el alcance completo esté definido y el usuario autorice expresamente la fase final.
+
+### Carrera de selección y calidad — cambio de código no validado
+
+Se añadió `selectionGeneration` en `MainActivity.java` para invalidar resultados tardíos de GetRealLink, resolución `.pls/.m3u` y búsqueda automática de variantes cuando el usuario cambia de emisora o de calidad. La búsqueda antigua puede aportar variantes, pero no debe seleccionar otra calidad por encima de la elección manual. Pendiente prueba automatizada y validación real; no compilado.
