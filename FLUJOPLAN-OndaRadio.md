@@ -273,3 +273,34 @@ Se actualizó `IcyReader` para cerrar la conexión HTTP al cancelar, usar la URL
 ### Notificación / metadatos MediaSession — pendiente de arquitectura
 
 `applySong()` solo actualiza UI; no llama a `PlaybackService.notifySong()`. `notifySong()` solo guarda variables internas y no actualiza la sesión. `startForegroundNotification()` genera una notificación manual fija, mientras `MediaSessionService` administra su propio sistema de notificaciones. Investigar `MediaNotification.Provider` de Media3 1.4.1 y consolidar notificación, metadatos ICY y polling externo en una sola arquitectura. No usar APIs inexistentes como `Player.setMediaMetadata`.
+
+
+## Trabajo adicional en curso — 18-12-2026
+
+### Correcciones estáticas guardadas en MainActivity
+
+- Las búsquedas del catálogo tienen un token monotónico: una respuesta antigua no reemplaza resultados de filtros más recientes.
+- El polling de canción se reinicia al cambiar calidad o al sustituir la URL provisional por la señal real.
+- El polling se detiene cuando cambia la URL efectiva, aunque el UUID de la emisora siga siendo el mismo.
+- Las respuestas de carátulas verifican generación, emisora y URL antes de actualizar la imagen.
+- Las búsquedas de variantes comprueban la generación de selección; se conservan las variantes válidas al resolver otra URL de la misma emisora.
+- El polling Icecast/SHOUTcast conserva HTTP/HTTPS original en lugar de forzar HTTPS.
+
+Commits: a5e507f, 8053e66, 97708ec. Estado: guardado y releído desde GitHub; sin compilación ni prueba de dispositivo.
+
+### Notificación/MediaSession
+
+Fuente exacta consultada: Media3 1.4.1. La notificación por defecto usa los metadatos del Player y el ID 1001; la notificación manual actual de OndaRadio también usa 1001. notifySong() no publica los campos internos en Player.getMediaMetadata(). Pendiente diseñar una sola ruta de notificación y metadatos externos, sin reemplazar el MediaItem en reproducción. No modificar esta zona hasta tener diseño que preserve el stream.
+
+### Próximos bloques, en orden
+
+1. Completar ciclo de vida MediaController/servicio y notificación única.
+2. Diagnóstico de SomaFM con códigos HTTP reales y parseo/validación de playlists oficiales .pls.
+3. Red, audio focus, Bluetooth, pérdida y recuperación de conectividad; estrategia de stream congelado sin falsos positivos.
+4. Pruebas automatizadas de política, parsing de playlists, selección concurrente y metadatos; preparar build de validación solo cuando se autorice.
+5. Auditoría AutoEQ: fuentes, licencias, formatos, importación/exportación y perfiles de auriculares; no prometer miles de perfiles sin catálogo verificable.
+6. Definir módulos Android y contratos compartidos con la web.
+7. Reconstrucción de web/PWA; inventariar primero las funciones del monolito, después crear estructura modular y service worker.
+8. Auditoría final de permisos, batería, seguridad, privacidad, accesibilidad y compatibilidad.
+
+Regla permanente: no compilar, generar APK ni desplegar web sin autorización expresa.
