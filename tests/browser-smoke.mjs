@@ -75,30 +75,30 @@ try {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
-  await page.route("https://**/*.api.radio-browser.info/**", async route => {
+  await page.route(/^https:\/\/[^/]+\.api\.radio-browser\.info\//, async route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/servers")) {
-      await route.fulfill({ json: [] }); return;
+      await route.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }); return;
     }
     if (url.pathname.includes("/countries")) {
-      await route.fulfill({ json: [{ name: "United States", iso_3166_1: "US", stationcount: 100 }] }); return;
+      await route.fulfill({ json: [{ name: "United States", iso_3166_1: "US", stationcount: 100 }], headers: { "access-control-allow-origin": "*" } }); return;
     }
     if (url.pathname.includes("/url/")) {
-      await route.fulfill({ json: { ok: false } }); return;
+      await route.fulfill({ json: { ok: false }, headers: { "access-control-allow-origin": "*" } }); return;
     }
     if (url.pathname.includes("/stations/")) {
-      await route.fulfill({ json: station }); return;
+      await route.fulfill({ json: station, headers: { "access-control-allow-origin": "*" } }); return;
     }
     await route.fulfill({ json: [] });
   });
   await page.route("https://stream.example.test/**", async route => {
     if (route.request().url().endsWith("/status-json.xsl")) {
-      await route.fulfill({ json: { icestats: { source: [] } } }); return;
+      await route.fulfill({ json: { icestats: { source: [] } }, headers: { "access-control-allow-origin": "*" } }); return;
     }
-    await route.fulfill({ status: 200, contentType: "audio/mpeg", body: "" });
+    if (route.request().method() === "OPTIONS") {\n      await route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "Icy-Metadata" } }); return;\n    }\n    await route.fulfill({ status: 200, contentType: "audio/mpeg", body: "", headers: { "access-control-allow-origin": "*" } });
   });
-  await page.route("https://itunes.apple.com/**", route => route.fulfill({ json: { results: [] } }));
-  await page.route("https://api.deezer.com/**", route => route.fulfill({ json: { data: [] } }));
+  await page.route("https://itunes.apple.com/**", route => route.fulfill({ json: { results: [] }, headers: { "access-control-allow-origin": "*" } }));
+  await page.route("https://api.deezer.com/**", route => route.fulfill({ json: { data: [] }, headers: { "access-control-allow-origin": "*" } }));
   await page.route("https://cdn.jsdelivr.net/**", route => route.fulfill({
     status: 200, contentType: "application/javascript",
     body: "window.Hls={isSupported:function(){return false;}};"
