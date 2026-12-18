@@ -10,7 +10,7 @@ const files = [
   "content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js",
   "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js",
   "state-store.js", "station-state.js", "web-playback-engine.js",
-  "playback-recovery.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"
+  "playback-recovery.js", "playback-coordinator.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"
 ];
 
 const html = await readFile(path.join(root, "index.html"), "utf8");
