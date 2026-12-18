@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory;
 import android.media.audiofx.DynamicsProcessing;
 import android.os.Build;
 import android.os.Bundle;
+import android.net.Uri;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -471,7 +472,8 @@ public class PlaybackService extends MediaSessionService {
         player.setMediaItem(item);
         player.prepare();
         player.setPlayWhenReady(true);
-        updateMediaMetadata(station != null ? station.name : "", "En vivo");
+        updateMediaMetadata(station != null ? station.name : "", "En vivo",
+                station != null ? station.favicon : null);
         updateNotificationArtwork(station != null ? station.favicon : "");
     }
 
@@ -525,10 +527,36 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void updateMediaMetadata(String title, String subtitle) {
-        // Media3 1.4.1: el Player no expone setMediaMetadata; el titulo
-        // visible va en el MediaItem al reproducir y en la notificacion.
-        lastMetaTitle = title;
-        lastMetaSubtitle = subtitle;
+        updateMediaMetadata(title, subtitle, null);
+    }
+
+    private void updateMediaMetadata(String title, String subtitle, String artworkUrl) {
+        lastMetaTitle = title == null ? "" : title;
+        lastMetaSubtitle = subtitle == null ? "" : subtitle;
+
+        // Media3 publica la metadata de la sesion desde el MediaItem actual.
+        // Reemplazar el mismo item/URL solo por metadata permite que ExoPlayer
+        // conserve el MediaSource y continue la reproduccion sin reiniciar el stream.
+        if (player == null || !player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return;
+        MediaItem currentItem = player.getCurrentMediaItem();
+        int index = player.getCurrentMediaItemIndex();
+        if (currentItem == null || index < 0) return;
+
+        try {
+            MediaMetadata.Builder metadata = currentItem.mediaMetadata.buildUpon()
+                    .setTitle(lastMetaTitle.isEmpty() ? null : lastMetaTitle)
+                    .setDisplayTitle(lastMetaTitle.isEmpty() ? null : lastMetaTitle);
+            if (!lastMetaSubtitle.isEmpty()) metadata.setArtist(lastMetaSubtitle);
+            if (artworkUrl != null && !artworkUrl.trim().isEmpty()) {
+                metadata.setArtworkUri(Uri.parse(artworkUrl.trim()));
+            }
+            MediaItem updated = currentItem.buildUpon()
+                    .setMediaMetadata(metadata.build())
+                    .build();
+            player.replaceMediaItem(index, updated);
+        } catch (RuntimeException e) {
+            android.util.Log.w("OndaRadio", "No se pudo publicar metadata en MediaSession", e);
+        }
     }
 
     public void notifySong(String songTitle) {
@@ -542,7 +570,7 @@ public class PlaybackService extends MediaSessionService {
         String safeTitle = title != null && !title.trim().isEmpty() ? title.trim() : stationName;
         String safeSubtitle = subtitle != null && !subtitle.trim().isEmpty()
                 ? subtitle.trim() : "En vivo · " + stationName;
-        updateMediaMetadata(safeTitle, safeSubtitle);
+        updateMediaMetadata(safeTitle, safeSubtitle, artworkUrl);
         updateNotificationArtwork(artworkUrl);
         if (session != null) triggerNotificationUpdate();
     }
