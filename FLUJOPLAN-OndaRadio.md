@@ -507,3 +507,22 @@ Commit validado: \`73af4bff7f613acec1c21fa45ddc67f22cc5d746\`.
 - Falta revisión visual final en el móvil y escritorio.
 - No se publicó GitHub Pages, no se tocó \`main\` y no se compiló APK. Publicar requiere autorización explícita.
 
+
+
+## Continuidad Android — 2026-12-18 (siguiente bloque de auditoría)
+
+Rama: `work/ondaradio-audit-2026-12-18`.
+
+Cambios realizados sin compilar ni generar APK:
+
+- `MainActivity`: el sondeo HTTP de canciones ahora usa una generación independiente. Al cambiar emisora, variante o lector, se invalida la respuesta de la consulta anterior incluso si el usuario vuelve a seleccionar la misma URL. Se valida la generación después de cada petición de red y justo antes de actualizar la interfaz.
+- Nuevo `MetadataRequestGuard` con pruebas unitarias para generación obsoleta, emisora distinta, URL/variante distinta y URL vacía.
+- `IcyReader`: el timeout de lectura pasa a infinito para no abandonar metadatos cuando el flujo tiene silencios superiores a 15 segundos. La conexión activa sigue siendo desconectable desde `stop()` al cambiar de emisora o destruir la actividad.
+- No se ha ejecutado Gradle, JUnit ni build Android; los tests están añadidos, no ejecutados. La compilación continúa bloqueada hasta la autorización final.
+
+Siguientes tareas Android:
+1. Revisar la interacción real MediaSession/MediaController y notificación en Android 12/13+.
+2. Auditar los cambios de variante, buffering y recuperación de red para evitar reinicios de emisoras nuevas por callbacks viejos.
+3. Validar la cadena de audio EQ gráfico/paramétrico, persistencia y exclusión mutua.
+4. Completar pruebas unitarias de playlist, política musical y DSP; después revisar grabación y permisos.
+5. Preparar matriz de pruebas en Xiaomi Mi 10T Pro sin afirmar validación física hasta instalar y probar la APK autorizada.
