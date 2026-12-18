@@ -477,3 +477,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - El precache PWA v2 incluye también los iconos `icon-192.png` y `icon-512.png` declarados en el manifest. Commit `e6206b29`.
 
 - CI web más reciente: run 69 (`OndaRadio web tests`) terminó `success` en commit `23caff66`; el workflow ahora también ejecuta `node --check` para `content-policy.js`, `playlist-resolver.js` y `sw.js` antes de `node --test`. No incluye Gradle ni APK.
+
+- SomaFM: la página oficial de Underground 80s publica como enlaces permanentes `https://somafm.com/u80s.pls` y `https://somafm.com/m3u/u80s.m3u`; recomienda PLS/M3U y advierte que los servidores directos pueden cambiar. Por eso el reproductor conserva la playlist como fuente primaria y no fija hosts `iceN` en el código. Referencia: https://somafm.com/u80s/directstreamlinks.html y https://somafm.com/listen/sonoscustom.html. Pendiente validar reproducción real tras el arreglo de saltos de línea.
