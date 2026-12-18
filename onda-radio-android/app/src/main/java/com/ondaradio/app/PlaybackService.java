@@ -630,6 +630,8 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        notificationArtworkGeneration++;
+        notificationArtwork = null;
         if (session != null) {
             session.release();
             session = null;
