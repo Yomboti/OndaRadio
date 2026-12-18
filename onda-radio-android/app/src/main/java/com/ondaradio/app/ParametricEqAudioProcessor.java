@@ -65,8 +65,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
     public boolean isEnabled() { return config.enabled; }
 
     @Override protected AudioFormat onConfigure(AudioFormat input) throws UnhandledAudioFormatException {
-        if (input.sampleRate <= 0 || input.channelCount <= 0
-                || (input.encoding != C.ENCODING_PCM_16BIT && input.encoding != C.ENCODING_PCM_FLOAT)) {
+        if (input.sampleRate <= 0 || input.channelCount <= 0 || bytesPerSample(input.encoding) == 0) {
             throw new UnhandledAudioFormatException(input);
         }
         sampleRate = input.sampleRate;
@@ -92,23 +91,22 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
 
     @Override public void queueInput(ByteBuffer input) {
         if (!input.hasRemaining()) return;
-        input.order(ByteOrder.nativeOrder());
+        input.order(isBigEndian(encoding) ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
         rebuildIfNeeded();
 
-        int bytesPerSample = encoding == C.ENCODING_PCM_FLOAT ? 4 : 2;
+        int bytesPerSample = bytesPerSample(encoding);
         int frameBytes = bytesPerSample * Math.max(1, channels);
         int usableBytes = input.remaining();
         usableBytes -= usableBytes % frameBytes;
         if (usableBytes <= 0) return;
 
-        ByteBuffer output = replaceOutputBuffer(usableBytes).order(ByteOrder.nativeOrder());
+        ByteBuffer output = replaceOutputBuffer(usableBytes).order(isBigEndian(encoding) ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
         boolean process = config.enabled
                 && (coefficients.length > 0 || Math.abs(preamp - 1.0) > 1.0e-9);
         int offset = 0;
         while (offset < usableBytes) {
             int channel = (offset / bytesPerSample) % channels;
-            double sample = encoding == C.ENCODING_PCM_FLOAT
-                    ? input.getFloat() : input.getShort() / 32768.0;
+            double sample = readSample(input, encoding);
 
             if (process) {
                 sample *= preamp;
@@ -126,11 +124,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
             }
 
             sample = Math.max(-1.0, Math.min(1.0, sample));
-            if (encoding == C.ENCODING_PCM_FLOAT) output.putFloat((float) sample);
-            else {
-                int pcm = (int) Math.round(sample * 32767.0);
-                output.putShort((short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, pcm)));
-            }
+            writeSample(output, encoding, sample);
             offset += bytesPerSample;
         }
         output.flip();
@@ -164,6 +158,89 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         if (x2 != null) for (double[] row : x2) Arrays.fill(row, 0);
         if (y1 != null) for (double[] row : y1) Arrays.fill(row, 0);
         if (y2 != null) for (double[] row : y2) Arrays.fill(row, 0);
+    }
+
+    private static int bytesPerSample(int encoding) {
+        switch (encoding) {
+            case C.ENCODING_PCM_8BIT: return 1;
+            case C.ENCODING_PCM_16BIT:
+            case C.ENCODING_PCM_16BIT_BIG_ENDIAN: return 2;
+            case C.ENCODING_PCM_24BIT:
+            case C.ENCODING_PCM_24BIT_BIG_ENDIAN: return 3;
+            case C.ENCODING_PCM_32BIT:
+            case C.ENCODING_PCM_32BIT_BIG_ENDIAN:
+            case C.ENCODING_PCM_FLOAT:
+            case C.ENCODING_PCM_FLOAT_BIG_ENDIAN: return 4;
+            default: return 0;
+        }
+    }
+
+    private static boolean isBigEndian(int encoding) {
+        return encoding == C.ENCODING_PCM_16BIT_BIG_ENDIAN
+                || encoding == C.ENCODING_PCM_24BIT_BIG_ENDIAN
+                || encoding == C.ENCODING_PCM_32BIT_BIG_ENDIAN
+                || encoding == C.ENCODING_PCM_FLOAT_BIG_ENDIAN;
+    }
+
+    private static double readSample(ByteBuffer input, int encoding) {
+        switch (encoding) {
+            case C.ENCODING_PCM_8BIT:
+                return ((input.get() & 0xff) - 128) / 128.0;
+            case C.ENCODING_PCM_16BIT:
+            case C.ENCODING_PCM_16BIT_BIG_ENDIAN:
+                return input.getShort() / 32768.0;
+            case C.ENCODING_PCM_24BIT:
+            case C.ENCODING_PCM_24BIT_BIG_ENDIAN: {
+                int a=input.get()&0xff, b=input.get()&0xff, c=input.get()&0xff;
+                int raw = isBigEndian(encoding) ? (a<<16)|(b<<8)|c : a|(b<<8)|(c<<16);
+                if ((raw & 0x800000) != 0) raw |= 0xff000000;
+                return raw / 8388608.0;
+            }
+            case C.ENCODING_PCM_32BIT:
+            case C.ENCODING_PCM_32BIT_BIG_ENDIAN:
+                return input.getInt() / 2147483648.0;
+            case C.ENCODING_PCM_FLOAT:
+            case C.ENCODING_PCM_FLOAT_BIG_ENDIAN:
+                return input.getFloat();
+            default: return 0.0;
+        }
+    }
+
+    private static void writeSample(ByteBuffer output, int encoding, double sample) {
+        switch (encoding) {
+            case C.ENCODING_PCM_8BIT: {
+                int pcm=(int)Math.round(sample*127.5+128.0);
+                output.put((byte)Math.max(0,Math.min(255,pcm)));
+                break;
+            }
+            case C.ENCODING_PCM_16BIT:
+            case C.ENCODING_PCM_16BIT_BIG_ENDIAN: {
+                int pcm=(int)Math.round(sample*32767.0);
+                output.putShort((short)Math.max(Short.MIN_VALUE,Math.min(Short.MAX_VALUE,pcm)));
+                break;
+            }
+            case C.ENCODING_PCM_24BIT:
+            case C.ENCODING_PCM_24BIT_BIG_ENDIAN: {
+                int pcm=(int)Math.round(sample*8388607.0);
+                pcm=Math.max(-8388608,Math.min(8388607,pcm));
+                if (isBigEndian(encoding)) {
+                    output.put((byte)(pcm>>16)); output.put((byte)(pcm>>8)); output.put((byte)pcm);
+                } else {
+                    output.put((byte)pcm); output.put((byte)(pcm>>8)); output.put((byte)(pcm>>16));
+                }
+                break;
+            }
+            case C.ENCODING_PCM_32BIT:
+            case C.ENCODING_PCM_32BIT_BIG_ENDIAN: {
+                long pcm=Math.round(sample*2147483647.0);
+                output.putInt((int)Math.max(Integer.MIN_VALUE,Math.min(Integer.MAX_VALUE,pcm)));
+                break;
+            }
+            case C.ENCODING_PCM_FLOAT:
+            case C.ENCODING_PCM_FLOAT_BIG_ENDIAN:
+                output.putFloat((float)sample);
+                break;
+        }
     }
 
     private static ArrayList<Coefficients> buildAll(Band band, int rate) {
