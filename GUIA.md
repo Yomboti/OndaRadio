@@ -316,3 +316,13 @@ Del usuario, para guiar el diseño de la app:
 - El botón ▶/⏸ cambia explícitamente la intención: reproducir/reanudar o pausar. Los cambios automáticos de URL ya no se confunden con una pausa solicitada por el usuario.
 - La recuperación espera a que termine la búsqueda de variantes y prueba alternativas no intentadas. Los errores del elemento de audio ya no dependen de que esté en un estado de reproducción específico para intentar la siguiente variante.
 - Validación realizada: sintaxis JavaScript del script principal. Pendiente: comprobar reproducción real en Chrome Android con emisoras de distintos servidores y protocolos; no se declara todavía que todas las emisoras estén verificadas.
+
+
+## Paso 30 — SomaFM con servidores alternativos y diagnóstico de señal (18-12-2026)
+
+- **SomaFM:** la aplicación construía sus direcciones únicamente con `ice1.somafm.com`. Ahora la señal inicial se construye con `ice5` y, al cargar las variantes de una emisora SomaFM, se preparan los servidores `ice5`, `ice4` e `ice1` con el mismo canal y sufijo de formato/calidad. Si una dirección falla, el rescate puede probar las otras sin cambiar de emisora. La elección de `ice5` como primera opción se basa en la prueba comunicada por el usuario: Underground 80s reproduce en Chrome y AIMP desde ese servidor; `ice4` también reproduce en AIMP. No se afirma que todos los canales o formatos de los tres servidores estén verificados.
+- **HTTP/HTTPS:** el reproductor intenta primero la dirección original de la emisora. Si una señal HTTP falla, realiza un segundo intento con HTTPS antes de pasar a otra variante. El lector de metadatos ICY conserva su conversión independiente a HTTPS cuando corresponde.
+- **Diagnóstico:** cuando una señal falla, el aviso identifica el código MediaError (incluido el código 4, fuente/formato no compatible) y el servidor probado, en lugar de mostrar únicamente un mensaje genérico.
+- **Se conserva** el inicio automático al tocar una emisora, confirmado por el usuario en la versión anterior, y el resto del sistema de calidad/alternativas.
+- **Pendiente de prueba del usuario:** abrir la nueva versión publicada en Chrome Android y comprobar SomaFM Underground 80s, además de otras emisoras que antes daban error. También falta una auditoría individual de todas las señales: este cambio mejora el rescate general, pero no demuestra que todas las emisoras funcionen.
+- **No se declara validación de reproducción real ni despliegue de Pages** hasta revisar la ejecución de GitHub Actions y recibir la prueba en el teléfono.
