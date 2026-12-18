@@ -5,6 +5,16 @@
     return String(value == null ? "" : value).trim();
   }
 
+  function safeWebUrl(value) {
+    const candidate = text(value);
+    try {
+      const parsed = new URL(candidate);
+      return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
   function normalizeStation(input) {
     if (!input || typeof input !== "object") return null;
 
@@ -20,8 +30,8 @@
     station.url = url || resolved;
     station.url_resolved = resolved || url;
     station.streamUrl = streamUrl;
-    station.homepage = text(input.homepage);
-    station.favicon = text(input.favicon);
+    station.homepage = safeWebUrl(input.homepage);
+    station.favicon = safeWebUrl(input.favicon);
     station.tags = text(input.tags || input.genre);
     station.country = text(input.country);
     station.countrycode = text(input.countrycode || input.country_code).toUpperCase();

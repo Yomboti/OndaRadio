@@ -793,7 +793,7 @@ function flag(cc){if(!cc||cc.length!==2)return"🌐";return cc.toUpperCase().spl
 function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "+b+" kbps","q2"];if(b>=192)return["Alta · "+b+" kbps","q1"];if(b>=128)return["Buena · "+b+" kbps",""];if(b>=64)return["Media · "+b+" kbps","q3"];return["Baja · "+b+" kbps","q4"]}
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
 function buildGenres(){$("#genreChips").innerHTML=GENRES.map(g=>`<button type="button" class="chip${g[0]===genre?" on":""}" data-g="${g[0]}">${g[1]}</button>`).join("");document.querySelectorAll("#genreChips .chip").forEach(c=>c.onclick=()=>{genre=c.dataset.g;shownOnlyFavs=(genre==="fav");buildGenres();load()})}
-async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${c.name}">${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString()})</option>`).join("")}catch(e){}}
+async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${escapeHtml(c.name)}">${flag(c.iso_3166_1)} ${escapeHtml(c.name)} (${Number(c.stationcount)||0})</option>`).join("")}catch(e){}}
 function currentParams(){return window.OndaCatalogQuery.buildCatalogQuery({query:$("#q").value,country:$("#countrySel").value,genre:genre,sort:$("#sortSel").value})}
 
 /* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
@@ -888,12 +888,12 @@ function render(){
   const list=$("#list");
   if(!stations.length){const emptyText=activeSection==="favorites"?"Todavía no has guardado emisoras favoritas. Toca el corazón de una radio para guardarla.":activeSection==="recent"?"Aquí aparecerán las emisoras que escuches.":"🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o baja la calidad mínima.";list.innerHTML='<div class="empty">'+emptyText+'</div>';return}
   list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}">
-    <img src="${s.favicon||""}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <img src="${escapeHtml(s.favicon||"")}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
     <div class="fb">${(s.name||"R").trim().charAt(0).toUpperCase()}</div>
     <div class="inf"><div class="nm">${escapeHtml(s.name)}</div><div class="sb">${flag(s.countrycode)} ${escapeHtml(s.country||"Sin país")} · ❤️ ${(s.votes||0).toLocaleString()}</div>
     <div class="badges"><span class="bdg ${q[1]}">${q[0]}</span><span class="bdg">${escapeHtml(s.codec||"?")}</span>${s.hls===1?'<span class="bdg">HLS</span>':""}</div>
     <div class="eq"><i></i><i></i><i></i><i></i></div></div>
-    <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${s.stationuuid}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button></article>`}).join("")+"</div>";
+    <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${escapeHtml(s.stationuuid)}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button></article>`}).join("")+"</div>";
   list.querySelectorAll(".st").forEach(el=>{el.onclick=e=>{if(e.target.closest(".fav"))return;playStation(stations[+el.dataset.i],+el.dataset.i)}});
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
@@ -1338,7 +1338,7 @@ function buildLinksPanel(){if(!current)return;const s=current;const rows=[["Señ
 }
 function renderLinks(){buildLinksPanel();syncFavBtn()}
 async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(t);toast("Copiado 📋")}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copiado 📋")}catch(_){toast(t)}ta.remove()}}
-function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}let out="#EXTM3U\n";stations.forEach(s=>{out+=`#EXTINF:-1 tvg-logo="${s.favicon||""}" group-title="${(s.country||"").replace(/"/g,"")}",${s.name}\n${s.url_resolved||s.url}\n`});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
+function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}const safeField=value=>String(value||"").replace(/[\r\n]+/g," ").replace(/"/g,"'");let out="#EXTM3U\n";stations.forEach(s=>{out+='#EXTINF:-1 tvg-logo="'+safeField(s.favicon)+'" group-title="'+safeField(s.country)+'",'+safeField(s.name)+"\n"+safeField(s.url_resolved||s.url)+"\n"});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
 /* events */
 document.querySelectorAll("#sectionTabs [data-section]").forEach(button=>button.addEventListener("click",()=>setActiveSection(button.dataset.section)));
 $("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;setActiveSection("explore",{load:false});shownOnlyFavs=false;buildGenres();load()};

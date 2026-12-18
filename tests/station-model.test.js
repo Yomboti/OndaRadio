@@ -56,3 +56,18 @@ test("invalid records normalize to null", () => {
   assert.equal(model.normalizeStation(null), null);
   assert.equal(model.normalizeStation("not a station"), null);
 });
+
+test("sanitizes homepage and artwork URLs to HTTP(S)", () => {
+  const station = model.normalizeStation({
+    name: "Jazz FM", tags: "jazz", url: "https://radio.example/live",
+    homepage: "javascript:alert(1)", favicon: "data:text/html,<script>alert(1)</script>"
+  });
+  assert.equal(station.homepage, "");
+  assert.equal(station.favicon, "");
+  const safe = model.normalizeStation({
+    name: "Jazz FM", tags: "jazz", url: "https://radio.example/live",
+    homepage: "https://radio.example/", favicon: "https://radio.example/logo.png"
+  });
+  assert.equal(safe.homepage, "https://radio.example/");
+  assert.equal(safe.favicon, "https://radio.example/logo.png");
+});
