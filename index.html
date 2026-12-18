@@ -650,7 +650,7 @@ function playWithModes39(url){
     _rbE("Resolviendo la señal…");
     resolveStreamUrl(url).then(r=>{
       const u2=(r&&r.url)||url;
-      if(r&&r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){ siblingList=[current].concat(r.alternates.map(x=>Object.assign({},current,{url_resolved:x,url:x}))); renderQuality(); }
+      if(r&&r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){ siblingList=[current].concat(r.alternates.map(x=>{const _m=/-(\d+)-(mp3|aac)/i.exec(x||"");return Object.assign({},current,{url_resolved:x,url:x,bitrate:_m?parseInt(_m[1],10):current.bitrate}) })); renderQuality(); }
       _playDirect39(u2);
     }).catch(()=>_playDirect39(url));
     return;
@@ -797,12 +797,12 @@ async function playStation(st,idx){
     if(!_want){ const _ck=st.stationuuid||_origSrc; let _res=_resolvedCache[_ck];
       if(!_res){ _res=await resolveStreamUrl(_origSrc); if(_res) _resolvedCache[_ck]=_res; }
       if(_res&&_res.url) _want=_res.url;
-      if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>Object.assign({},current,{url_resolved:u,url:u}))); renderQuality(); }
+      if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>{const _m=/-(\d+)-(mp3|aac)/i.exec(u||"");return Object.assign({},current,{url_resolved:u,url:u,bitrate:_m?parseInt(_m[1],10):current.bitrate}) })); renderQuality(); }
     }
-    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ current=Object.assign({},current,{url_resolved:_want,url:_want}); if(audio.paused||audio.readyState<2){ playWithModes39(_want); } startIcyReader(_want); }
+    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _mb=/-(\d+)-(mp3|aac)/i.exec(_want||""); const _nb=_mb?parseInt(_mb[1],10):(effBitrate(current)||0); const _nc=wantCodec(_want)||current.codec; current=Object.assign({},current,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc}); if(audio.paused||audio.readyState<2){ playWithModes39(_want); } renderQuality(); startIcyReader(_want); }
   }catch(e){} })();
   playWithModes39(st.url_resolved||st.url); /* Paso39: modos RB (https como intento extra, no forzado) */
-  $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
+  $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(((st.codec||"AAC")+" "+(((st.bitrate||0)>0?st.bitrate:"—")+" kbps"))); /* Paso42: sin "MP3 0 kbps" inicial */
   setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
   openSheet();qpAlways();renderLinks();
   /* Paso39b: reproduce playWithModes39 (timeout 15s + modos). playRescue ya no se llama: interrumpia a los 4s. */
@@ -1115,7 +1115,11 @@ function wantCodec(u){try{const p=new URL(u).pathname.toLowerCase();if(/\.flac/.
 function effBitrate(s){const b=s.bitrate||0;if(b>0)return b;const wc=wantCodec(s.url_resolved||s.url||"");if(wc==="FLAC")return 1024;if(/dance\.ogg|retrodance\.ogg/.test(s.url_resolved||""))return 160;return 0}
 function qualityLabel(s){const b=s.bitrate||0;const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c="?";const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return c+" \u00b7 "+bb+" kbps";return c}
 let variantsLoading=false;
-function qualityNum(s){const b=effBitrate(s);return b>0?String(b):"?";}
+function qualityNum(s){const b=effBitrate(s);if(b>0)return String(b);
+  /* Paso42: nunca "?" en la fila de calidades. Sin bitrate aun, se muestra el formato real. */
+  const wc=wantCodec((s&&s.url_resolved)||(s&&s.url)||""); if(wc) return wc;
+  const c=((s&&s.codec)||"").toUpperCase().replace("AAC+","AAC"); if(c) return c;
+  return "—";}
 function renderQuality(){
   const box=$("#qbtns"); if(!box) return;
   let sibs=siblingList||(current?[current]:[]);
