@@ -202,7 +202,7 @@ public class OpraProfilesActivity extends Activity {
     }
 
     private ArrayList<Profile> findProfiles(File database, String search) throws Exception {
-        String[] terms = search.toLowerCase(Locale.ROOT).split("\\s+");
+        String[] terms = normalizeSearch(search).split("\\s+");
         Map<String,String> vendors = new HashMap<>();
         Map<String,Product> products = new HashMap<>();
 
@@ -238,7 +238,7 @@ public class OpraProfilesActivity extends Activity {
                 Product product = products.get(productId);
                 if (product == null) continue;
                 String vendorName = vendors.containsKey(product.vendorId) ? vendors.get(product.vendorId) : product.vendorId;
-                String haystack = (vendorName+" "+product.name+" "+productId).toLowerCase(Locale.ROOT);
+                String haystack = normalizeSearch(vendorName+" "+product.name+" "+productId);
                 boolean matches = true;
                 for (String term : terms) if (!haystack.contains(term)) { matches=false; break; }
                 if (!matches) continue;
@@ -253,6 +253,11 @@ public class OpraProfilesActivity extends Activity {
             }
         }
         return found;
+    }
+
+    private String normalizeSearch(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("\\s+", " ");
     }
 
     private JSONObject toParametricConfig(JSONObject entry, JSONObject data, JSONObject parameters,
