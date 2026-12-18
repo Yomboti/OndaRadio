@@ -6,9 +6,12 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -42,6 +45,7 @@ public class ParametricEqActivity extends Activity {
     private Switch enabled;
     private EditText preamp;
     private TextView profileInfo;
+    private EqCurveView curveView;
     private boolean uiReady = false;
 
     private static final class BandRow {
@@ -102,6 +106,12 @@ public class ParametricEqActivity extends Activity {
         profileInfo = text("", 12, false);
         profileInfo.setTextColor(Color.rgb(165,165,185));
         root.addView(profileInfo);
+        curveView = new EqCurveView(this);
+        LinearLayout.LayoutParams curveLp = new LinearLayout.LayoutParams(-1, dp(180));
+        curveLp.topMargin = dp(6);
+        root.addView(curveView, curveLp);
+        watchField(preamp);
+        enabled.setOnCheckedChangeListener((button, checked) -> refreshCurve());
 
         ScrollView scroll = new ScrollView(this);
         rows = new LinearLayout(this);
@@ -118,7 +128,7 @@ public class ParametricEqActivity extends Activity {
                         b.optDouble("frequencyHz", 1000),
                         b.optDouble("gainDb", 0),
                         b.optDouble("q", 1),
-                        b.optDouble("slope", 1));
+                        b.optDouble("slope", 12));
             }
         }
         if (bandRows.isEmpty()) {
@@ -147,6 +157,7 @@ public class ParametricEqActivity extends Activity {
             if (!bandRows.isEmpty()) {
                 BandRow row = bandRows.remove(bandRows.size()-1);
                 rows.removeView(row.card);
+                refreshCurve();
             }
         });
         root.addView(remove, new LinearLayout.LayoutParams(-1, dp(42)));
@@ -193,6 +204,7 @@ public class ParametricEqActivity extends Activity {
                 addBand(ParametricEqAudioProcessor.PEAK,6000,0,1,12);
             }
             updateProfileInfo(config);
+            refreshCurve();
         } catch (Exception ignored) {}
     }
 
@@ -234,7 +246,7 @@ public class ParametricEqActivity extends Activity {
         gain.setText(format(db));
         EditText q = field("1", "Q");
         q.setText(format(qValue));
-        EditText slope = field("1", "Slope");
+        EditText slope = field("12", "Slope");
         slope.setText(format(slopeValue));
         values.addView(frequency, new LinearLayout.LayoutParams(0, dp(46), 1f));
         values.addView(gain, new LinearLayout.LayoutParams(0, dp(46), 1f));
@@ -242,6 +254,54 @@ public class ParametricEqActivity extends Activity {
         values.addView(slope, new LinearLayout.LayoutParams(0, dp(46), 1f));
         card.addView(values);
         bandRows.add(new BandRow(card,type,frequency,gain,q,slope));
+        watchField(frequency);
+        watchField(gain);
+        watchField(q);
+        watchField(slope);
+        type.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                refreshCurve();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        refreshCurve();
+    }
+
+    private void watchField(EditText field) {
+        field.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                refreshCurve();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+    }
+
+    private double safeValue(EditText field, double fallback, double min, double max) {
+        try {
+            double value = Double.parseDouble(field.getText().toString().trim());
+            if (Double.isNaN(value) || Double.isInfinite(value)) return fallback;
+            return Math.max(min, Math.min(max, value));
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private void refreshCurve() {
+        if (curveView == null) return;
+        ArrayList<ParametricEqAudioProcessor.Band> bands = new ArrayList<>();
+        for (BandRow row : bandRows) {
+            int position = row.type.getSelectedItemPosition();
+            if (position < 0 || position >= VALUES.length) position = 0;
+            bands.add(new ParametricEqAudioProcessor.Band(VALUES[position],
+                    (float)safeValue(row.frequency,1000,10,24000),
+                    (float)safeValue(row.gain,0,-24,24),
+                    (float)safeValue(row.q,1,0.1,18),
+                    (float)safeValue(row.slope,12,6,36)));
+        }
+        float preampDb = (float)safeValue(preamp,0,-24,12);
+        curveView.setConfiguration(bands.toArray(new ParametricEqAudioProcessor.Band[0]),
+                preampDb,enabled != null && enabled.isChecked());
     }
 
     private void saveAndApply() {
@@ -276,6 +336,7 @@ public class ParametricEqActivity extends Activity {
             service.setAction(PlaybackService.ACTION_SET_PARAM_EQ);
             service.putExtra(PlaybackService.EXTRA_PARAM_EQ_JSON, json);
             startService(service);
+            refreshCurve();
             Toast.makeText(this, "EQ paramétrico guardado y aplicado.", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "Revisa los valores: frecuencia, ganancia, Q y slope.", Toast.LENGTH_LONG).show();
