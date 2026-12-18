@@ -574,3 +574,5 @@ GitHub Actions `OndaRadio web tests` finalizó con `success` para el commit `979
 Se añadió un watchdog de BUFFERING: si Player permanece en `STATE_BUFFERING` durante 30 s mientras `playWhenReady` sigue activo, intenta hasta dos recuperaciones usando la siguiente variante o reintentando la misma URL. Si continúa sin datos, detiene el Player y avisa. Se cancela en READY/IDLE, selección nueva y errores. Commit 380ddbd.
 
 Limitación: el umbral de 30 s puede ser agresivo en redes lentas o HLS con manifiestos/segmentos tardíos. Debe medirse en Wi-Fi/datos y ajustar; no detecta todos los casos en que el Player dice estar READY pero el audio queda congelado.
+
+- Recuperación manual: si una señal queda en error o el watchdog la detiene (Player IDLE/ENDED), el botón Play vuelve a enviar la emisora completa en vez de llamar `play()` sobre una sesión detenida. Commit `89ee516`. Pendiente prueba en teléfono.
