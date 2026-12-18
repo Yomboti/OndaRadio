@@ -81,3 +81,8 @@ test("groups duplicate PLS servers by real format and bitrate, not host", () => 
   assert.notEqual(model.qualityKey(first),model.qualityKey(aac));
   assert.notEqual(model.qualityKey(first),model.qualityKey(higher));
 });
+
+test("derives codec and bitrate from official SomaFM PLS stream paths", () => {
+  const base = {name:"SomaFM Groove Salad",tags:"ambient",url:"https://ice4.somafm.com/groovesalad-128-aac"};
+  assert.equal(model.qualityKey(base), "AAC|128|direct");
+});
