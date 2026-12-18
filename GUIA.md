@@ -421,3 +421,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Web: misma regla; .m3u8 queda intacto para HLS y PLS/M3U sin resolución no se pasan al motor de audio. Commit: a5acc24.
 - MediaSession: se publica título/artista/carátula en metadata del MediaItem actual mediante replaceMediaItem con la misma URL; se conserva el MediaSource según comportamiento documentado de Media3. Commit: bc10fcd.
 - Validación: solo revisión estática. No se compiló ni se probó audio, MediaSession o HLS/PLS en dispositivo/navegador.
+
+- Android red: PlaybackService registra un callback de red predeterminada; si vuelve la conectividad y la reproducción seguía solicitada pero el Player quedó en error, reinicia el intento desde la primera variante. No reanuda reproducciones pausadas por el usuario. Se desregistra en onDestroy. Se declaró ACCESS_NETWORK_STATE. Commits 2e6fe28 y 13bb1cf. Falta probar cambios Wi-Fi/datos y reconexión real.
