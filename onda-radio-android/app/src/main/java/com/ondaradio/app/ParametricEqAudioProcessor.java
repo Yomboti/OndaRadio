@@ -7,6 +7,7 @@ import androidx.media3.common.audio.BaseAudioProcessor;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.ArrayList;
 
 /** Parametric RBJ biquad EQ for decoded PCM in the Media3 AudioSink chain. */
 public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
@@ -140,13 +141,11 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         preamp = Math.pow(10.0, snapshot.preampDb / 20.0);
         if (!snapshot.enabled) coefficients = new Coefficients[0];
         else {
-            Coefficients[] built = new Coefficients[snapshot.bands.length];
-            int count = 0;
+            ArrayList<Coefficients> built = new ArrayList<>();
             for (Band band : snapshot.bands) {
-                Coefficients c = build(band, sampleRate);
-                if (c != null) built[count++] = c;
+                built.addAll(buildAll(band, sampleRate));
             }
-            coefficients = Arrays.copyOf(built, count);
+            coefficients = built.toArray(new Coefficients[0]);
         }
         x1 = new double[coefficients.length][channels];
         x2 = new double[coefficients.length][channels];
@@ -162,30 +161,65 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         if (y2 != null) for (double[] row : y2) Arrays.fill(row, 0);
     }
 
-    private static Coefficients build(Band band, int rate) {
-        if (band == null || band.type == null) return null;
+    private static ArrayList<Coefficients> buildAll(Band band, int rate) {
+        ArrayList<Coefficients> out = new ArrayList<>();
+        if (band == null || band.type == null) return out;
         double f = Math.max(10.0, Math.min(rate * 0.45, band.frequencyHz));
         double q = clamp(band.q, 0.1f, 18f);
-        double slope = clamp(band.slope, 0.1f, 2f);
         double gain = clamp(band.gainDb, -24f, 24f);
-        double w = 2 * Math.PI * f / rate, cos = Math.cos(w), sin = Math.sin(w);
-        double alpha = sin / (2 * q), b0, b1, b2, a0, a1, a2;
 
-        switch (band.type) {
+        if (LOW_PASS.equals(band.type) || HIGH_PASS.equals(band.type)) {
+            // OPRA define la pendiente en dB/octava: cada orden añade 6 dB/oct.
+            int order = Math.max(1, Math.min(6, Math.round(clamp(band.slope, 6f, 36f) / 6f)));
+            if ((order & 1) == 1) out.add(firstOrderPass(band.type, f, rate));
+            int sections = order / 2;
+            for (int k = 1; k <= sections; k++) {
+                double sectionQ = 1.0 / (2.0 * Math.sin((2.0 * k - 1.0) * Math.PI / (2.0 * order)));
+                out.add(secondOrderPass(band.type, f, sectionQ, rate));
+            }
+            return out;
+        }
+
+        Coefficients single = buildSingle(band.type, f, gain, q, rate);
+        if (single != null) out.add(single);
+        return out;
+    }
+
+    private static Coefficients firstOrderPass(String type, double frequency, int rate) {
+        double k = Math.tan(Math.PI * frequency / rate);
+        double a0 = 1.0 + k;
+        if (LOW_PASS.equals(type)) {
+            double b = k / a0;
+            return new Coefficients(b, b, 0.0, (k - 1.0) / a0, 0.0);
+        }
+        double b = 1.0 / a0;
+        return new Coefficients(b, -b, 0.0, (k - 1.0) / a0, 0.0);
+    }
+
+    private static Coefficients secondOrderPass(String type, double frequency, double q, int rate) {
+        double w = 2.0 * Math.PI * frequency / rate;
+        double cos = Math.cos(w), sin = Math.sin(w);
+        double alpha = sin / (2.0 * q);
+        double b0, b1, b2;
+        if (LOW_PASS.equals(type)) {
+            b0 = (1.0 - cos) / 2.0; b1 = 1.0 - cos; b2 = (1.0 - cos) / 2.0;
+        } else {
+            b0 = (1.0 + cos) / 2.0; b1 = -(1.0 + cos); b2 = (1.0 + cos) / 2.0;
+        }
+        double a0 = 1.0 + alpha, a1 = -2.0 * cos, a2 = 1.0 - alpha;
+        return new Coefficients(b0/a0, b1/a0, b2/a0, a1/a0, a2/a0);
+    }
+
+    private static Coefficients buildSingle(String type, double f, double gain, double q, int rate) {
+        double w = 2.0 * Math.PI * f / rate, cos = Math.cos(w), sin = Math.sin(w);
+        double alpha = sin / (2.0 * q), b0, b1, b2, a0, a1, a2;
+        switch (type) {
             case PEAK: {
-                double A = Math.pow(10, gain / 40);
+                double A = Math.pow(10.0, gain / 40.0);
                 b0=1+alpha*A; b1=-2*cos; b2=1-alpha*A;
                 a0=1+alpha/A; a1=-2*cos; a2=1-alpha/A;
                 break;
             }
-            case LOW_PASS:
-                b0=(1-cos)/2; b1=1-cos; b2=(1-cos)/2;
-                a0=1+alpha; a1=-2*cos; a2=1-alpha;
-                break;
-            case HIGH_PASS:
-                b0=(1+cos)/2; b1=-(1+cos); b2=(1+cos)/2;
-                a0=1+alpha; a1=-2*cos; a2=1-alpha;
-                break;
             case BAND_PASS:
                 b0=alpha; b1=0; b2=-alpha;
                 a0=1+alpha; a1=-2*cos; a2=1-alpha;
@@ -196,10 +230,10 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
                 break;
             case LOW_SHELF:
             case HIGH_SHELF: {
-                double A = Math.pow(10, gain / 40);
-                double sa = sin / 2 * Math.sqrt((A + 1/A) * (1/slope - 1) + 2);
-                double beta = 2 * Math.sqrt(A) * sa;
-                if (LOW_SHELF.equals(band.type)) {
+                // OPRA expresa Q para shelves; se usa alpha=sin(w0)/(2Q).
+                double A = Math.pow(10.0, gain / 40.0);
+                double beta = 2.0 * Math.sqrt(A) * alpha;
+                if (LOW_SHELF.equals(type)) {
                     b0=A*((A+1)-(A-1)*cos+beta);
                     b1=2*A*((A-1)-(A+1)*cos);
                     b2=A*((A+1)-(A-1)*cos-beta);
