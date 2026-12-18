@@ -157,7 +157,7 @@ La prioridad es **radio musical en directo**. No se debe convertir en una app ge
 
 Se evaluó el proyecto AutoEq y la base OPRA como fuente para perfiles de auriculares. AutoEq genera configuraciones de EQ a partir de mediciones de respuesta en frecuencia y publica resultados para distintos tipos de ecualizadores. OPRA consolida datos de fabricantes, productos y curvas EQ en una base consumible por software.
 
-Medición del snapshot consultado de OPRA (database_v1.jsonl): 12,636,? bytes (~12.6 MB), 19,538 registros en total, 714 fabricantes, 6,230 productos y 12,594 perfiles EQ. El recuento de perfiles es real del archivo consultado, no una estimación de perfiles únicos por modelo.
+Medición del snapshot consultado de OPRA (database_v1.jsonl): aproximadamente 12.6 MB, 19,538 registros en total, 714 fabricantes, 6,230 productos y 12,594 perfiles EQ. El recuento de perfiles es real del archivo consultado, no una estimación de perfiles únicos por modelo.
 
 El esquema de EQ de OPRA actualmente define parametric_eq, ganancia general gain_db y bandas ordenadas por prioridad. Los tipos incluyen peak_dip, high_shelf, low_shelf, low_pass, high_pass, band_pass y band_stop, con frecuencia, Q o pendiente según el tipo. Por tanto, no se puede importar fielmente toda la base al EQ gráfico fijo de diez bandas existente.
 
