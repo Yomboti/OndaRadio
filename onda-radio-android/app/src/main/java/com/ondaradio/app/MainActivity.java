@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -223,11 +224,29 @@ public class MainActivity extends Activity {
         loadFavs();
 
         buildUi();
+        requestNotificationPermissionIfNeeded();
         loadStations();
         handleHistoryPlaybackIntent(getIntent());
 
         // La conexión MediaController en onStart enlaza con MediaSessionService.
         // El servicio solo se inicia como foreground al comenzar una reproducción.
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7001);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 7001 && (grantResults.length == 0
+                || grantResults[0] != PackageManager.PERMISSION_GRANTED)) {
+            toast("Sin permiso de notificaciones, los controles de radio pueden no aparecer en la bandeja.");
+        }
     }
 
     @Override
