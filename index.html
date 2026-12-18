@@ -889,7 +889,7 @@ async function load(){
       if(alt&&alt.length){stations=alt;applyClientFilters();render();$("#count").textContent=stations.length+" emisoras (por cantidad: laut.fm 2º · SomaFM 3º)";return}
       throw lastErr||new Error("sin conexión");
     }
-    stations=data.filter(s=>s.url_resolved&&s.lastcheckok===1&&!isNonMusicStation(s));applyClientFilters();render();
+    stations=data.filter(s=>(s.url_resolved||s.url)&&s.lastcheckok===1&&!isNonMusicStation(s));applyClientFilters();render();
     if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
   }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
 }
