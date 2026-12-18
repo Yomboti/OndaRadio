@@ -730,7 +730,9 @@ function playStationRB46(st){
   if(!modes.length){ _rbE("Sin señal para reproducir"); return; }
   runStep46(st, modes, 0);
 }
-function playWithModes39(urlOrSt){
+function playWithModes39(urlOrSt, selection){
+  if(selection==null) selection=++stationSelectionGeneration;
+  const isCurrentSelection=()=>selection===stationSelectionGeneration;
   /* Paso46: entrada unica del motor. Acepta estacion (preferido) o URL/playlist:
      una .pls/.m3u se resuelve primero (nunca va a <audio>); el resto va directo a los modos RB. */
   if(urlOrSt && typeof urlOrSt==="object"){
@@ -738,6 +740,7 @@ function playWithModes39(urlOrSt){
     if(/\.(pls|m3u)($|[?#])/i.test(u) && !/\.m3u8($|[?#])/i.test(u)){
       _rbE("Resolviendo la señal…");
       resolveStreamUrl(u).then(r=>{
+        if(!isCurrentSelection())return;
         if(!r||!r.url||/\.(pls|m3u)([?#]|$)/i.test(r.url)){
           _rbE("No se pudo resolver la lista de señales.");
           toast("No se pudo resolver la lista de señales de esta emisora.");
@@ -759,6 +762,7 @@ function playWithModes39(urlOrSt){
   if(/\.(pls|m3u)($|[?#])/i.test(u) && !/\.m3u8($|[?#])/i.test(u)){
     _rbE("Resolviendo la señal…");
     resolveStreamUrl(u).then(r=>{
+      if(!isCurrentSelection())return;
       if(!r||!r.url||/\.(pls|m3u)([?#]|$)/i.test(r.url)){
         _rbE("No se pudo resolver la lista de señales.");
         toast("No se pudo resolver la lista de esta emisora.");
@@ -1241,6 +1245,7 @@ function renderQuality(){
 }
 async function switchQuality(s){
   if(!s||!s.url_resolved)return;
+  const _qualitySelection=++stationSelectionGeneration;
   s=applyPreferredStream(s);
   /* Paso44: reproducir YA la señal tocada. El resolver solo acteua si la URL es una playlist
      (.pls/.m3u, que playWithModes39 tampoco mete en <audio>); las demas senales directas van
@@ -1250,7 +1255,7 @@ async function switchQuality(s){
   const _qualityIsPlaylist=/\.(pls|m3u8?)([?#]|$)/i.test(_qualityUrl);
   current=Object.assign({},current,s,{_metadataUrl:_qualityUrl,_metadataUrlPending:_qualityIsPlaylist});
   stopIcyReader();
-  playWithModes39(current); /* Paso46: estacion completa (hls/bitrate reales) */
+  playWithModes39(current,_qualitySelection); /* Paso46: estacion completa (hls/bitrate reales) */
   if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
   /* Paso40: sin play duplicado — playWithModes39 ya reproduce si venia sonando */
   renderQuality();buildLinksPanel();
