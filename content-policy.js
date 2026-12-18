@@ -22,7 +22,7 @@
   ];
   function normalize(value){
     return String(value == null ? "" : value).toLowerCase()
-      .normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
       .replace(/[_/|]+/g," ").replace(/[^a-z0-9]+/g," ").trim();
   }
   function containsTerm(haystack, terms){
