@@ -20,6 +20,26 @@ body{min-height:100dvh;padding-bottom:120px;background:radial-gradient(900px 500
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 input,select{font:inherit}
 header{padding:20px 16px 6px;max-width:1100px;margin:auto}
+
+/* Navegación principal: explorar, favoritos y recientes */
+#sectionTabs{max-width:1100px;margin:12px auto 4px;padding:0 16px;display:flex;gap:8px}
+#sectionTabs button{flex:1;min-height:44px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--dim);font-weight:700;font-size:14px}
+#sectionTabs button[aria-current="page"]{color:#fff;background:linear-gradient(135deg,var(--vio),var(--pink));border-color:transparent;box-shadow:0 7px 22px rgba(124,58,237,.22)}
+#sectionHeading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:14px 2px 6px}
+#sectionHeading h2{font-size:20px;margin:0}
+#sectionHeading p{font-size:12px;color:var(--dim);margin:3px 0 0}
+#mainContent[data-section="favorites"] #searchForm,
+#mainContent[data-section="favorites"] #catalogTools,
+#mainContent[data-section="recent"] #searchForm,
+#mainContent[data-section="recent"] #catalogTools{display:none}
+#mainContent[data-section="favorites"] #sectionHeading p,
+#mainContent[data-section="recent"] #sectionHeading p{display:none}
+@media(max-width:480px){
+ #sectionTabs{padding:0 12px;margin-top:9px;gap:6px}
+ #sectionTabs button{min-height:42px;padding:9px 6px;font-size:13px}
+ #sectionHeading{margin-top:12px}
+}
+
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--vio),var(--pink));display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 30px rgba(124,58,237,.5);flex:none}
 h1{margin:0;font-size:26px;letter-spacing:.5px}
@@ -351,15 +371,23 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <header>
   <div class="brand"><div class="logo">📻</div><div><h1>ONDA<span>RADIO</span></h1><div class="sub">Música del mundo, por país y género</div></div></div>
 </header>
-<main>
+<nav id="sectionTabs" aria-label="Navegación principal">
+  <button type="button" data-section="explore" aria-current="page">⌕ Explorar</button>
+  <button type="button" data-section="favorites">♡ Favoritos</button>
+  <button type="button" data-section="recent">◷ Recientes</button>
+</nav>
+<main id="mainContent" data-section="explore">
+  <div id="sectionHeading"><div><h2 id="sectionTitle">Explorar emisoras</h2><p id="sectionDescription">Descubre música por país, género y calidad.</p></div></div>
   <form class="searchbox" id="searchForm"><input id="q" type="search" placeholder="Busca una emisora… ej: salsa, Radio Paradise" autocomplete="off"><button type="submit">Buscar</button></form>
+  <div id="catalogTools">
   <div class="chips" id="genreChips" data-zid="genres"></div>
   <div class="frow">
     <select id="countrySel" data-zid="country" aria-label="País"><option value="">🌍 Todos los países</option></select>
     <select id="qualitySel" data-zid="quality" aria-label="Calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">Excelente · 256 kbps+</option><option value="192">Alta · 192+</option><option value="128">Buena · 128+</option><option value="64">Media · 64+</option></select>
     <select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">🎵 MP3 / AAC / todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select>
     <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
-  </div>
+  </d  </div>
+iv>
   <div class="meta"><span id="count">Cargando emisoras…</span><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div>
   <!-- Paso34: sin pegar URL. Al tocar una emisora se resuelve sola por dentro (motor interno tipo AIMP) -->
   <div id="list" data-zid="stations"><div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
@@ -832,6 +860,27 @@ async function load(){
   }
 }
 function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s)&&(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
+
+let activeSection="explore";
+function setActiveSection(section,options){
+  const next=["explore","favorites","recent"].includes(section)?section:"explore";
+  activeSection=next;
+  const main=$("#mainContent");if(main)main.dataset.section=next;
+  document.querySelectorAll("#sectionTabs [data-section]").forEach(button=>{
+    if(button.dataset.section===next)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
+  const title=$("#sectionTitle"),description=$("#sectionDescription");
+  if(title)title.textContent=next==="explore"?"Explorar emisoras":next==="favorites"?"Tus emisoras favoritas":"Escuchadas recientemente";
+  if(description)description.textContent=next==="explore"?"Descubre música por país, género y calidad.":next==="favorites"?"Tus radios guardadas para volver a escucharlas.":"Tu historial de emisoras escuchadas en este dispositivo.";
+  if(next==="explore"){shownOnlyFavs=false;if(!options||options.load!==false)load();return}
+  if(next==="favorites"){shownOnlyFavs=true;load();return}
+  shownOnlyFavs=false;
+  stations=stationState.loadHistory().map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s));
+  render();
+  $("#count").textContent=stations.length?stations.length+" emisoras recientes":"Todavía no hay emisoras recientes";
+}
+
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
@@ -1289,9 +1338,10 @@ function renderLinks(){buildLinksPanel();syncFavBtn()}
 async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(t);toast("Copiado 📋")}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copiado 📋")}catch(_){toast(t)}ta.remove()}}
 function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}let out="#EXTM3U\n";stations.forEach(s=>{out+=`#EXTINF:-1 tvg-logo="${s.favicon||""}" group-title="${(s.country||"").replace(/"/g,"")}",${s.name}\n${s.url_resolved||s.url}\n`});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
 /* events */
-$("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;shownOnlyFavs=false;buildGenres();load()};
-let deb;$("#q").oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{if($("#q").value.trim()){shownOnlyFavs=false;load()}},600)};
-["countrySel","qualitySel","codecSel","sortSel"].forEach(id=>$("#"+id).onchange=()=>{shownOnlyFavs=false;if(id==="countrySel")genre="";buildGenres();load()});
+document.querySelectorAll("#sectionTabs [data-section]").forEach(button=>button.addEventListener("click",()=>setActiveSection(button.dataset.section)));
+$("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;setActiveSection("explore",{load:false});shownOnlyFavs=false;buildGenres();load()};
+let deb;$("#q").oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{if($("#q").value.trim()){setActiveSection("explore",{load:false});shownOnlyFavs=false;load()}},600)};
+["countrySel","qualitySel","codecSel","sortSel"].forEach(id=>$("#"+id).onchange=()=>{setActiveSection("explore",{load:false});shownOnlyFavs=false;if(id==="countrySel")genre="";buildGenres();load()});
 $("#exportBtn").onclick=exportM3U;
 $("#closeSheet").onclick=closeSheet;
 $("#playBtn").onclick=togglePlay;$("#miniPlay").onclick=e=>{e.stopPropagation();togglePlay()};
