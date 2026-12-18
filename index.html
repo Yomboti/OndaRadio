@@ -493,6 +493,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="content-policy.js"></script>
 <script src="playlist-resolver.js"></script>
+<script src="station-model.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -836,7 +837,7 @@ function somaPlsUrl(pl){ return (pl&&pl.url)||""; }
 
 /* Política común: solo música; bloquea también cualquier señal con temática religiosa. */
 function isNonMusicStation(s){
-  return !window.OndaContentPolicy || !window.OndaContentPolicy.isAllowedMusicStation(s);
+  return !window.OndaStationModel || !window.OndaStationModel.isPlayableStation(s);
 }
 function qtext(){try{return ($("#q")&&$("#q").value)||""}catch(e){return ""}}
 async function loadAltStations(q,genreSel){
@@ -882,7 +883,7 @@ async function loadAltStations(q,genreSel){
 }
 async function load(){
   const list=$("#list");list.innerHTML='<div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>';$("#count").textContent="Buscando emisoras…";
-  if(shownOnlyFavs){stations=Object.values(favs);applyClientFilters();render();return}
+  if(shownOnlyFavs){stations=Object.values(favs).map(window.OndaStationModel.normalizeStation).filter(Boolean);applyClientFilters();render();return}
   try{
     const {mode,qs}=currentParams();
     let data=null,lastErr=null;
@@ -893,14 +894,14 @@ async function load(){
     if(!data){
       $("#count").textContent="Radio Browser (1º) caído — probando laut.fm (2º) y SomaFM (3º)…";
       const alt=await loadAltStations(qtext(),genre);
-      if(alt&&alt.length){stations=alt;applyClientFilters();render();$("#count").textContent=stations.length+" emisoras (por cantidad: laut.fm 2º · SomaFM 3º)";return}
+      if(alt&&alt.length){stations=alt.map(window.OndaStationModel.normalizeStation).filter(Boolean);applyClientFilters();render();$("#count").textContent=stations.length+" emisoras (por cantidad: laut.fm 2º · SomaFM 3º)";return}
       throw lastErr||new Error("sin conexión");
     }
-    stations=data.filter(s=>(s.url_resolved||s.url)&&s.lastcheckok===1&&!isNonMusicStation(s));applyClientFilters();render();
+    stations=data.map(window.OndaStationModel.normalizeStation).filter(s=>s&&s.streamUrl&&s.lastcheckok===1&&!isNonMusicStation(s));applyClientFilters();render();
     if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
   }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
 }
-function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>!isNonMusicStation(s)&&(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
+function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s)&&(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
@@ -921,6 +922,7 @@ function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs
 function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
 const _resolvedCache={};
 async function playStation(st,idx){
+  st=window.OndaStationModel.normalizeStation(st);
   if(!st||isNonMusicStation(st)){toast("OndaRadio solo admite emisoras musicales y excluye contenido religioso.");return}
   st=applyPreferredStream(st);current=st;currentIdx=idx;
   /* Paso34/35 motor interno (sin pegar URL): 1) GetRealLink de RadioDroid (/json/url/<uuid>)
