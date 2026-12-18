@@ -30,8 +30,8 @@ app/src/main/java/com/ondaradio/app/
 
 El repositorio tiene builds de depuración exitosos anteriores, pero eso solo confirma que el código de esos commits compiló. No demuestra que todas las funciones estén completas ni que hayan sido probadas en el dispositivo.
 
-**No compilar ni generar APK durante el desarrollo.** La compilación queda reservada para cuando web y Android estén completos, integrados, auditados y el usuario autorice expresamente el hito final.
-El workflow está protegido para requerir ejecución manual y confirmación explícita. No ejecutarlo antes de ese momento.
+**Política de compilación vigente:** el usuario autorizó compilar durante el desarrollo cuando sea útil, respetando los límites de GitHub Actions. El workflow requiere ejecución manual y confirmación explícita; cada build debe justificarse y evitar ejecuciones repetidas innecesarias.
+Una compilación exitosa demuestra que ese commit compila y que las pruebas ejecutadas pasan; no demuestra funcionamiento físico en el Xiaomi ni autoriza publicar o fusionar cambios.
 
 ## Documentación
 
@@ -45,5 +45,6 @@ No declarar terminado un módulo solo porque existe una clase o una pantalla. Ca
 
 - Las respuestas tardías del sondeo de metadatos se invalidan mediante generación + emisora + URL activa; hay pruebas JUnit para el guard.
 - El lector ICY ya no abandona la lectura por un intervalo de silencio de 15 segundos; se desconecta explícitamente al cambiar de señal.
+- Hallazgo de arquitectura: MainActivity todavía es propietaria del lector ICY y del polling de canciones, mientras PlaybackService ya publica metadata y carátulas en MediaSession/notificación. El servicio debe asumir los lectores para que sigan vivos al destruirse la Activity. La migración requiere invalidación por generación y una única instancia por URL activa; no se debe duplicar el lector actual.
 - Se corrigió el workflow final para usar el SDK Android preinstalado del runner y evitar la acción de setup que ya había dado problemas. Sigue siendo manual y exige aprobación final.
 - Estas modificaciones no se han compilado ni ejecutado en el dispositivo. La presencia de pruebas no significa que ya hayan pasado.
