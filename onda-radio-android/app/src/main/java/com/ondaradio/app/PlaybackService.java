@@ -579,7 +579,7 @@ public class PlaybackService extends MediaSessionService {
             connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
             if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) return null;
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 2;
+            options.inSampleSize = 4;
             try (InputStream input = connection.getInputStream()) {
                 return BitmapFactory.decodeStream(input, null, options);
             }
