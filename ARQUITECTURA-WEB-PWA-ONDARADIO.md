@@ -189,3 +189,9 @@ Se creó `playlist-resolver.js` como módulo puro reutilizable en navegador y Co
 Se añadió `package.json` con `node --test tests/*.test.js` y `tests/playlist-resolver.test.js`. Prueba local del parser: 4/4 casos aprobados. Pendiente ejecutar toda la suite del repositorio y probar la web/PWA en navegador.
 
 - Service Worker: se incrementó caché shell a `v2` y se añadieron `content-policy.js` y `playlist-resolver.js` al precache. Esto evita que clientes PWA mantengan el parser antiguo tras una actualización y permite cargar los módulos en la primera visita offline después de instalar el shell. Commit `c3b6aa79`. Pendiente probar instalación/actualización/offline en Chrome Android.
+
+## Estado de implementación actualizado (18-12-2026)
+
+El primer módulo de dominio ya está creado e integrado: `station-model.js`. La carga web, la selección de favoritos y el inicio de reproducción usan su normalizador y la admisión musical central. El Service Worker precachea este módulo. Se añadieron pruebas específicas y comprobación de sintaxis en CI. Esto actualiza el inventario anterior que indicaba que aún no existían módulos JS extraídos: además de `content-policy.js` y `playlist-resolver.js`, ahora existe `station-model.js`.
+
+Siguiente extracción recomendada: separar el acceso al catálogo y sus fuentes (`Radio Browser`, `laut.fm`, `SomaFM`) en un servicio independiente, conservando la API de UI actual hasta completar pruebas de equivalencia. Después migrar el estado/persistencia y finalmente el motor de reproducción. No reemplazar el shell ni retirar el monolito hasta validar cada flujo.
