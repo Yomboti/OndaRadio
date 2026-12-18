@@ -683,3 +683,12 @@ También se protegió el botón de recarga de variantes para que una búsqueda i
 Se detectó y corrigió un carácter de control (backspace) accidental dentro de una expresión regular de detección de bitrate de URLs alternas; se reemplazó por el límite de palabra regular \b. Commit 6ea4b0f3.
 
 Validación: CI web run 50372371663 terminó success para 74174d9f; run 50372416283 está en cola para c574431d. La corrección posterior 6ea4b0f3 todavía requiere CI. No se ha hecho prueba real de cambio rápido/playlist en Chrome.
+
+## Actualización de revisión web — 18-12-2026
+
+- Nuevo módulo `playback-recovery.js`: clasificación de errores, modos de reproducción Direct/HLS y decisión de recuperación extraídos del monolito.
+- Nuevas pruebas `tests/playback-recovery.test.js`: errores de Media/Play, modos directos, HLS + alternativa HTTPS y límites/orden de recuperación.
+- `index.html` delega las reglas puras al módulo; el ciclo de vida de audio/HLS y el resolver PLS/M3U continúan dentro del script principal.
+- `package.json` valida la sintaxis del nuevo módulo y `sw.js` lo precachea.
+
+Estado: extracción parcial revisada por código; pendiente resultado CI del último commit y pruebas reales en navegador. La interfaz Poweramp/RadioDroid todavía no se ha reconstruido y la web no está lista para compilar/publicar como versión final.
