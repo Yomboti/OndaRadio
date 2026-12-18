@@ -353,3 +353,12 @@ La MediaSession también recibe un SessionActivity PendingIntent explícito a Ma
 ### Validación
 
 Los commits anteriores se guardaron en la rama y se revisaron estáticamente. No se ejecutó compilación ni suite automatizada; no se ha probado el Xiaomi, Chrome/PWA, audio, MediaSession ni las emisoras tras estos cambios. No se ha desplegado. La autorización del usuario es comenzar la compilación cuando termine todo el alcance; no equivale a declarar terminado el desarrollo ni a compilar ahora.
+
+
+## Correcciones de resolución de señales y metadata — 18-12-2026
+
+- Se corrigió un fallo de seguridad del flujo de playlists: si PLS/M3U no descarga, está vacío o contiene otra playlist que no se resuelve, se informa el error y no se manda la URL de playlist a ExoPlayer. El lector HTTP desconecta la conexión al terminar. Commits `bd60589`, `715f037`.
+- Los manifiestos HLS `.m3u8` se mantienen como HLS; no se aplanan a segmentos en el resolvedor Android. Commit `445a438`.
+- La web también conserva `.m3u8` y rechaza PLS/M3U fallidos sin enviarlos a la etiqueta de audio. Commit `a5acc24`.
+- MediaSession: el servicio actualiza metadata pública del MediaItem actual mediante `replaceMediaItem` con misma URL y metadatos actualizados, sin volver a cargar deliberadamente el stream. Commit `bc10fcd`. La API de Media3 indica que un reemplazo compatible solo de metadata puede continuar sin interrupción; debe probarse en teléfono.
+- Validación de todos los cambios: lectura estática y contraste de firmas API. No build, no tests, no reproducción en el Xiaomi ni prueba web.
