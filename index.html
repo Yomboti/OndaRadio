@@ -975,9 +975,9 @@ function nowSourceLabel(src){
 }
 function setSongSource(src){ songSource=src; const el=$("#songSrc"); if(el) el.textContent = src ? ("♪ "+nowSourceLabel(src)) : ""; }
 
-/* ===== Paso33: mecanica AIMP — resolver playlist (.pls/.m3u/.m3u8) hasta el stream real =====
+/* ===== Paso33: mecanica AIMP — resolver playlist PLS/M3U; mantener HLS .m3u8 intacto =====
    AIMP/BASS sigue playlists anidadas (BASS_CONFIG_NET_PLAYLIST+DEPTH). Aqui igual en web:
-   si la URL termina en .pls/.m3u/.m3u8 o el contenido es texto de playlist, se extraen las
+   si la URL termina en .pls/.m3u o el contenido es texto de playlist, se extraen las
    URLs FileN=/linea http y se devuelve la primera senal real (con su titulo de playlist). */
 function parsePlaylistText(txt,base){
   return window.OndaPlaylistResolver
