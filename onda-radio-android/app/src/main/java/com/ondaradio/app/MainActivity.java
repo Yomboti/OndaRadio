@@ -183,20 +183,21 @@ public class MainActivity extends Activity {
         super.onStart();
         SessionToken token = new SessionToken(this,
                 new ComponentName(this, PlaybackService.class));
-        controllerFuture = new MediaController.Builder(this, token).buildAsync();
-        controllerFuture.addListener(() -> {
+        final ListenableFuture<MediaController> future =
+                new MediaController.Builder(this, token).buildAsync();
+        controllerFuture = future;
+        future.addListener(() -> {
             try {
-                MediaController connected = controllerFuture.get();
-                if (isFinishing() || isDestroyed()) {
-                    MediaController.releaseFuture(controllerFuture);
-                    controllerFuture = null;
+                MediaController connected = future.get();
+                if (controllerFuture != future || isFinishing() || isDestroyed()) {
+                    MediaController.releaseFuture(future);
                     return;
                 }
                 controller = connected;
                 controller.addListener(controllerListener);
                 if (playBtn != null) playBtn.setText(controller.isPlaying() ? "⏸" : "▶");
             } catch (Exception e) {
-                controller = null;
+                if (controllerFuture == future) controller = null;
                 android.util.Log.e("OndaRadio", "No se pudo conectar con MediaSession", e);
             }
         }, ContextCompat.getMainExecutor(this));
