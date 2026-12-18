@@ -172,3 +172,12 @@ No borrar ni reemplazar la web actual antes de completar los pasos de comparaci�
 ## Estado
 
 Este documento define la estructura objetivo. No se han creado todavía módulos web ni Service Worker, y no se ha desplegado nada.
+
+
+## 9. Implementación inicial del Service Worker (18-12-2026)
+
+Se añadió `sw.js` y registro desde `index.html` bajo HTTPS. El SW usa caché versionada del shell, precachea `./`, `./index.html` y `./manifest.webmanifest`, hace network-first para navegación y cache-first solo para recursos estáticos del mismo origen (`script`, `style`, `image`, `font`). No intercepta solicitudes de audio/media, no cachea streams y no cachea respuestas JSON/API.
+
+Commits: `c7f3451` y `7ed4a98`.
+
+Estado: implementación estática guardada. Aún no se ha probado instalación PWA, primera carga, actualización de versión, modo avión, alcance en GitHub Pages ni reproducción de radio después de activar el SW. Por tanto, no declarar PWA offline terminada. La migración modular del monolito sigue pendiente.
