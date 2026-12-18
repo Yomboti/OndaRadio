@@ -69,7 +69,10 @@ public class IcyReader {
                 return;
             }
             conn.setConnectTimeout(8000);
-            conn.setReadTimeout(15000);
+            // Un stream radio puede permanecer en silencio más de 15 s.
+            // La lectura ICY debe vivir mientras el flujo siga abierto; stop() desconecta
+            // la conexión activa para cancelar la lectura al cambiar de emisora.
+            conn.setReadTimeout(0);
             conn.setRequestProperty("Icy-Metadata", "1");
             conn.setRequestProperty("User-Agent", "OndaRadio/1.0");
             int code = conn.getResponseCode();
