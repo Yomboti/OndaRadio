@@ -3,14 +3,16 @@ package com.ondaradio.app;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Intent;
 import android.media.AudioManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.audiofx.DynamicsProcessing;
 import android.os.Build;
 import android.os.Bundle;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.graphics.drawable.IconCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -22,8 +24,16 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.session.CommandButton;
+import androidx.media3.session.MediaNotification;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
+import androidx.media3.session.MediaStyleNotificationHelper.MediaStyle;
+import com.google.common.collect.ImmutableList;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +49,7 @@ public class PlaybackService extends MediaSessionService {
     public static final String ACTION_PLAY_STATION = "com.ondaradio.app.PLAY_STATION";
     public static final String ACTION_PLAY_URL = "com.ondaradio.app.PLAY_URL";
     public static final String ACTION_SET_EQ = "com.ondaradio.app.SET_EQ";
+    public static final String ACTION_UPDATE_METADATA = "com.ondaradio.app.UPDATE_METADATA";
     public static final String EXTRA_EQ_ENABLED = "eq_enabled";
     public static final String EXTRA_EQ_BANDS = "eq_bands";
     public static final String EXTRA_NAME = "name";
@@ -48,6 +59,10 @@ public class PlaybackService extends MediaSessionService {
     public static final String EXTRA_VARIANTS = "variants";
     public static final String EXTRA_TAGS = "tags";
     public static final String EXTRA_HOMEPAGE = "homepage";
+    public static final String EXTRA_FAVICON = "favicon";
+    public static final String EXTRA_META_TITLE = "meta_title";
+    public static final String EXTRA_META_SUBTITLE = "meta_subtitle";
+    public static final String EXTRA_META_ARTWORK = "meta_artwork";
 
     public interface Callback {
         void onStateChanged(boolean playing, String title);
@@ -68,6 +83,9 @@ public class PlaybackService extends MediaSessionService {
     private List<Station> variants = new ArrayList<>();
     private String lastMetaTitle = "";
     private String lastMetaSubtitle = "";
+    private volatile Bitmap notificationArtwork;
+    private String notificationArtworkUrl = "";
+    private long notificationArtworkGeneration = 0;
     private int variantIndex = -1;
     private int netRetries = 0;
     private long playbackGeneration = 0;
@@ -187,6 +205,7 @@ public class PlaybackService extends MediaSessionService {
     public void onCreate() {
         super.onCreate();
         createChannel();
+        setMediaNotificationProvider(new OndaNotificationProvider());
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
                 .setUserAgent("OndaRadio/1.0 (Android)")
@@ -300,7 +319,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void createChannel() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm == null) return;
+        if (Build.VERSION.SDK_INT < 26 || nm == null) return;
         NotificationChannel ch = new NotificationChannel("playback", "Reproducción", NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("OndaRadio sonando");
         nm.createNotificationChannel(ch);
@@ -329,6 +348,11 @@ public class PlaybackService extends MediaSessionService {
                     s.hls = intent.getIntExtra(EXTRA_HLS, 0);
                     playStation(s, null);
                 }
+            } else if (ACTION_UPDATE_METADATA.equals(action)) {
+                notifySong(
+                        intent.getStringExtra(EXTRA_META_TITLE),
+                        intent.getStringExtra(EXTRA_META_SUBTITLE),
+                        intent.getStringExtra(EXTRA_META_ARTWORK));
             } else if (ACTION_SET_EQ.equals(action)) {
                 boolean enabled = intent.getBooleanExtra(EXTRA_EQ_ENABLED, false);
                 float[] gains = intent.getFloatArrayExtra(EXTRA_EQ_BANDS);
@@ -345,6 +369,7 @@ public class PlaybackService extends MediaSessionService {
         s.uuid = intent.getStringExtra(EXTRA_UUID);
         s.tags = intent.getStringExtra(EXTRA_TAGS);
         s.homepage = intent.getStringExtra(EXTRA_HOMEPAGE);
+        s.favicon = intent.getStringExtra(EXTRA_FAVICON);
         s.hls = intent.getIntExtra(EXTRA_HLS, 0);
         ArrayList<String> vars = intent.getStringArrayListExtra(EXTRA_VARIANTS);
         List<Station> varList = null;
@@ -358,6 +383,7 @@ public class PlaybackService extends MediaSessionService {
                 v.uuid = s.uuid;
                 v.tags = s.tags;
                 v.homepage = s.homepage;
+                v.favicon = s.favicon;
                 varList.add(v);
             }
         }
@@ -438,8 +464,8 @@ public class PlaybackService extends MediaSessionService {
         player.setMediaItem(item);
         player.prepare();
         player.setPlayWhenReady(true);
-        updateMediaMetadata(station != null ? station.name : "", "");
-        startForegroundNotification(station);
+        updateMediaMetadata(station != null ? station.name : "", "En vivo");
+        updateNotificationArtwork(station != null ? station.favicon : "");
     }
 
     private void playNextVariant() {
@@ -499,35 +525,105 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void notifySong(String songTitle) {
-        if (callback != null) callback.onSongChanged(songTitle);
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
-        updateMediaMetadata(songTitle != null && !songTitle.isEmpty() ? songTitle : stationName,
-                songTitle != null && !songTitle.isEmpty() ? stationName : "");
+        notifySong(songTitle, stationName, null);
     }
 
-    private void startForegroundNotification(Station station) {
-        try {
-            Intent launch = new Intent(this, MainActivity.class);
-            launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            PendingIntent pi = PendingIntent.getActivity(this, 0, launch,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    public void notifySong(String title, String subtitle, String artworkUrl) {
+        if (callback != null) callback.onSongChanged(title);
+        String stationName = currentStation != null ? currentStation.name : "OndaRadio";
+        String safeTitle = title != null && !title.trim().isEmpty() ? title.trim() : stationName;
+        String safeSubtitle = subtitle != null && !subtitle.trim().isEmpty()
+                ? subtitle.trim() : "En vivo · " + stationName;
+        updateMediaMetadata(safeTitle, safeSubtitle);
+        updateNotificationArtwork(artworkUrl);
+        if (session != null) triggerNotificationUpdate();
+    }
 
-            String title = station != null && station.name != null ? station.name : "OndaRadio";
-            Notification n = new NotificationCompat.Builder(this, "playback")
+    private void updateNotificationArtwork(String url) {
+        final String requested = url == null ? "" : url.trim();
+        if (requested.equals(notificationArtworkUrl) && notificationArtwork != null) return;
+        notificationArtworkUrl = requested;
+        final long generation = ++notificationArtworkGeneration;
+        notificationArtwork = null;
+        if (requested.isEmpty()) {
+            if (session != null) triggerNotificationUpdate();
+            return;
+        }
+        Thread worker = new Thread(() -> {
+            Bitmap bitmap = downloadNotificationArtwork(requested);
+            handler.post(() -> {
+                if (generation != notificationArtworkGeneration
+                        || !requested.equals(notificationArtworkUrl)) return;
+                notificationArtwork = bitmap;
+                if (session != null) triggerNotificationUpdate();
+            });
+        }, "notification-artwork");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private Bitmap downloadNotificationArtwork(String source) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(source).openConnection();
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
+            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) return null;
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 2;
+            try (InputStream input = connection.getInputStream()) {
+                return BitmapFactory.decodeStream(input, null, options);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("OndaRadio", "No se pudo cargar la carátula de notificación", e);
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private final class OndaNotificationProvider implements MediaNotification.Provider {
+        @Override
+        public MediaNotification createNotification(
+                MediaSession mediaSession,
+                ImmutableList<CommandButton> mediaButtonPreferences,
+                MediaNotification.ActionFactory actionFactory,
+                MediaNotification.Provider.Callback onNotificationChangedCallback) {
+            Player activePlayer = mediaSession.getPlayer();
+            boolean showPause = activePlayer.getPlayWhenReady();
+            IconCompat icon = IconCompat.createWithResource(PlaybackService.this,
+                    showPause ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+            NotificationCompat.Action toggle = actionFactory.createMediaAction(
+                    mediaSession, icon, showPause ? "Pausar" : "Reproducir", Player.COMMAND_PLAY_PAUSE);
+
+            String stationName = currentStation != null && currentStation.name != null
+                    ? currentStation.name : "OndaRadio";
+            String title = lastMetaTitle == null || lastMetaTitle.isEmpty() ? stationName : lastMetaTitle;
+            String subtitle = lastMetaSubtitle == null || lastMetaSubtitle.isEmpty()
+                    ? "En vivo · " + stationName : lastMetaSubtitle;
+
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(PlaybackService.this, "playback")
                     .setSmallIcon(android.R.drawable.ic_media_play)
                     .setContentTitle(title)
-                    .setContentText("En vivo · OndaRadio")
-                    .setContentIntent(pi)
-                    .setOngoing(true)
+                    .setContentText(subtitle)
+                    .setContentIntent(mediaSession.getSessionActivity())
+                    .setDeleteIntent(actionFactory.createMediaActionPendingIntent(mediaSession, Player.COMMAND_STOP))
+                    .setOnlyAlertOnce(true)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                    .build();
+                    .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                    .setOngoing(false)
+                    .addAction(toggle);
+            Bitmap artwork = notificationArtwork;
+            if (artwork != null && !artwork.isRecycled()) builder.setLargeIcon(artwork);
+            builder.setStyle(new MediaStyle(mediaSession).setShowActionsInCompactView(0));
+            return new MediaNotification(1001, builder.build());
+        }
 
-            if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(1001, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            } else {
-                startForeground(1001, n);
-            }
-        } catch (Exception ignored) {
+        @Override
+        public boolean handleCustomCommand(MediaSession mediaSession, String action, android.os.Bundle extras) {
+            return false;
         }
     }
 
