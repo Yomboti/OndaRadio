@@ -183,3 +183,26 @@ Se implementó una primera barrera de exclusión en la rama `work/ondaradio-audi
 La primera versión del filtro solo rechazaba palabras de exclusión y podía aceptar una emisora sin género identificable. Se endureció la admisión: ahora exige al menos una etiqueta/palabra musical reconocida y rechaza términos religiosos o hablados. Se amplió el vocabulario con géneros musicales y términos religiosos adicionales; la lista queda centralizada por plataforma y debe mantenerse sincronizada. Se amplió el archivo de casos a 19 ejemplos, incluyendo emisoras sin clasificar, Gospel, Bhajan, música secular y programas hablados.
 
 **Limitación:** la lista blanca reduce falsos positivos de contenido no musical, pero puede ocultar emisoras musicales con etiquetas raras o vacías. La clasificación semántica de señales mal etiquetadas sigue siendo un trabajo posterior. Los 19 casos están definidos, pero no se ha ejecutado Node/JUnit ni se ha compilado Android.
+
+
+## Continuación de auditoría — 18-12-2026 (revisión de filtros y concurrencia)
+
+### Cambios adicionales en la rama de auditoría
+
+- Se endureció la política de contenido: ahora exige una etiqueta/palabra de género musical reconocida y rechaza términos religiosos y hablados. El filtro web vive en `content-policy.js`; el filtro Android en `ContentPolicy.java`.
+- La lista blanca abarca géneros principales, décadas y estilos musicales. La lista de exclusión incluye términos religiosos en español e inglés, denominaciones, prácticas y formatos de programación religiosa.
+- Se añadieron 19 casos al archivo `tests/content-policy.test.js`. Se ejecutó una comprobación local de la lógica JavaScript equivalente: **19/19 casos esperados**. El archivo de prueba del repositorio no se ejecutó como suite; la clase Java tampoco se compiló ni se probó. No hubo build Android ni APK.
+- Se corrigió el fallback de URL: si Radio Browser devuelve `url_resolved` vacío pero `url` válido, Android y web conservan la emisora.
+- Los catálogos alternativos ahora respetan, cuando los metadatos lo permiten, búsqueda y género; también respetan el país. Para laut.fm se exige que su campo de localización contenga el país elegido; si no puede comprobarse, se excluye. SomaFM solo se ofrece cuando el país seleccionado corresponde a EE. UU.
+- Se detectó y corrigió una condición de carrera en Android: la resolución asíncrona de una emisora podía terminar después de que el usuario eligiera otra y aplicar la URL antigua a la emisora nueva. Se añadió comparación de identidad estable de estación antes de aplicar resultados, se protegieron también las variantes y la resolución PLS/M3U, y se eliminó un executor de un solo uso que quedaba sin cerrar.
+
+### Limitaciones que permanecen
+
+- Los filtros se basan en metadatos; no pueden detectar con certeza una emisora que miente o no informa su programación. Se necesita una futura capa de clasificación/revisión de señales dudosas.
+- La lista blanca puede excluir emisoras musicales reales si usan etiquetas poco comunes o vacías. Ampliarla con fuentes verificadas, no con reglas improvisadas.
+- El filtro debe mantenerse sincronizado entre JavaScript y Java. En una etapa posterior conviene definir un catálogo de términos común versionado y generar ambos recursos desde una sola fuente.
+- Aún falta ejecutar la suite de pruebas web, añadir pruebas equivalentes Android y revisar los estados de reproducción en dispositivo.
+
+### Estado de la instrucción de compilación
+
+No se ejecutó Gradle, no se generó APK y no se publicó web. El workflow APK en esta rama permanece protegido con activación manual y confirmación explícita. Los builds históricos en `main` son anteriores a esta regla y no forman parte de esta continuación.
