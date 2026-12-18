@@ -36,6 +36,11 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -53,6 +58,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+
+import com.google.common.util.concurrent.ListenableFuture;
 
 /**
  * OndaRadio Android (Paso 48+): misma interfaz probada en la web, motor nativo.
@@ -95,9 +102,9 @@ public class MainActivity extends Activity {
     private boolean bestQualityPref = false;
     private boolean variantsLoading = false;
 
-    // servicio de reproduccion
-    private PlaybackService service;
-    private boolean serviceBound = false;
+    // Controlador Media3: conexión real con la MediaSession del servicio.
+    private MediaController controller;
+    private ListenableFuture<MediaController> controllerFuture;
     private IcyReader icyReader;
     private Thread songPollThread;
 
@@ -131,43 +138,25 @@ public class MainActivity extends Activity {
     private static final Map<String, Bitmap> artCache = new HashMap<>();
     private static final Map<String, String> resolvedCache = new HashMap<>();
 
-    private final ServiceConnection serviceConnection = new ServiceConnection() {
+    private final Player.Listener controllerListener = new Player.Listener() {
         @Override
-        public void onServiceConnected(ComponentName name, IBinder binder) {
-            // El servicio se usa via intents + callback estatico simple:
-            serviceBound = true;
-            if (service != null) {
-                service.setCallback(serviceCallback);
+        public void onIsPlayingChanged(boolean isPlaying) {
+            if (playBtn != null) playBtn.setText(isPlaying ? "⏸" : "▶");
+            if (isPlaying) playStartAt = System.currentTimeMillis();
+        }
+
+        @Override
+        public void onPlaybackStateChanged(int state) {
+            if (playBtn != null && controller != null) {
+                playBtn.setText(controller.isPlaying() ? "⏸" : "▶");
             }
         }
 
         @Override
-        public void onServiceDisconnected(ComponentName name) {
-            serviceBound = false;
-            service = null;
-        }
-    };
-
-    private PlaybackService.Callback serviceCallback = new PlaybackService.Callback() {
-        @Override
-        public void onStateChanged(boolean playing, String title) {
-            ui.post(() -> {
-                if (playBtn != null) playBtn.setText(playing ? "⏸" : "▶");
-                if (playing) playStartAt = System.currentTimeMillis();
-            });
-        }
-
-        @Override
-        public void onError(String message) {
-            ui.post(() -> {
-                if (songArtistView != null) songArtistView.setText(message);
-                toast(message);
-            });
-        }
-
-        @Override
-        public void onSongChanged(String title) {
-            ui.post(() -> applySongTitle(title));
+        public void onPlayerError(PlaybackException error) {
+            String message = "Error de reproducción: " + error.errorCodeName;
+            if (songArtistView != null) songArtistView.setText(message);
+            toast(message);
         }
     };
 
@@ -185,18 +174,51 @@ public class MainActivity extends Activity {
         buildUi();
         loadStations();
 
-        // arrancar el servicio (media session) en segundo plano
-        Intent svc = new Intent(this, PlaybackService.class);
-        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-        else startService(svc);
-        bindService(new Intent(this, PlaybackService.class), serviceConnection, Context.BIND_AUTO_CREATE);
+        // La conexión MediaController en onStart enlaza con MediaSessionService.
+        // El servicio solo se inicia como foreground al comenzar una reproducción.
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        SessionToken token = new SessionToken(this,
+                new ComponentName(this, PlaybackService.class));
+        controllerFuture = new MediaController.Builder(this, token).buildAsync();
+        controllerFuture.addListener(() -> {
+            try {
+                MediaController connected = controllerFuture.get();
+                if (isFinishing() || isDestroyed()) {
+                    MediaController.releaseFuture(controllerFuture);
+                    controllerFuture = null;
+                    return;
+                }
+                controller = connected;
+                controller.addListener(controllerListener);
+                if (playBtn != null) playBtn.setText(controller.isPlaying() ? "⏸" : "▶");
+            } catch (Exception e) {
+                controller = null;
+                android.util.Log.e("OndaRadio", "No se pudo conectar con MediaSession", e);
+            }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    @Override
+    protected void onStop() {
+        if (controller != null) {
+            controller.removeListener(controllerListener);
+            controller = null;
+        }
+        if (controllerFuture != null) {
+            MediaController.releaseFuture(controllerFuture);
+            controllerFuture = null;
+        }
+        super.onStop();
     }
 
     @Override
     protected void onDestroy() {
         stopIcy();
         if (songPollThread != null) songPollThread.interrupt();
-        try { unbindService(serviceConnection); } catch (Exception ignored) {}
         super.onDestroy();
     }
 
@@ -825,35 +847,30 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
 
-        // si el servicio ya esta enlazado, conectamos el callback
-        if (service != null) service.setCallback(serviceCallback);
-        playBtn.setText("⏸");
+        if (playBtn != null) playBtn.setText("⏸");
         playStartAt = System.currentTimeMillis();
     }
 
     private boolean rbIsPlaying() {
-        if (service != null) {
-            try { return service.isPlaying(); } catch (Exception ignored) {}
-        }
-        return false;
+        return controller != null && controller.isPlaying();
     }
 
     private void togglePlay() {
-        if (service == null) {
+        if (controller == null) {
             if (current != null) playInternal(current, current.effectiveUrl());
             return;
         }
-        if (service.isPlaying()) {
-            service.pause();
-            playBtn.setText("▶");
+        if (controller.isPlaying()) {
+            controller.pause();
+            if (playBtn != null) playBtn.setText("▶");
         } else {
-            // si la sesion esta parada/caliente, re-disparar la estacion actual
-            if (service.currentStation() == null && current != null) {
+            // Si la sesión aún no tiene una señal cargada, vuelve a enviar la estación.
+            if (controller.getCurrentMediaItem() == null && current != null) {
                 playInternal(current, current.effectiveUrl());
             } else {
-                service.play();
+                controller.play();
             }
-            playBtn.setText("⏸");
+            if (playBtn != null) playBtn.setText("⏸");
         }
     }
 
@@ -1242,7 +1259,8 @@ public class MainActivity extends Activity {
             if (songTitleView != null) songTitleView.setText(songTitle.isEmpty() ? "En vivo" : songTitle);
             if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist + (songSource.isEmpty() ? "" : ""));
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
-            if (service != null) service.notifySong(songArtist.isEmpty() ? songTitle : songArtist + " — " + songTitle);
+            // El título en vivo se refleja en la interfaz; la metadata de MediaSession
+        // se sincronizará mediante el contrato de sesión en la siguiente fase.
             // caratula iTunes (sin CORS aqui, directo)
             String q = (songArtist + " " + songTitle).trim();
             if (!q.isEmpty()) fetchArtwork(q);
