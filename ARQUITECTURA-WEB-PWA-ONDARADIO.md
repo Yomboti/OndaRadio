@@ -275,3 +275,32 @@ Se completó una parte sustancial de la extracción del motor web: `web-playback
 `index.html` ya no implementa directamente los listeners ni el ciclo interno de Hls.js: delega esa responsabilidad al motor y conserva la política de UI, los tokens de selección, el temporizador de conexión y la transición a otros modos/variantes. Se añadieron pruebas unitarias con Hls.js simulado para attach/loadSource, recuperación de errores, inicio, limpieza, error fatal de red y callbacks obsoletos.
 
 La validación Node/CI es necesaria y no sustituye la prueba real en Chrome Android. Queda por validar en navegador streams Direct MP3/AAC, HLS, PLS/M3U, cambio rápido de emisoras, CORS y autoplay por toque. No se declara aún validación de reproducción real.
+
+
+## Estado de la web/PWA — revisión funcional 18-12-2026
+
+Rama de trabajo: \`work/ondaradio-audit-2026-12-18\`. Commit validado: \`cd301e1dc69df3908603bb0eb9a37b9a0779816c\`.
+
+### Correcciones realizadas
+
+- Se corrigió el anidamiento incorrecto de las etiquetas de \`playback-recovery.js\` y \`playback-coordinator.js\`. El build ahora comprueba etiquetas script equilibradas, prohíbe contenido dentro de scripts externos, exige todos los módulos y verifica su orden de carga.
+- El coordinador evita usar variantes de la emisora anterior cuando se selecciona otra y no avanza a una variante si la señal actual no pertenece a esa lista.
+- Las playlists PLS ahora conservan como primera variante la URL real resuelta y los servidores alternativos que trae la propia playlist. El lector ICY y los metadatos siguen el servidor activo tras el cambio. No se generan ni se fijan hosts inventados.
+- Los botones de calidad agrupan servidores espejo por formato y bitrate; los espejos continúan disponibles internamente para failover.
+- Se añadieron guardas de selección para descartar respuestas tardías de Radio/ICY, búsquedas de canción y carga de carátulas cuando ya cambió la emisora.
+- Se validan las URLs de homepage/carátula como HTTP(S), se escapan atributos del catálogo y se limpian saltos de línea/comillas al exportar M3U.
+- Service Worker actualizado a \`ondaradio-shell-v7\`. Se verifica que todos los módulos locales se precarguen y que streams de audio y respuestas API no entren en caché.
+
+### Validación CI
+
+GitHub Actions run **225** (\`50385442805\`) terminó \`success\` en el commit anterior a esta actualización documental. Resultado: **53/53 pruebas Node aprobadas**, build estático de 18 archivos correcto y prueba Chromium aprobada. La prueba de navegador comprueba carga de módulos, toque de emisora, llamada al motor de audio simulado, reproductor/mini reproductor, Favoritos y Recientes.
+
+Artefacto web: \`ondaradio-web-preview-cd301e1dc69df3908603bb0eb9a37b9a0779816c\`, 60,792 bytes, artifact ID \`17264958192\`. Enlace: https://api.github.com/repos/Yomboti/OndaRadio/actions/artifacts/17264958192/zip . Expira el 2027-01-01.
+
+### Lo que todavía no se puede dar por terminado
+
+- El audio del test Chromium es simulado. Falta reproducir emisoras reales en Chrome Android y en el Xiaomi Mi 10T Pro: SomaFM PLS, MP3/AAC directos, HLS y M3U, incluidos CORS, autoplay tras tocar una emisora, failover y metadatos ICY.
+- Falta validar instalación, actualización y modo offline de la PWA en Chrome Android.
+- Falta la revisión visual final en móvil y escritorio y continuar la separación del gran script principal de \`index.html\`; el coordinador Direct/HLS aún tiene orquestación de UI en ese archivo.
+- La nueva versión todavía no se ha publicado en GitHub Pages. \`main\` no se modificó y no se compiló APK. La publicación requiere autorización explícita.
+
