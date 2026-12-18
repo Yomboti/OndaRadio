@@ -179,3 +179,10 @@ No se han descargado ni incorporado perfiles a OndaRadio, no se ha implementado 
 ## Web/PWA
 
 La reconstrucción web se especifica por separado en ARQUITECTURA-WEB-PWA-ONDARADIO.md. La web actual sigue siendo un monolito de index.html; se debe migrar por módulos, conservar GitHub Pages estático y añadir Service Worker con caché del shell, sin cachear streams de radio. No reemplazar la web actual hasta completar comparación y pruebas.
+
+
+## Actualización de estado del DSP paramétrico — 18-12-2026
+
+La decisión de implementar DSP paramétrico ya pasó de diseño a código en la rama de trabajo. Se añadió ParametricEqAudioProcessor con biquads, filtros OPRA y procesamiento PCM inyectado en Media3 DefaultAudioSink; ParametricEqActivity permite editar filtros y OpraProfilesActivity busca/importa perfiles desde la base JSONL con caché local y atribución CC BY-SA 4.0.
+
+El modo paramétrico se excluye del EQ gráfico DynamicsProcessing para evitar doble procesamiento. El procesamiento de AudioSink es PCM-only; no cubre passthrough/offload. Se añadieron pruebas JUnit pero no se ejecutaron. Esta implementación no está validada ni compilada: faltan build, tests, reproducción real MP3/AAC/HLS, medición de carga y clipping, comprobación de espejo HTTPS y validación en teléfono. No declarar el EQ terminado.
