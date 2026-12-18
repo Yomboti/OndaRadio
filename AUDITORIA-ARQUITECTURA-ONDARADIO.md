@@ -674,3 +674,12 @@ index.html ahora consume el adaptador para las peticiones de catálogo, países,
 Se añadieron cuatro tests para restauración de espejos, refresco y persistencia, petición al siguiente espejo tras un fallo y caché de GetRealLink. package.json incluye el chequeo de sintaxis del adaptador. Commits de esta extracción: e1fb28ff (módulo), 9a55544e (tests), ee1fdd91 (integración web), a204884b (precache), 9e81e7ea (CI syntax check).
 
 Pendiente: esperar CI del HEAD actualizado y validar en navegador con Radio Browser real. La extracción no demuestra disponibilidad real de cada espejo, CORS ni calidad de las respuestas; tampoco extrae todavía la composición de consultas de catálogo, que permanece en index.html/catalog-service.js.
+## Endurecimiento adicional de cambios de emisora — 18-12-2026
+
+Al revisar la ruta completa de reproducción apareció una segunda carrera que no cubría el guard de playStation(): playWithModes39() podía seguir resolviendo una playlist PLS/M3U después de que el usuario ya hubiera cambiado de emisora. Ahora recibe el token de selección, crea uno nuevo para llamadas independientes y descarta tanto resultados como errores tardíos si la selección ya cambió. playStation() y switchQuality() propagan sus tokens. Commit c0b72415 y 74174d9f.
+
+También se protegió el botón de recarga de variantes para que una búsqueda iniciada desde una emisora anterior no vuelva a publicar resultados ni modifique la UI después de cambiar a otra. Commit c574431d.
+
+Se detectó y corrigió un carácter de control (backspace) accidental dentro de una expresión regular de detección de bitrate de URLs alternas; se reemplazó por el límite de palabra regular \b. Commit 6ea4b0f3.
+
+Validación: CI web run 50372371663 terminó success para 74174d9f; run 50372416283 está en cola para c574431d. La corrección posterior 6ea4b0f3 todavía requiere CI. No se ha hecho prueba real de cambio rápido/playlist en Chrome.
