@@ -1389,13 +1389,24 @@ public class MainActivity extends Activity {
             artBitmap = cached;
             return;
         }
+        // Una descarga de caratula puede terminar despues de cambiar de emisora.
+        // Capturar la generacion impide que una respuesta antigua pinte la portada nueva.
+        final long generation = artworkGeneration;
+        final String requestedUrl = src;
         new Thread(() -> {
-            Bitmap b = downloadBitmap(src, 180000);
+            Bitmap b = downloadBitmap(requestedUrl, 180000);
             if (b != null) {
-                synchronized (artCache) { artCache.put(src, b); }
-                ui.post(() -> { if (artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
+                synchronized (artCache) { artCache.put(requestedUrl, b); }
+                ui.post(() -> {
+                    if (generation == artworkGeneration && artView != null && current != null
+                            && (requestedUrl.equals(current.favicon)
+                            || requestedUrl.equals(currentArtworkUrl))) {
+                        artView.setImageBitmap(b);
+                        artBitmap = b;
+                    }
+                });
             }
-        }).start();
+        }, "station-artwork").start();
     }
 
     private void sendNowPlayingMetadata(String title, String artist, String artworkUrl) {
@@ -1455,17 +1466,24 @@ public class MainActivity extends Activity {
     }
 
     private Bitmap downloadBitmap(String src, int timeoutMs) {
+        HttpURLConnection connection = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
-            c.setConnectTimeout(timeoutMs / 10);
-            c.setReadTimeout(timeoutMs / 10);
-            c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-            if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
-            try (InputStream in = c.getInputStream()) {
-                return BitmapFactory.decodeStream(in);
+            connection = (HttpURLConnection) new URL(src).openConnection();
+            connection.setConnectTimeout(Math.max(3000, timeoutMs / 10));
+            connection.setReadTimeout(Math.max(3000, timeoutMs / 10));
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) return null;
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 2;
+            try (InputStream in = connection.getInputStream()) {
+                return BitmapFactory.decodeStream(in, null, options);
             }
         } catch (Exception e) {
             return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
