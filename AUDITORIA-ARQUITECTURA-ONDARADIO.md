@@ -625,3 +625,23 @@ Pendiente: prueba real con endpoints Radio Browser/laut.fm/SomaFM, comprobar equ
 ### Resultado posterior de CI
 
 La ejecución GitHub Actions **run 100** para el commit `532b3c40` terminó `success`. El job `node-tests` y su paso `Run web and policy tests` terminaron correctamente. Esto valida los chequeos de sintaxis configurados y los tests Node, incluidos los cinco casos de `catalog-service.test.js` y los cuatro de `station-model.test.js`. No valida todavía el navegador, las APIs externas ni la reproducción real.
+
+
+## Auditoría de continuidad — 2026-12-18 (rama de trabajo)
+
+### Android: observaciones verificadas en código
+- `MainActivity` crea y libera un `MediaController` siguiendo `onStart/onStop`; escucha cambios de estado y transiciones de MediaItem.
+- Al cambiar de URL activa por variante, la UI actualiza la emisora y reinicia los lectores ICY/polling con protección por generación.
+- `PlaybackService` conserva la MediaSession/ExoPlayer, activa reproducción automática con `setPlayWhenReady(true)` y publica metadata reemplazando el MediaItem actual.
+- Se mantiene la corrección previa que evita sobrescribir el título ICY en `STATE_READY`.
+- Riesgo pendiente de prueba: resolución en segundo plano y arranque inicial pueden solaparse mientras el MediaController aún no informa `isPlaying()`. No se cambia el flujo Android hasta poder probar el caso en dispositivo y confirmar la semántica de buffering/MediaItem.
+
+### Modularización web completada en esta etapa
+- `station-adapters.js`: adapta laut.fm y SomaFM a un modelo común; preserva las URLs oficiales PLS de SomaFM y aplica filtros de consulta, género, país y política musical.
+- `state-store.js`: extrae la persistencia JSON de localStorage con manejo seguro de errores.
+- `web-playback-engine.js`: encapsula creación, configuración, eventos, arranque y liberación de intentos de audio directo.
+- `index.html` consume los tres módulos; `sw.js` precachea los archivos y usa shell v3.
+- Tests nuevos: adaptadores, almacenamiento y motor directo. La CI debe confirmar su resultado antes de considerar este bloque validado.
+
+### Límites de validación
+Los tests automatizados no demuestran CORS real, respuesta de APIs externas, reproducción audible, recuperación HLS ni comportamiento en Android físico. Esas comprobaciones siguen pendientes.
