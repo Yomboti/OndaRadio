@@ -413,3 +413,5 @@ Añadido watchdog de 30 s con hasta dos recuperaciones por variante o URL y dete
 - Notificaciones Android 13+: se declaró POST_NOTIFICATIONS y MainActivity solicita permiso al abrirse; si se deniega, informa que los controles de radio pueden no aparecer en la bandeja. En Android 12 no solicita permiso. Commits `0dcd9ff`, `87da97f`. Pendiente probar permisos concedidos/denegados en API 33+.
 
 - Android ContentPolicy: añadí pruebas JUnit para admisión por géneros musicales, rechazo por metadatos religiosos aunque también indiquen música, exclusión de noticias/deportes/talk/podcast, normalización de acentos y límites de palabras. Archivo `ContentPolicyTest.java`. Pendiente ejecutar con Gradle cuando comience la compilación.
+
+- Android RadioBrowserRepository: parser PLS/M3U endurecido. Ordena `FileN`, admite URLs relativas M3U, ignora comentarios/EXTINF, rechaza espacios y esquemas distintos de HTTP(S), y `absolutize` ya no devuelve entradas inválidas como si fueran URLs. Se hicieron package-private dos helpers y se añadieron tres tests JUnit. Commits `ab0e3156`, `49f04162`. Pendiente ejecutar Gradle.
