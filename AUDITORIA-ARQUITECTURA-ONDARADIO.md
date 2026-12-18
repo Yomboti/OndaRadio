@@ -637,7 +637,7 @@ La ejecución GitHub Actions **run 100** para el commit `532b3c40` terminó `suc
 - Riesgo pendiente de prueba: resolución en segundo plano y arranque inicial pueden solaparse mientras el MediaController aún no informa `isPlaying()`. No se cambia el flujo Android hasta poder probar el caso en dispositivo y confirmar la semántica de buffering/MediaItem.
 
 ### Modularización web completada en esta etapa
-- `station-adapters.js`: adapta laut.fm y SomaFM a un modelo común; preserva las URLs oficiales PLS de SomaFM y aplica filtros de consulta, género, país y política musical.
+- `station-adapters.js`: adapta laut.fm y SomaFM a un modelo común; preserva las URLs oficiales PLS de SomaFM y aplica búsqueda y política musical, sin inventar filtros de país/género que los proveedores no soportan.
 - `state-store.js`: extrae la persistencia JSON de localStorage con manejo seguro de errores.
 - `web-playback-engine.js`: encapsula creación, configuración, eventos, arranque y liberación de intentos de audio directo.
 - `index.html` consume los tres módulos; `sw.js` precachea los archivos y usa shell v3.
