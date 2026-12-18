@@ -500,6 +500,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="state-store.js"></script>
 <script src="station-state.js"></script>
 <script src="web-playback-engine.js"></script>
+<script src="playback-recovery.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -549,34 +550,14 @@ function releaseMedia46(){
   if(_rbVideo){ const v=_rbVideo; _rbVideo=null; try{ v.onerror=null; v.onplaying=null; v.onwaiting=null; v.pause(); v.removeAttribute("src"); try{v.load()}catch(e){} if(v.parentNode) v.parentNode.removeChild(v); }catch(e){} }
   try{ audio.onerror=null; audio.onplaying=null; audio.onwaiting=null; audio.pause(); audio.removeAttribute("src"); try{audio.load()}catch(e){} }catch(e){}
 }
-function categorize46(code){
-  /* RB categorizeMediaError: 1=UNKNOWN 2=NETWORK 3=CODEC 4=FORMAT */
-  return ({1:"desconocido",2:"red",3:"codec no soportado",4:"formato no soportado"})[code]||"desconocido";
-}
-function categorizePlay46(err){
-  /* RB categorizePlayError: NotAllowedError=AUTOPLAY, NotSupportedError=FORMAT, AbortError/NetworkError=NETWORK */
-  const n=err&&err.name;
-  if(n==="NotAllowedError") return "autoplay";
-  if(n==="NotSupportedError") return "formato no soportado";
-  if(n==="AbortError"||n==="NetworkError") return "red";
-  return (n||"desconocido");
-}
-function isNetDetail46(d){
-  return d==="red"||d==="timeout 15s"||/network/i.test(String(d||""));
-}
+function categorize46(code){ return window.OndaPlaybackRecovery.categorizeMediaError(code); }
+function categorizePlay46(err){ return window.OndaPlaybackRecovery.categorizePlayError(err); }
+function isNetDetail46(d){ return window.OndaPlaybackRecovery.isNetworkFailure(d); }
 function rbModesFor46(st){
-  /* RB Dg(t, httpsPage): direct=[CORS, noCORS]; hls=[hls, direct noCORS]; +https variants; +external al final. */
-  const u0=(st&&(st.url_resolved||st.url))||"";
-  if(!u0) return [];
-  const isHls = ((st&&st.hls===1) || /\.m3u8($|[?#])/i.test(u0));
-  const httpsPage = (typeof location!=="undefined" && location.protocol==="https:");
-  const mkPair=(url,https)=> isHls
-    ? [{kind:"hls",url:url,https:!!https},{kind:"direct",url:url,cors:false,https:!!https}]
-    : [{kind:"direct",url:url,cors:true,https:!!https},{kind:"direct",url:url,cors:false,https:!!https}];
-  const modes=mkPair(u0,false);
-  if(httpsPage && /^http:/i.test(u0)) modes.push.apply(modes, mkPair(u0.replace(/^http:/i,"https:"), true));
-  /* Paso47: SIN modo external automatico. RB abre la señal en pestaña nueva al agotar modos y eso secuestro la web del usuario
-     (captura: ice4.somafm.com 403). Aqui al agotar modos se salta a la siguiente variante (failStep46) o se deja el boton manual de Enlaces. */
+  /* La política pura de modos vive en playback-recovery.js; no se inventan hosts. */
+  const modes=window.OndaPlaybackRecovery.createModePlan(
+    st, typeof location!=="undefined" && location.protocol==="https:"
+  );
   rbLog("ways:", modes.map(m=>m.kind+(m.cors?" CORS":"")+(m.https?" https":"")).join(" -> "));
   return modes;
 }
@@ -586,12 +567,12 @@ function failStep46(att, st, modes, idx, detail){
   _rbAttempt++; /* invalida este intento (como this.attempt++ en RB) */
   clearRbTimers();
   rbLog("failed:", detail, modes[idx]&&modes[idx].kind, modes[idx]&&modes[idx].url);
-  if(detail==="autoplay"){
+  if(window.OndaPlaybackRecovery.getFailureAction(detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length)==="stop"){
     releaseMedia46();
     _rbModes=[]; _rbE("Toca ▶ para escuchar"); toast("Toca ▶ para escuchar esta señal");
     return;
   }
-  if(isNetDetail46(detail) && _rbNetRetry<RB_MAX_RETRY){
+  if(window.OndaPlaybackRecovery.getFailureAction(detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length)==="retry"){
     _rbNetRetry++;
     const wait=Math.pow(2,_rbNetRetry)*1000;
     _rbE("Red ocupada — reintentando en "+(wait/1000)+"s ("+_rbNetRetry+"/"+RB_MAX_RETRY+")…");
@@ -601,7 +582,7 @@ function failStep46(att, st, modes, idx, detail){
     return;
   }
   _rbNetRetry=0;
-  if(idx+1 < modes.length){ runStep46(st, modes, idx+1); return; }
+  if(window.OndaPlaybackRecovery.getFailureAction(detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length)==="next-mode"){ runStep46(st, modes, idx+1); return; }
   /* Paso47: esta URL agoto todos sus modos -> siguiente variante de la misma emisora (siblingList), si existe */
   runStep46NextVariant47(st);
 }
