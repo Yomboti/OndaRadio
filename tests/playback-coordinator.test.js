@@ -1,0 +1,25 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const coordinator=require("../playback-coordinator.js");
+const recovery=require("../playback-recovery.js");
+
+test("ignora callbacks de intentos anteriores",()=>{
+  assert.equal(coordinator.isStale(4,5),true);
+  assert.equal(coordinator.isStale(5,5),false);
+});
+test("calcula backoff exponencial acotado al flujo actual",()=>{
+  assert.equal(coordinator.retryDelay(0),2000);
+  assert.equal(coordinator.retryDelay(1),2000);
+  assert.equal(coordinator.retryDelay(2),4000);
+  assert.equal(coordinator.retryDelay(3),8000);
+});
+test("coordina stop, retry, siguiente modo y siguiente variante",()=>{
+  assert.equal(coordinator.decideFailure(recovery,"autoplay",0,3,0,2),"stop");
+  assert.equal(coordinator.decideFailure(recovery,"red",0,3,0,2),"retry");
+  assert.equal(coordinator.decideFailure(recovery,"red",3,3,0,2),"next-mode");
+  assert.equal(coordinator.decideFailure(recovery,"formato no soportado",0,3,1,2),"next-variant");
+});
+test("genera un error final comprensible cuando no quedan variantes",()=>{
+  assert.match(coordinator.exhaustedMessage({name:"SomaFM"}, "formato no soportado"),/SomaFM.*formato no soportado/);
+});
