@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist");
 const files = [
-  "index.html", "manifest.webmanifest", "sw.js",
+  "index.html", "app.js", "manifest.webmanifest", "sw.js",
   "content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js",
   "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js",
   "state-store.js", "station-state.js", "web-playback-engine.js",
@@ -30,12 +30,15 @@ const scriptSources = scriptBlocks.map(([, attributes]) => {
   const match = attributes.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
   return match ? match[1] : "";
 });
-const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "playback-coordinator.js"];
+const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "playback-coordinator.js", "app.js"];
 for (const source of requiredModuleScripts) {
   if (!scriptSources.includes(source)) throw new Error("Falta cargar el módulo requerido: " + source);
 }
 if (scriptSources.indexOf("playback-recovery.js") > scriptSources.indexOf("playback-coordinator.js")) {
   throw new Error("playback-recovery.js debe cargarse antes de playback-coordinator.js.");
+}
+if (scriptSources.indexOf("playback-coordinator.js") > scriptSources.indexOf("app.js")) {
+  throw new Error("app.js debe cargarse después de playback-coordinator.js.");
 }
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]))
@@ -61,4 +64,4 @@ for (const file of files) {
   if (!info?.isFile()) throw new Error("Falta un recurso necesario para la web: " + file);
   await cp(source, path.join(out, file));
 }
-console.log("OndaRadio web preparada en dist/ (" + files.length + " archivos); scripts inline y referencias locales verificados.");
+console.log("OndaRadio web preparada en dist/ (" + files.length + " archivos); shell, módulos externos, scripts inline y referencias locales verificados.");
