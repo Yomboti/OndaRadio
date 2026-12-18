@@ -8,6 +8,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "d
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+    if (pathname === "/probe.html") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<!doctype html><html><head><title>OndaRadio live probe</title></head><body>Live probe</body></html>");
+      return;
+    }
     const relative = pathname.replace(/^\/+/, "") || "index.html";
     const file = path.resolve(root, relative);
     if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) {
@@ -26,7 +31,7 @@ try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4174/", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4174/probe.html", { waitUntil: "domcontentloaded" });
   const playlist = await page.evaluate(async () => {
     const response = await fetch("https://somafm.com/groovesalad.pls", { cache: "no-store" });
     if (!response.ok) throw new Error("PLS HTTP " + response.status);
