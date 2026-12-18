@@ -536,3 +536,9 @@ UI:
 - Los datos de OPRA son CC BY-SA 4.0; código OPRA MIT. El navegador muestra autor y enlace al repositorio y mantiene atribución del perfil. Las modificaciones/redistribuciones de datos deben respetar ShareAlike.
 
 Se añadieron tests JUnit de bypass, peak gain, preamp sin bandas y low-pass 24 dB/oct. No ejecutados aún. Pendiente verificar que el espejo HTTPS responde en Android, schema completo de perfiles, filtros reales, CPU/latencia, clipping y respuesta audible. No se ha compilado ni probado en el dispositivo. No declarar DSP listo hasta pruebas.
+
+## Temporizador de sueño Android
+
+Se añadió un temporizador con opciones 15/30/45/60/90/120 minutos y desactivación desde el panel del reproductor. PlaybackService persiste un deadline en SharedPreferences, programa un callback en su Handler, restaura el tiempo restante al crearse y pausa ExoPlayer al vencer. La UI muestra el tiempo seleccionado/restante. Commits c74a2fe, 1eef47d y 7d2f229.
+
+Limitación conocida: el callback depende de que el servicio/proceso permanezca activo; no se implementó AlarmManager/alarma exacta independiente ni fade-out. Pendiente probar con pantalla apagada, servicio foreground, app cerrada y reinicio del servicio.
