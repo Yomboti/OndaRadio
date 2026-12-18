@@ -130,15 +130,15 @@ try {
       const a=window.__mockAudioInstances[window.__mockAudioInstances.length-1];
       a.error={code:4}; if(typeof a.onerror==="function")a.onerror();
     });
-    await page.waitForFunction(n=>window.__mockAudioInstances.length>n,null,before,{timeout:5000});
+    await page.waitForFunction(n=>window.__mockAudioInstances.length>n,before,{timeout:5000});
     await page.evaluate(() => {
       const a=window.__mockAudioInstances[window.__mockAudioInstances.length-1];
       a.error={code:4}; if(typeof a.onerror==="function")a.onerror();
     });
-    await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="▶",{timeout:5000});
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="▶",null,{timeout:5000});
   };
   await page.locator(".st").nth(1).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
+  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
   await failCurrentStream();
   await page.locator(".st").nth(2).click();
   await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
