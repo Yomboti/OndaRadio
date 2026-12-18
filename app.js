@@ -311,7 +311,7 @@ async function load(){
   $("#count").textContent="Buscando emisoras…";
   if(shownOnlyFavs){
     stations=Object.values(favs).map(window.OndaStationModel.normalizeStation).filter(Boolean);
-    applyClientFilters();render();return;
+    applyClientFilters();warmPlaylistVariants(stations);render();return;
   }
   try{
     const {mode,qs}=currentParams();
@@ -327,6 +327,7 @@ async function load(){
     stations=result.stations;
     if(retryButton)retryButton.hidden=true;
     applyClientFilters();
+    warmPlaylistVariants(stations);
     render();
     if(result.source==="fallback"){
       $("#count").textContent=stations.length+" emisoras (por cantidad: laut.fm 2º · SomaFM 3º)";
@@ -395,12 +396,35 @@ function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationu
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
 const _resolvedCache={};
+function warmPlaylistVariants(list){
+  const targets=(list||[]).filter(s=>s&&/\.(pls|m3u)([?#]|$)/i.test(s.url_resolved||s.url||"")).slice(0,64);
+  let next=0;
+  async function worker(){
+    while(next<targets.length){
+      const st=targets[next++],src=st.url_resolved||st.url,key=st.stationuuid||src;
+      if(_resolvedCache[key])continue;
+      try{const result=await resolveStreamUrl(src);if(result&&result.url)_resolvedCache[key]=result;}catch(e){}
+    }
+  }
+  for(let i=0;i<Math.min(4,targets.length);i++)worker();
+}
 async function playStation(st,idx){
   st=window.OndaStationModel.normalizeStation(st);
   if(!st||isNonMusicStation(st)){toast("OndaRadio solo admite emisoras musicales y excluye contenido religioso.");return}
   const _selection=++stationSelectionGeneration;
   songLookupGeneration++;
   siblingList=null;variantsLoading=true;
+  const _originalUrl=st.url_resolved||st.url||"",_cacheKey=st.stationuuid||_originalUrl;
+  const _preResolved=_resolvedCache[_cacheKey]||_resolvedCache[_originalUrl];
+  if(_preResolved&&_preResolved.url){
+    const _base=Object.assign({},st,{url_resolved:_preResolved.url,url:_preResolved.url});
+    if(_preResolved.alternates&&_preResolved.alternates.length){
+      siblingList=window.OndaPlaybackCoordinator.buildPlaylistVariants(_base,_preResolved.url,_preResolved.alternates).map(v=>{const _m=/(?:-|_)(\d+)(?:-|\.)?(?:mp3|aac)/i.exec(v.url||"");return Object.assign(v,{bitrate:_m?parseInt(_m[1],10):(_base.bitrate||0)})});
+      siblingList=filterQualityVariants(siblingList);
+      const _chosen=qualityTarget>0?window.OndaQualityPolicy.pickClosest(siblingList,qualityTarget,effBitrate):null;
+      st=_chosen||_base;
+    }else st=_base;
+  }
   st=applyPreferredStream(st);current=st;currentIdx=idx;
   stationState.recordStation(st);
   stationState.savePlaybackState(st,false);
