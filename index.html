@@ -556,7 +556,7 @@ mpdRestore36(); refreshMirrors36(); setInterval(()=>refreshMirrors36(),15*60*100
 const store=window.OndaStateStore.createJsonStore(window.localStorage);
 const stationState=window.OndaStationState.createStationState(store);
 
-let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
+let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0;
 const audio=$("#player");
 /* ===== Paso46: motor de reproduccion clon fiel de la web de Radio Browser (verificado en su main.js: bg=15e3, bc=3, _g=2, funcion Dg + PlayerService) =====
    Como RB: startDirect crea un Audio NUEVO por intento (crossOrigin puesto ANTES de src solo en el modo CORS, que en RB es el PRIMERO);
@@ -913,6 +913,7 @@ const _resolvedCache={};
 async function playStation(st,idx){
   st=window.OndaStationModel.normalizeStation(st);
   if(!st||isNonMusicStation(st)){toast("OndaRadio solo admite emisoras musicales y excluye contenido religioso.");return}
+  const _selection=++stationSelectionGeneration;
   st=applyPreferredStream(st);current=st;currentIdx=idx;
   stationState.recordStation(st);
   stationState.savePlaybackState(st,false);
@@ -925,9 +926,9 @@ async function playStation(st,idx){
   current._metadataUrl=_origSrc;
   current._metadataUrlPending=/\.(pls|m3u)([?#]|$)/i.test(_origSrc);
   (async()=>{ try{
-    const _real=await getRealLink36(st); let _want=_real||null;
+    const _real=await getRealLink36(st); if(_selection!==stationSelectionGeneration)return; let _want=_real||null;
     if(!_want){ const _ck=st.stationuuid||_origSrc; let _res=_resolvedCache[_ck];
-      if(!_res){ _res=await resolveStreamUrl(_origSrc); if(_res) _resolvedCache[_ck]=_res; }
+      if(!_res){ _res=await resolveStreamUrl(_origSrc); if(_selection!==stationSelectionGeneration)return; if(_res) _resolvedCache[_ck]=_res; }
       if(_res&&_res.url) _want=_res.url;
       if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>{const _m=/-(\d+)-(mp3|aac)/i.exec(u||"");return Object.assign({},current,{url_resolved:u,url:u,bitrate:_m?parseInt(_m[1],10):current.bitrate}) })); renderQuality(); }
     }
@@ -941,7 +942,7 @@ async function playStation(st,idx){
   document.title="▶ "+st.name+" · OndaRadio";
   if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>{const _a=rbActiveEl(); if(_a&&_a.play)_a.play().catch(()=>{})});navigator.mediaSession.setActionHandler("pause",()=>{const _a=rbActiveEl(); if(_a&&_a.pause)_a.pause()}) /* Paso46 */}
   startSongPoll();if(!current._metadataUrlPending)startIcyReader(current._metadataUrl||current.url_resolved||current.url);buildLinksPanel(); /* Paso34: lector sobre la senal ya resuelta */
-  variantsLoading=true; renderQuality(); loadVariants(current).then(()=>{variantsLoading=false;renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()}).catch(()=>{variantsLoading=false;renderQuality()});
+  variantsLoading=true; renderQuality(); loadVariants(st).then(()=>{if(_selection!==stationSelectionGeneration)return;variantsLoading=false;renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()}).catch(()=>{if(_selection!==stationSelectionGeneration)return;variantsLoading=false;renderQuality()});
   if(songInfo&&songInfo.art)setArt(songInfo.art);
 }
 function setArt(src,font){const img=$("#art"),m=$("#miniArt");if(src){img.src=src;m.src=src;$("#spinIcon").style.display="none"}else{img.removeAttribute("src");$("#spinIcon").style.display="flex";$("#spinIcon").textContent="📻"}img.onerror=()=>{$("#spinIcon").style.display="flex"};m.onerror=()=>{m.src=""}}
