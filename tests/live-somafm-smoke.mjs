@@ -31,9 +31,9 @@ try {
     const response = await fetch("https://somafm.com/groovesalad.pls", { cache: "no-store" });
     if (!response.ok) throw new Error("PLS HTTP " + response.status);
     const body = await response.text();
-    const match = body.match(/^File\\d+=(https?:\\/\\/[^\\r\\n]+)$/mi);
+    const match = body.match(/^File\d+=(https?:\/\/[^\r\n]+)$/mi);
     if (!match) throw new Error("La PLS no contiene una URL FileN HTTP(S) reconocible.");
-    return { url: match[1].trim(), entries: (body.match(/^File\\d+=/gmi) || []).length };
+    return { url: match[1].trim(), entries: (body.match(/^File\d+=/gmi) || []).length };
   });
   console.log("SomaFM PLS CORS OK; entradas:", playlist.entries, "; primer servidor:", playlist.url);
   await page.evaluate(url => {
