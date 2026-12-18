@@ -1309,7 +1309,7 @@ public class MainActivity extends Activity {
             @Override public void onSong(String streamTitle, String source) {
                 if (generation != icyGeneration || !sameStation(current, st)
                         || !st.effectiveUrl().equals(current.effectiveUrl())) return;
-                applySong(streamTitle, source, st);
+                applySong(streamTitle, source, st, -1L, generation);
             }
 
             @Override public void onStreamInfo(String name, String genre, int bitrate) {
@@ -1374,14 +1374,14 @@ public class MainActivity extends Activity {
         if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
             final String song = hit[0].trim();
             final String src = hit.length > 1 ? hit[1] : "api";
-            applySong(song, src, st, generation);
+            applySong(song, src, st, generation, -1L);
             return;
         }
         // status-json.xsl / currentsong como respaldo
         String viaStatus = pollSongViaStatus(st);
         if (!isMetadataPollCurrent(st, generation)) return;
         if (viaStatus != null && !isJunkTitle(viaStatus)) {
-            applySong(viaStatus, "status", st, generation);
+            applySong(viaStatus, "status", st, generation, -1L);
         }
     }
 
@@ -1503,15 +1503,21 @@ public class MainActivity extends Activity {
     }
 
     private void applySong(String raw, String source, Station expectedStation) {
-        applySong(raw, source, expectedStation, -1L);
+        applySong(raw, source, expectedStation, -1L, -1L);
     }
 
     private void applySong(String raw, String source, Station expectedStation, long expectedPollGeneration) {
+        applySong(raw, source, expectedStation, expectedPollGeneration, -1L);
+    }
+
+    private void applySong(String raw, String source, Station expectedStation,
+                           long expectedPollGeneration, long expectedIcyGeneration) {
         if (raw == null || raw.trim().isEmpty() || isJunkTitle(raw)) return;
         final String[] parts = splitArtistTitle(raw.trim());
         final String src = source != null ? source : "";
         ui.post(() -> {
             if (expectedPollGeneration >= 0 && expectedPollGeneration != metadataPollGeneration) return;
+            if (expectedIcyGeneration >= 0 && expectedIcyGeneration != icyGeneration) return;
             if (expectedStation != null && (!sameStation(current, expectedStation)
                     || current == null
                     || !expectedStation.effectiveUrl().equals(current.effectiveUrl()))) return;
