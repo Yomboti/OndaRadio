@@ -32,6 +32,7 @@ test("adds inclusive Radio Browser bitrate bounds for the selected quality",()=>
   const p=new URLSearchParams(q.qs);
   assert.equal(p.get("bitrateMin"),"118");
   assert.equal(p.get("bitrateMax"),"138");
+  assert.equal(q.mode,"search");
 });
 test("does not add bitrate bounds for any quality",()=>{
   const q=buildCatalogQuery({qualityTarget:0});
