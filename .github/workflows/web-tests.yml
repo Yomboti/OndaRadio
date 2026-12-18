@@ -1,4 +1,4 @@
-name: OndaRadio web tests
+name: OndaRadio web tests and build
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  node-tests:
+  web:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -23,3 +23,12 @@ jobs:
           node-version: 22
       - name: Run web and policy tests
         run: npm test
+      - name: Build static web package
+        run: npm run build:web
+      - name: Upload web preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ondaradio-web-preview-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
