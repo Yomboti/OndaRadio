@@ -103,6 +103,14 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         ByteBuffer output = replaceOutputBuffer(usableBytes).order(isBigEndian(encoding) ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
         boolean process = config.enabled
                 && (coefficients.length > 0 || Math.abs(preamp - 1.0) > 1.0e-9);
+        if (!process) {
+            int oldLimit = input.limit();
+            input.limit(input.position() + usableBytes);
+            output.put(input);
+            input.limit(oldLimit);
+            output.flip();
+            return;
+        }
         int offset = 0;
         while (offset < usableBytes) {
             int channel = (offset / bytesPerSample) % channels;
