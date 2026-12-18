@@ -367,3 +367,40 @@ Del usuario, para guiar el diseño de la app:
 - Cada cambio de código pasa **validación de sintaxis JS** (parser externo) y se comprueba en la URL pública de GitHub Pages tras la publicación.
 - Variantes comprobadas contra el servidor real: Dance Wave (Icecast `status-json.xsl`: FLAC 1024, OGG 160, MP3 128, OPUS 96, AAC 64), Radio Paradise (AAC 320/192/128/64, MP3 320/192, FLAC), Radio Caroline (decenas de entradas; las IP:puerto se relegan).
 - iTunes/Deezer responden con CORS para carátula y preview de 30 s.
+
+
+# Continuidad de auditoría — 18-12-2026
+
+## Correcciones Android guardadas
+
+- Tokens de generación para búsquedas del catálogo y carátulas; se ignoran callbacks antiguos.
+- Cambio de calidad y resolución de playlist reinician el polling de canción.
+- ICY/polling se conectan a la URL directa final, no al archivo .pls/.m3u.
+- ID SomaFM normalizado desde URLs directas (ejemplo u80s-128-mp3 → u80s).
+- PlaybackService sincroniza UI y lectores cuando Media3 salta a otra variante.
+- MediaNotification.Provider propio para Media3 1.4.1: una sola notificación MediaStyle, Play/Pause, título/artista y carátula. Se retiró la notificación manual duplicada y se restauró el PendingIntent de apertura de MainActivity mediante MediaSession.setSessionActivity.
+- MainActivity transmite now-playing mediante ACTION_UPDATE_METADATA sin reemplazar el MediaItem activo. El servicio descarga la carátula fuera del hilo principal.
+- NotificationChannel se crea solo desde Android 8/API 26.
+
+## Correcciones Web guardadas
+
+- Se retiró el generador antiguo de URLs ice1.somafm.com.
+- El polling de metadatos ahora espera a la resolución de playlists; guarda URL directa de metadatos y evita sondear .pls/.m3u.
+- Se normaliza el ID SomaFM y se reinicia ICY al cambiar calidad o URL resuelta.
+
+## Diseño y fuentes nuevas
+
+- ARQUITECTURA-WEB-PWA-ONDARADIO.md define migración modular, contratos y Service Worker. El manifest existe, pero no se encontró Service Worker ni registro de este.
+- DISEÑO-ONDARADIO-POWERAMP-RADIODROID.md incorpora investigación OPRA/AutoEq: snapshot consultado de 12,594 perfiles EQ en 12.6 MB, datos OPRA CC BY-SA 4.0, atribución requerida y necesidad de un motor paramétrico DSP real.
+- Fuentes técnicas Media3 consultadas contra etiqueta 1.4.1 para el proveedor de notificaciones y documentación de DefaultAudioSink.Builder para procesadores PCM.
+
+## Commits de trabajo recientes
+
+- MainActivity: a5e507f, 8053e66, 97708ec, 3e009b9, b62a217, 65b152c, 803983c, 289d46a, 0ec99e5, e3f6e91, 0bc6de3.
+- PlaybackService: 054c56e, 0a2ab5c, 04d74ba.
+- Web: 122ede8, 4f779c3, b78567c.
+- Documentación: actualizar los documentos de auditoría, plan, diseño y arquitectura web.
+
+## Estado real de validación
+
+Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No se ejecutó Gradle, no se compiló APK, no se ejecutaron pruebas automatizadas, no se probó el Xiaomi Mi 10T Pro, no se comprobó audio, notificación, carátulas ni PWA y no se desplegó la web. La corrección de SomaFM queda pendiente de prueba real en el teléfono.
