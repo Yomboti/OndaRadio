@@ -459,3 +459,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Watchdog Android: si ExoPlayer permanece en BUFFERING con reproducción solicitada durante 30 s, el servicio intenta hasta dos recuperaciones (siguiente variante o misma señal); después detiene el intento e informa. Se cancela al volver a READY/IDLE, al cambiar de emisora o al destruir servicio. Commit 380ddbd. Pendiente ajustar umbral con pruebas de redes lentas y streams HLS.
 
 - Recuperación manual: si una señal queda en error o el watchdog la detiene (Player IDLE/ENDED), el botón Play vuelve a enviar la emisora completa en vez de llamar `play()` sobre una sesión detenida. Commit `89ee516`. Pendiente prueba en teléfono.
+
+- Notificaciones Android 13+: se declaró POST_NOTIFICATIONS y MainActivity solicita permiso al abrirse; si se deniega, informa que los controles de radio pueden no aparecer en la bandeja. En Android 12 no solicita permiso. Commits `0dcd9ff`, `87da97f`. Pendiente probar permisos concedidos/denegados en API 33+.
