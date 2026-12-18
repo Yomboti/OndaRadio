@@ -313,3 +313,10 @@ Se corrigió el orden de inicio de metadatos: IcyReader y el polling de canción
 Commits de esta tanda: 3e009b9, b62a217, 65b152c y 803983c. Guardado y releído desde GitHub; revisión estática únicamente. No compilar ni probar en el teléfono sin autorización de validación.
 
 SomaFM publica oficialmente PLS/M3U permanentes y recomienda usarlos antes que los enlaces directos variables. Mantener la playlist oficial como señal principal; las URL ice* deben tratarse como alternativas y comprobarse por HTTP/Media3. La solución no se marca como confirmada hasta que el usuario pruebe Underground 80s en el Xiaomi.
+
+
+## Notificación y metadatos de canción — implementación preliminar guardada
+
+Se añadió un MediaNotification.Provider propio basado en la API de Media3 1.4.1. La notificación MediaStyle presenta título/subtítulo dinámicos, carátula, acción Play/Pause y el mismo ID 1001 del gestor de Media3. Se eliminó la notificación manual que competía con la del servicio. MainActivity transmite metadata externa mediante ACTION_UPDATE_METADATA; PlaybackService descarga carátula en segundo plano y actualiza la notificación sin reemplazar el MediaItem ni reiniciar la emisora. También se pasa el favicon de la emisora como imagen inicial y se protege la creación de NotificationChannel para API 26+.
+
+Commits de implementación: 054c56e, 289d46a y 0a2ab5c. Estado: guardado/releído y contraste estático con las firmas del código fuente Media3 1.4.1; no compilado ni probado. Pendiente validar notificación y foreground service en Android 12, pantalla bloqueada, Play/Pause, cambios rápidos de canción y carátula, y metadatos externos en Bluetooth/Android Auto.
