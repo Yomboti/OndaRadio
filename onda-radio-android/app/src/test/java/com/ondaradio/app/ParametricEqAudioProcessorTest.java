@@ -57,6 +57,22 @@ public class ParametricEqAudioProcessorTest {
         for (float expected : source) assertEquals(expected, output.getFloat(), 0.000001f);
     }
 
+    @Test public void disabledProcessorPreservesPcm16MinimumSampleExactly() throws Exception {
+        ParametricEqAudioProcessor processor = new ParametricEqAudioProcessor();
+        processor.setConfiguration(false, 0f, new ParametricEqAudioProcessor.Band[0]);
+        AudioProcessor.AudioFormat format =
+                new AudioProcessor.AudioFormat(RATE, 1, C.ENCODING_PCM_16BIT);
+        processor.configure(format);
+        processor.flush();
+        short[] source = {Short.MIN_VALUE, -12345, 0, 12345, Short.MAX_VALUE};
+        ByteBuffer input = ByteBuffer.allocateDirect(source.length * 2).order(ByteOrder.nativeOrder());
+        for (short value : source) input.putShort(value);
+        input.flip();
+        processor.queueInput(input);
+        ByteBuffer output = processor.getOutput().order(ByteOrder.nativeOrder());
+        for (short expected : source) assertEquals(expected, output.getShort());
+    }
+
     @Test public void peakFilterAppliesConfiguredGainAtCenterFrequency() throws Exception {
         ParametricEqAudioProcessor processor = new ParametricEqAudioProcessor();
         processor.setConfiguration(true, 0f, new ParametricEqAudioProcessor.Band[]{
