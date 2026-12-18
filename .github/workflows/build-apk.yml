@@ -15,6 +15,7 @@ jobs:
   build:
     if: ${{ github.event_name == 'push' || inputs.final_approval == true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,19 +23,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Setup Android SDK 35
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "SDK_ROOT=$SDK_ROOT"
-          export ANDROID_HOME="$SDK_ROOT"
-          export ANDROID_SDK_ROOT="$SDK_ROOT"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
-          SM="$(command -v sdkmanager || true)"
-          if [ -z "$SM" ]; then SM="$(find "$SDK_ROOT" -name sdkmanager -type f | head -n1)"; fi
-          echo "sdkmanager=$SM"
-          yes | "$SM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
-          "$SM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
       - name: Run Android unit tests and build debug APK
         working-directory: onda-radio-android
         run: |
