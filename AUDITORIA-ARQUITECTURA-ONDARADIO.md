@@ -568,3 +568,9 @@ La web marcaba `.m3u8` como playlist pendiente, aunque el resolvedor ya lo conse
 GitHub Actions `OndaRadio web tests` finalizó con `success` para el commit `9793806a` (run 8). El workflow ejecutó `npm test` con Node 22. Esto valida la suite JavaScript de política y playlists en ese commit; no valida el navegador real, el service worker, Android, Gradle ni reproducción de audio. Los cambios posteriores deben volver a pasar el workflow.
 
 - OPRA downloader: el espejo HTTPS es la fuente primaria; si no responde, usa GitHub raw solo como respaldo excepcional. Antes de reemplazar caché valida que la primera línea sea un registro JSONL con `type` y `data`; el cambio de archivo conserva la base anterior si falla la sustitución. Commit `465be8b1`, `a2814e68`. La URL HTTPS debe confirmarse en dispositivo.
+
+## Watchdog de stream congelado Android
+
+Se añadió un watchdog de BUFFERING: si Player permanece en `STATE_BUFFERING` durante 30 s mientras `playWhenReady` sigue activo, intenta hasta dos recuperaciones usando la siguiente variante o reintentando la misma URL. Si continúa sin datos, detiene el Player y avisa. Se cancela en READY/IDLE, selección nueva y errores. Commit 380ddbd.
+
+Limitación: el umbral de 30 s puede ser agresivo en redes lentas o HLS con manifiestos/segmentos tardíos. Debe medirse en Wi-Fi/datos y ajustar; no detecta todos los casos en que el Player dice estar READY pero el audio queda congelado.
