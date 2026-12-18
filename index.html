@@ -558,10 +558,12 @@ const audio=$("#player");
    - si un intento falla (error/timeout 15 s), pasa al siguiente MODO de la misma URL,
    - solo al agotar los modos prueba la SIGUIENTE variante de la emisora (siblingList).
    Para HLS usamos hls.js por CDN (igual que RB) con chequeo nativo canPlayType primero. */
-let _rbAttempt=0, _rbTimer=null, _rbHls=null, _rbModes=[], _rbModeIdx=0, _rbNetRetry=0; /* Paso40: reintentos de red como RB (bc=3) */
+let _rbAttempt=0, _rbTimer=null, _rbHls=null, _rbModes=[], _rbModeIdx=0, _rbNetRetry=0, _rbRetryTimer=null, _rbNextTimer=null; /* Paso40/45: reintentos RB con timers cancelables */
 function _rbE(tag){ const el=$("#songArtist"); if(el) el.textContent=tag; }
 function release39(){
   clearTimeout(_rbTimer); _rbTimer=null;
+  clearTimeout(_rbRetryTimer); _rbRetryTimer=null;
+  clearTimeout(_rbNextTimer); _rbNextTimer=null; /* Paso45: ningun reintento/salto anterior sobrevive a un intento nuevo */
   try{ audio.onerror=null; audio.onplaying=null; audio.onwaiting=null; audio.pause(); audio.removeAttribute("src"); audio.load(); }catch(e){}
   if(_rbHls){ try{ _rbHls.destroy(); }catch(e){} _rbHls=null; }
 }
@@ -598,8 +600,9 @@ function failMode39(detail){
     _rbNetRetry++; const wait=Math.pow(2,_rbNetRetry)*1000;
     _rbE("Red ocupada — reintentando en "+(wait/1000)+"s ("+_rbNetRetry+"/3)…");
     release39();
-    const att=++_rbAttempt;
-    setTimeout(()=>{ if(att===_rbAttempt) startMode39(); }, wait);
+    const att=++_rbAttempt; /* Paso45: att captura el intento; si llega otro play/playStation, att queda viejo y no arranca nada */
+    _rbRetryTimer=setTimeout(()=>{ if(att===_rbAttempt) startMode39(); }, wait);
+    _rbAttempt=att;
     return;
   }
   _rbNetRetry=0;
@@ -609,7 +612,7 @@ function failMode39(detail){
   const curKey=current?streamKey(current.url_resolved||current.url):"";
   const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===curKey);
   const nxt=pool[idx+1]||null;
-  if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){ setTimeout(()=>switchQuality(nxt),300); }
+  if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){ const att=++_rbAttempt; clearTimeout(_rbNextTimer); _rbNextTimer=setTimeout(()=>{ if(att===_rbAttempt) switchQuality(nxt); },300); /* Paso45: cancelable */ }
   else { _rbE("Error de señal ("+(detail||"sin detalle")+") — esta emisora no respondió. Abre la señal en ⋮ → Enlaces ↗"); toast("Ninguna señal respondió — ábrela en Enlaces ↗"); }
 }
 function startMode39(){
@@ -1040,7 +1043,7 @@ function fibHost(u){try{const h=new URL(u).hostname;return !/\.|^localhost$/.tes
 function fibPath(u){try{const p=new URL(u).pathname;return p==="/"||p===""||/\/$/.test(p)}catch(e){return false}}
 function fibScore(s){let sc=0;const u=s.url_resolved||s.url||"";if(/^https:/i.test(u))sc+=3;if(!fibHost(u))sc+=10;if(!fibPath(u))sc+=5;sc+=(s.bitrate||0)/1000;return sc}
 function sortByFib(a){return (a||[]).slice().sort((x,y)=>((fibScore(y)-fibScore(x))||(effBitrate(y)-effBitrate(x))))}
-function streamKey(u){try{const x=new URL(u);return x.hostname+"|"+x.pathname.toLowerCase().replace(/\.(mp3|aac|ogg|opus|pls|m3u8?)$/,"")}catch(e){return u}}
+function streamKey(u){try{const x=new URL(u);return x.hostname+"|"+x.pathname.toLowerCase().replace(/\.(pls|m3u8?)$/,"")}catch(e){return u}} /* Paso45: la clave incluye bitrate+formato del path (128aac != 128mp3, /dance.mp3 != /dance.ogg); solo colapsa .pls/.m3u8 (la playlist y su master son la misma senal) */
 function groupStations(list){const groups=new Map();(list||[]).forEach(s=>{if(!s.url_resolved)return;const key=baseName(s.name)||s.name;if(!groups.has(key))groups.set(key,[]);const g=groups.get(key);const k=streamKey(s.url_resolved);if(!g.some(x=>streamKey(x.url_resolved)===k))g.push(s)});groups.forEach(g=>{const best=new Map();g.forEach(s=>{const k=streamKey(s.url_resolved);const old=best.get(k);if(!old||fibScore(s)>fibScore(old))best.set(k,s)});const arr=Array.from(best.values());arr.sort((a,b)=>((fibScore(b)-fibScore(a))||(effBitrate(b)-effBitrate(a))));g.length=0;g.push(...arr)});return groups}
 function findSiblings(st){if(!st)return null;const g=groupStations(stations||[]).get(baseName(st.name));if(g&&g.length>1)return g;if(g&&g.length===1)return g;return null}
 
@@ -1113,7 +1116,7 @@ async function loadVariants(st){
 }
 function wantCodec(u){try{const p=new URL(u).pathname.toLowerCase();if(/\.flac/.test(p))return"FLAC";if(/\.opus/.test(p))return"OPUS";if(/\.ogg$/.test(p))return"OGG";if(/\.aac/.test(p))return"AAC";if(/\.mp3/.test(p))return"MP3";return""}catch(e){return""}}
 function effBitrate(s){const b=s.bitrate||0;if(b>0)return b;const wc=wantCodec(s.url_resolved||s.url||"");if(wc==="FLAC")return 1024;if(/dance\.ogg|retrodance\.ogg/.test(s.url_resolved||""))return 160;return 0}
-function qualityLabel(s){const b=s.bitrate||0;const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c=""; /* Paso43: sin formato, solo el numero */const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return (c?c+" \u00b7 ":"")+bb+" kbps";return c||"—"} /* Paso43 */
+function qualityLabel(s){const b=effBitrate(s);const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c=""; /* Paso43: sin formato, solo el numero */const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return (c?c+" \u00b7 ":"")+bb+" kbps";return c||"—"} /* Paso43 */
 let variantsLoading=false;
 function qualityNum(s){const b=effBitrate(s);if(b>0)return String(b);
   /* Paso42: nunca "?" en la fila de calidades. Sin bitrate aun, se muestra el formato real. */
@@ -1126,7 +1129,7 @@ function renderQuality(){
   const curKey=current?streamKey(current.url_resolved||current.url):"";
   const seen=new Set();
   const uniq=[];
-  sibs.forEach(s=>{const l=qualityNum(s)+"|"+qualityLabel(s); if(!seen.has(l)){seen.add(l);uniq.push(s)}});
+  sibs.forEach(s=>{const l=streamKey(s.url_resolved||s.url); if(!seen.has(l)){seen.add(l);uniq.push(s)}}); /* Paso45: dedup por URL real normalizada, no por etiqueta (dos calidades distintas nunca se pisan) */
   if(uniq.length<=1){
     const s=uniq[0]||current||{};
     box.innerHTML=`<button type="button" class="qbtn on" disabled>${qualityNum(s)}</button><button type="button" class="qbtn" id="qReloadBtn" title="Buscar calidades">↻</button>`;
