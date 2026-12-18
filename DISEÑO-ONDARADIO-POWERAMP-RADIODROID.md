@@ -151,3 +151,31 @@ La prioridad es **radio musical en directo**. No se debe convertir en una app ge
 - RadioDroid: https://github.com/segler-alex/RadioDroid
 - Radio Arkiv: https://github.com/arkivx0/RadioArkiv
 - Poweramp: https://powerampapp.com/
+
+
+## Ecualización de auriculares: investigación AutoEq / OPRA
+
+Se evaluó el proyecto AutoEq y la base OPRA como fuente para perfiles de auriculares. AutoEq genera configuraciones de EQ a partir de mediciones de respuesta en frecuencia y publica resultados para distintos tipos de ecualizadores. OPRA consolida datos de fabricantes, productos y curvas EQ en una base consumible por software.
+
+Medición del snapshot consultado de OPRA (database_v1.jsonl): 12,636,? bytes (~12.6 MB), 19,538 registros en total, 714 fabricantes, 6,230 productos y 12,594 perfiles EQ. El recuento de perfiles es real del archivo consultado, no una estimación de perfiles únicos por modelo.
+
+El esquema de EQ de OPRA actualmente define parametric_eq, ganancia general gain_db y bandas ordenadas por prioridad. Los tipos incluyen peak_dip, high_shelf, low_shelf, low_pass, high_pass, band_pass y band_stop, con frecuencia, Q o pendiente según el tipo. Por tanto, no se puede importar fielmente toda la base al EQ gráfico fijo de diez bandas existente.
+
+### Licencia y atribución
+
+- El código del proyecto AutoEq declara licencia MIT, pero no asumir que todas las mediciones de terceros están cubiertas automáticamente por esa licencia.
+- OPRA declara el código bajo MIT y los datos de fabricante/producto/EQ bajo Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).
+- Para presentar un navegador de datos OPRA se exige incluir el logo OPRA, una breve descripción y enlace al repositorio. Cada preset debe acreditar al autor del perfil y enlazar OPRA. Las redistribuciones/adaptaciones de datos deben respetar ShareAlike.
+- La documentación de consumo pide no descargar repetidamente el JSONL desde GitHub. Para uso personal/no comercial indica su espejo; para productos comerciales recomienda mantener un espejo/cache propio.
+
+### Decisión técnica
+
+Usar OPRA como primera fuente de perfiles por su formato consumible y licencia de datos explícita, sujeto a cumplir atribución y ShareAlike. El archivo JSONL consultado pesa aproximadamente 12.6 MB; hay que diseñar descarga incremental/cache local, versión y checksum, búsqueda por fabricante/modelo y soporte offline. No incluir el dataset entero en el APK ni descargarlo automáticamente hasta evaluar tamaño comprimido, política de actualización y licencia final del producto.
+
+Para aplicar perfiles paramétricos de forma fiel se necesita un motor DSP paramétrico propio con filtros biquad y un AudioProcessor de Media3 que procese PCM. La API DefaultAudioSink.Builder.setAudioProcessors() admite procesadores PCM; no procesa audio passthrough/offload. La arquitectura deberá desactivar/evitar rutas que eludan el DSP cuando el usuario active EQ y validar MP3/AAC/HLS, carga CPU, latencia, clipping y cambios de perfil sin cortar la radio. DynamicsProcessing puede mantenerse como modo gráfico de diez bandas; no debe presentarse como equivalente exacto a los presets paramétricos OPRA.
+
+No se han descargado ni incorporado perfiles a OndaRadio, no se ha implementado DSP paramétrico y no se ha validado audio.
+
+## Web/PWA
+
+La reconstrucción web se especifica por separado en ARQUITECTURA-WEB-PWA-ONDARADIO.md. La web actual sigue siendo un monolito de index.html; se debe migrar por módulos, conservar GitHub Pages estático y añadir Service Worker con caché del shell, sin cachear streams de radio. No reemplazar la web actual hasta completar comparación y pruebas.
