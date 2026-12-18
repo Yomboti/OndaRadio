@@ -438,3 +438,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Se añadieron pruebas JUnit para bypass, boost de pico, preamp y pendiente low-pass. No se han ejecutado porque todavía no se compila.
 - Commits principales: fe9ff9c, f93670d, 2cdee08, 5f9898a, b4d985a, 69c209c, 5771761, 1531b52.
 - Estado: implementación estática guardada. Falta compilar, ejecutar pruebas, verificar URL HTTPS del espejo OPRA, buscar modelos reales, comprobar atribución visible, medir CPU/latencia y probar audio en teléfono. No declarar EQ terminado.
+
+- Temporizador Android: el reproductor ofrece 15/30/45/60/90/120 min y desactivar. PlaybackService guarda la hora límite, restaura el contador si el servicio vuelve a iniciarse y pausa el Player al vencer. La cuenta funciona mientras el servicio permanece activo; no incluye fade-out ni alarma exacta independiente si Android mata el servicio. Commits c74a2fe, 1eef47d, 7d2f229. Pendiente prueba real.
