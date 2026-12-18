@@ -552,3 +552,9 @@ Pendiente validar persistencia, duplicados, metadatos incompletos y volver a sin
 ## Ajustes de calidad Android
 
 La preferencia `or_bestq` se leía y afectaba la selección inicial, pero no existía control de usuario. Se añadió botón Ajustes y diálogo para activar/desactivar selección automática de la variante de mayor calidad, persistiendo el valor. La selección manual sigue disponible. Commit 2c5d6a5. Pendiente validar el comportamiento cuando la lista de variantes llega después de la primera reproducción.
+
+## Modularización web: parser PLS/M3U extraído y probado
+
+Se extrajo el parser puro a `playlist-resolver.js`, con API para parsear PLS/M3U y distinguir HLS `.m3u8`. La web lo carga antes del script principal y delega en él desde `parsePlaylistText`. El parser ordena FileN, conserva TitleN y EXTINF, resuelve rutas relativas, y rechaza entradas vacías, con espacios o protocolos distintos de HTTP/HTTPS. Commits 4fbd6b6 y efb9643.
+
+Se añadió package.json (sin dependencias) y Node test runner. Ejecución local del módulo/parser: 4/4 tests pasaron. Los tests cubren PLS, M3U, entradas inválidas y HLS. No se ejecutó aún la suite completa npm test ni navegador/Chrome; el test local se hizo sobre una copia de trabajo del módulo de la rama.
