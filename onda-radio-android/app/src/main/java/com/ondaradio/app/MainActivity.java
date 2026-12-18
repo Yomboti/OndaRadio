@@ -161,12 +161,19 @@ public class MainActivity extends Activity {
             if (playBtn != null && controller != null) {
                 playBtn.setText(controller.isPlaying() ? "⏸" : "▶");
             }
-            if (state == Player.STATE_READY && current != null) {
-                String key = current.uuid != null && !current.uuid.isEmpty()
-                        ? current.uuid : current.effectiveUrl();
-                if (!key.equals(lastHistoryKey)) {
-                    saveRecentStation(current);
-                    lastHistoryKey = key;
+            if (state == Player.STATE_READY && current != null && controller != null) {
+                androidx.media3.common.MediaItem playing = controller.getCurrentMediaItem();
+                String activeUrl = playing != null && playing.localConfiguration != null
+                        ? playing.localConfiguration.uri.toString() : "";
+                // No guardar la emisora recién seleccionada mientras todavía suena la anterior
+                // o mientras se resuelve una playlist PLS/M3U.
+                if (activeUrl.equals(current.effectiveUrl())) {
+                    String key = current.uuid != null && !current.uuid.isEmpty()
+                            ? current.uuid : current.effectiveUrl();
+                    if (!key.equals(lastHistoryKey)) {
+                        saveRecentStation(current);
+                        lastHistoryKey = key;
+                    }
                 }
             }
         }
