@@ -470,3 +470,6 @@ Se corrigió el seguimiento de metadatos en el monolito web:
 - El cambio de calidad reinicia el lector ICY y resuelve playlists antes de volver a sondear la canción.
 
 Commits de web de esta tanda: 122ede8, 4f779c3 y b78567c. Estado: código guardado y revisado estáticamente. No se ejecutó navegador, no se probó CORS ni reproducción y no se desplegó.
+
+
+Ajuste adicional del proveedor: la MediaSession ahora define explícitamente un PendingIntent de sesión hacia MainActivity mediante Builder.setSessionActivity(). Sin esto, la notificación personalizada podía no abrir la app al tocar su contenido. El cambio está guardado, pero requiere validación en dispositivo.
