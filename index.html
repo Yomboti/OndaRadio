@@ -495,6 +495,9 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="playlist-resolver.js"></script>
 <script src="station-model.js"></script>
 <script src="catalog-service.js"></script>
+<script src="station-adapters.js"></script>
+<script src="state-store.js"></script>
+<script src="web-playback-engine.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -549,7 +552,7 @@ async function getRealLink36(st){
   return null;
 }
 mpdRestore36(); refreshMirrors36(); setInterval(()=>refreshMirrors36(),15*60*1000);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store=window.OndaStateStore.createJsonStore(window.localStorage);
 
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
 const audio=$("#player");
@@ -671,20 +674,19 @@ function onSound46(st){
   _rbModes=[]; _rbModeIdx=0;
 }
 function startDirect46(st, mode, att, fail){
-  /* RB startDirect: let a=new Audio; if(cors) a.crossOrigin='anonymous'; handlers; a.src=url; a.play() */
   try{
-    const a=new Audio();
-    _rbAudio=a;
-    if(mode.cors){ try{ a.crossOrigin="anonymous"; }catch(e){} }
-    a.preload="none";
-    a.onplaying=()=>{ if(att===_rbAttempt){ onSound46(st); } };
-    a.onpause=()=>{ if(att===_rbAttempt) rbSyncUi46(false); }; /* Paso46 */
-    a.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!/♪|suena|no dice/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
-    a.onerror=()=>{ if(att===_rbAttempt){ fail(categorize46(a.error?a.error.code:0)); } };
-    a.src=mode.url;
-    const pr=a.play();
-    if(pr&&pr.catch) pr.catch(err=>{ if(att===_rbAttempt) fail(categorizePlay46(err)); });
-  }catch(e){ rbLog("startDirect exception", e&&e.message); fail("desconocido"); }
+    const attempt=window.OndaWebPlaybackEngine.createDirectAudio({
+      url:mode.url,
+      cors:!!mode.cors,
+      onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
+      onPause:()=>{if(att===_rbAttempt)rbSyncUi46(false);},
+      onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
+      onError:error=>{if(att===_rbAttempt)fail(categorize46(error?error.code:0));},
+      onPlayRejected:error=>{if(att===_rbAttempt)fail(categorizePlay46(error));}
+    });
+    _rbAudio=attempt.element;
+    attempt.start();
+  }catch(e){rbLog("startDirect exception",e&&e.message);fail("desconocido");}
 }
 function ensureHlsVideo46(){
   /* RB init(video): un <video> persistente recibido del componente; aqui se crea uno oculto reutilizable SOLO para HLS. */
@@ -842,45 +844,13 @@ function isNonMusicStation(s){
 }
 function qtext(){try{return ($("#q")&&$("#q").value)||""}catch(e){return ""}}
 async function loadAltStations(q,genreSel){
-  // Paso28 orden POR CANTIDAD: 1º Radio Browser (69.456) -> 2º laut.fm (17.162) -> 3º SomaFM (51)
-  const needle=(q||"").trim().toLowerCase();
-  const out=[];
-  // 2º) laut.fm — el que mas radio tiene despues de Radio Browser
-  try{
-    const d=await fetchJSON("https://api.laut.fm/stations",12000);
-    let arr=Array.isArray(d)?d.filter(x=>x&&x.active&&x.stream_url):[];
-    if(needle) arr=arr.filter(x=>((x.name||"")+" "+(x.display_name||"")+" "+((x.genres||[]).join(" "))+" "+(x.location||"")).toLowerCase().includes(needle));
-    arr.sort((a,b)=>(a.position||9999)-(b.position||9999));
-    arr.slice(0,150).forEach(x=>{
-      const genres=(x.genres||[]).join(",");
-      const location=(x.location||"").toLowerCase();
-      if(genreSel&&genreSel!=="fav"&&!genres.toLowerCase().includes(genreSel.toLowerCase()))return;
-      const selectedCountry=$("#countrySel").value.trim().toLowerCase();
-      if(selectedCountry&&!location.includes(selectedCountry))return;
-      if(isNonMusicStation({name:x.display_name||x.name,tags:genres}))return;
-      out.push({stationuuid:"laut-"+x.name,name:x.display_name||x.name,url:x.stream_url,url_resolved:x.stream_url,homepage:x.page_url||"",favicon:(x.images&&(x.images.station_120x120||x.images.station))||"",tags:genres.toLowerCase(),country:x.location||"",countrycode:"",language:"",votes:100000-(x.position||0),codec:"MP3",bitrate:128,hls:0,lastcheckok:1,altSource:"laut.fm (2º por cantidad)"});
-    });
-  }catch(e){}
-  // 3º) SomaFM — el ultimo recurso (51 canales curados)
-  try{
-    const d=await fetchJSON("https://somafm.com/channels.json",9000);
-    const chs=(d&&d.channels)||[];
-    chs.forEach(c=>{
-      if(!c||!c.id)return;
-      const somaText=((c.title||c.id)+" "+(c.genre||"")+" "+(c.description||"")).toLowerCase();
-      if(needle&&!somaText.includes(needle))return;
-      if(genreSel&&genreSel!=="fav"&&!((c.genre||"")+" "+(c.description||"")).toLowerCase().includes(genreSel.toLowerCase()))return;
-      const selectedCountry=$("#countrySel").value.trim().toLowerCase();
-      if(selectedCountry&&!["us","usa","united states","united states of america","estados unidos","eeuu"].includes(selectedCountry))return;
-      if(isNonMusicStation({name:c.title||c.id,tags:(c.genre||"")+" "+(c.description||"")}))return;
-      const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
-      const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
-      const br=/128/.test(pl.url||"")?128:(/256/.test(pl.url||"")?256:128);
-      const _pls=somaPlsUrl(pl);
-      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:_pls,url_resolved:_pls,homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
-    });
-  }catch(e){}
-  return out;
+  return window.OndaStationAdapters.fetchFallbackStations({
+    fetchJson:fetchJSON,
+    query:q,
+    genre:genreSel,
+    country:($("#countrySel")&&$("#countrySel").value||"").trim(),
+    isPlayableStation:station=>window.OndaStationModel.isPlayableStation(station)
+  });
 }
 async function load(){
   const list=$("#list");
