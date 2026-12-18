@@ -41,6 +41,21 @@ try {
     return urls;
   });
   console.log("SomaFM PLS CORS OK; servidores oficiales:", playlist.join(" | "));
+  for (const url of playlist) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(url, { headers: { Range: "bytes=0-2047" }, signal: controller.signal });
+      const reader = response.body && response.body.getReader ? response.body.getReader() : null;
+      const first = reader ? await reader.read() : null;
+      console.log("SomaFM HTTP probe:", url, "status=", response.status, "type=", response.headers.get("content-type"), "bytes=", first && first.value ? first.value.byteLength : 0);
+      if (reader) await reader.cancel().catch(() => {});
+    } catch (error) {
+      console.log("SomaFM HTTP probe failed:", url, error.name);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
   const mp3Support = await page.evaluate(() => new Audio().canPlayType("audio/mpeg"));
   console.log("Compatibilidad MP3 del Chromium de prueba:", mp3Support || "no declarada");
   await page.evaluate(urls => {
@@ -64,7 +79,7 @@ try {
             resolve(value);
           };
           audio.addEventListener("playing", () => finish("playing"), { once: true });
-          audio.addEventListener("error", () => finish("error:" + (audio.error ? audio.error.code : "unknown")), { once: true });
+          audio.addEventListener("error", () => finish("error:" + (audio.error ? audio.error.code + ":" + audio.error.message : "unknown") + ":network=" + audio.networkState + ":ready=" + audio.readyState), { once: true });
           audio.src = url;
           timer = setTimeout(() => finish("timeout"), 7000);
           try { audio.play().catch(error => finish("reject:" + error.name)); }
