@@ -252,3 +252,8 @@ El Service Worker pasó a `ondaradio-shell-v4` y precachea `apple-touch-icon.png
 Se extrajo la construcción de parámetros de Radio Browser a `catalog-query.js`. El módulo mantiene el mismo contrato anterior: topvote por defecto, orden elegido, reverse salvo orden alfabético, y cambio a búsqueda al introducir texto/país/género. El pseudo-filtro local `fav` nunca se envía como etiqueta al directorio. `index.html` delega ahora `currentParams()` a este módulo.
 
 Se añadieron pruebas para parámetros por defecto, combinación de búsqueda/país/género, orden alfabético y codificación segura. El módulo se valida en CI, se incluye en el empaquetado estático y en el precache del Service Worker. El shell pasa a `ondaradio-shell-v5` por este nuevo recurso. Pendiente validar consultas reales en Chrome Android.
+
+
+### CI del módulo de consultas
+
+GitHub Actions run `50376483531` terminó `success` en commit `d7a45b124ef4e52096eb5ed2d7bd581676e89cea`. Pasaron `npm test` y `npm run build:web`; el artefacto `ondaradio-web-preview-d7a45b124ef4e52096eb5ed2d7bd581676e89cea` se subió correctamente (58,862 bytes; artifact ID `17261602496`). La rama está 368 commits por delante de `main` y 0 por detrás; no se ha integrado ni publicado.
