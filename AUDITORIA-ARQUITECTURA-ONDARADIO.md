@@ -621,3 +621,7 @@ Se añadieron cinco pruebas Node: respuesta primaria, reintento, fallback despu�
 Commits: `e8a4d855` (servicio), `45cda9fb` (tests), `607f4343` (integración), `3391e119` (precache), `532b3c40` (configuración CI). GitHub Actions run 100 para el commit `532b3c40` quedó en estado `queued` al actualizar este documento; esperar resultado antes de marcarlo aprobado.
 
 Pendiente: prueba real con endpoints Radio Browser/laut.fm/SomaFM, comprobar equivalencia de resultados y errores en Chrome Android, y extraer los adaptadores de cada fuente. El catálogo está parcialmente modularizado; la UI y el reproductor siguen dentro del monolito.
+
+### Resultado posterior de CI
+
+La ejecución GitHub Actions **run 100** para el commit `532b3c40` terminó `success`. El job `node-tests` y su paso `Run web and policy tests` terminaron correctamente. Esto valida los chequeos de sintaxis configurados y los tests Node, incluidos los cinco casos de `catalog-service.test.js` y los cuatro de `station-model.test.js`. No valida todavía el navegador, las APIs externas ni la reproducción real.
