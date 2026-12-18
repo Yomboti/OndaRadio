@@ -283,3 +283,12 @@ Se sustituyó esa conexión incompleta por el mecanismo oficial de Media3: Sessi
 Se eliminó el arranque vacío de startForegroundService desde onCreate: ahora la UI establece la conexión de sesión y el servicio se inicia como foreground al recibir la orden de reproducción, cuando ya puede mostrar la notificación de reproducción.
 
 Validación: revisión estática del código y contraste con la guía/API oficial de Media3. No se compiló ni probó en dispositivo. La actualización de metadatos de canción hacia MediaSession todavía no está resuelta; el título se actualiza en la UI, pero no se ha validado el título dinámico en notificación/pantalla bloqueada.
+
+
+## Carrera de metadatos ICY y consulta de canción — 18-12-2026
+
+Se detectó que las respuestas de IcyReader y las consultas periódicas de canción podían llegar después de cambiar de emisora y sobrescribir el título/caratula de la nueva estación. El hilo de sondeo también consultaba current de forma dinámica, por lo que no quedaba asociado a la estación para la que había sido iniciado.
+
+Corrección aplicada: cada callback ICY y cada resultado de consulta ahora conserva la estación solicitada; antes de actualizar la UI se comprueba sameStation(current, expectedStation). El sondeo periódico queda asociado a la estación que lo inició y termina cuando deja de ser la estación activa o se interrumpe. Las variables de artista/título/fuente se actualizan dentro del callback UI después de validar identidad.
+
+Validación: revisión estática de los caminos de callbacks. No se ejecutó en teléfono ni se simuló una carrera real.
