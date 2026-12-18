@@ -1656,5 +1656,13 @@ document.addEventListener("click",e=>{const m=$("#dotsMenu");if(m&&m.classList.c
 
 buildGenres();loadCountries().then(load);updateDownloadLinks();setTimeout(()=>{try{if(!document.querySelector(".st")&&!shownOnlyFavs)load()}catch(e){}},4000);
 </script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .catch(error => console.warn("OndaRadio: no se pudo activar el modo PWA", error));
+  }, { once: true });
+}
+</script>
 </body>
 </html>
