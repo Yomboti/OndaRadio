@@ -1,0 +1,28 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {buildCatalogQuery}=require("../catalog-query.js");
+
+test("default catalog query keeps top-voted ordering and legacy parameters",()=>{
+  assert.deepEqual(buildCatalogQuery({sort:"votes"}),{
+    mode:"topvote",
+    qs:"hidebroken=true&limit=80&order=votes&reverse=true"
+  });
+});
+test("search combines query, country and non-exact music genre",()=>{
+  assert.deepEqual(buildCatalogQuery({query:"salsa",country:"Cuba",genre:"latin",sort:"clickcount"}),{
+    mode:"search",
+    qs:"hidebroken=true&limit=80&order=clickcount&reverse=true&name=salsa&country=Cuba&tag=latin&tagExact=false"
+  });
+});
+test("name sorting omits reverse and favorite pseudo-genre is not sent to directory",()=>{
+  assert.deepEqual(buildCatalogQuery({sort:"name",genre:"fav"}),{
+    mode:"topvote",
+    qs:"hidebroken=true&limit=80&order=name"
+  });
+});
+test("query parameters are safely encoded",()=>{
+  const result=buildCatalogQuery({query:"rock & roll",genre:"classic rock"});
+  assert.match(result.qs,/name=rock\+%26\+roll/);
+  assert.match(result.qs,/tag=classic\+rock/);
+});
