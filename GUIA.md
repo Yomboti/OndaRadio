@@ -307,3 +307,12 @@ Del usuario, para guiar el diseño de la app:
 - Cada cambio de código pasa **validación de sintaxis JS** (parser externo) y se comprueba en la URL pública de GitHub Pages tras la publicación.
 - Variantes comprobadas contra el servidor real: Dance Wave (Icecast `status-json.xsl`: FLAC 1024, OGG 160, MP3 128, OPUS 96, AAC 64), Radio Paradise (AAC 320/192/128/64, MP3 320/192, FLAC), Radio Caroline (decenas de entradas; las IP:puerto se relegan).
 - iTunes/Deezer responden con CORS para carátula y preview de 30 s.
+
+
+## Paso 29 — Inicio automático y recuperación de reproducción (18-12-2026)
+
+- Al tocar una emisora, se registra la intención de reproducir y se llama a `audio.play()` inmediatamente dentro de la acción del usuario; no se espera a que terminen las consultas de metadatos o variantes.
+- Se conserva esa intención durante la carga de nuevas calidades. Si el selector cambia la URL mientras el primer `play()` sigue pendiente, la nueva señal vuelve a recibir una orden de reproducción.
+- El botón ▶/⏸ cambia explícitamente la intención: reproducir/reanudar o pausar. Los cambios automáticos de URL ya no se confunden con una pausa solicitada por el usuario.
+- La recuperación espera a que termine la búsqueda de variantes y prueba alternativas no intentadas. Los errores del elemento de audio ya no dependen de que esté en un estado de reproducción específico para intentar la siguiente variante.
+- Validación realizada: sintaxis JavaScript del script principal. Pendiente: comprobar reproducción real en Chrome Android con emisoras de distintos servidores y protocolos; no se declara todavía que todas las emisoras estén verificadas.
