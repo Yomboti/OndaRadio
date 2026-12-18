@@ -582,3 +582,5 @@ Limitación: el umbral de 30 s puede ser agresivo en redes lentas o HLS con mani
 - Android ContentPolicy: añadí pruebas JUnit para admisión por géneros musicales, rechazo por metadatos religiosos aunque también indiquen música, exclusión de noticias/deportes/talk/podcast, normalización de acentos y límites de palabras. Archivo `ContentPolicyTest.java`. Pendiente ejecutar con Gradle cuando comience la compilación.
 
 - Android RadioBrowserRepository: parser PLS/M3U endurecido. Ordena `FileN`, admite URLs relativas M3U, ignora comentarios/EXTINF, rechaza espacios y esquemas distintos de HTTP(S), y `absolutize` ya no devuelve entradas inválidas como si fueran URLs. Se hicieron package-private dos helpers y se añadieron tres tests JUnit. Commits `ab0e3156`, `49f04162`. Pendiente ejecutar Gradle.
+
+- Hallazgo crítico PLS Android: `getTextFromStream()` concatenaba todas las líneas sin separadores, por lo que `File1=...`, `File2=...` podían quedar unidos y el parser no detectar entradas. Ahora conserva `\n` entre líneas antes del parseo. Commit `8b715ce1`. Pendiente probar con playlists reales SomaFM y otras fuentes.
