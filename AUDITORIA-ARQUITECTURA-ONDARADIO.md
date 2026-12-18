@@ -578,3 +578,5 @@ Limitación: el umbral de 30 s puede ser agresivo en redes lentas o HLS con mani
 - Recuperación manual: si una señal queda en error o el watchdog la detiene (Player IDLE/ENDED), el botón Play vuelve a enviar la emisora completa en vez de llamar `play()` sobre una sesión detenida. Commit `89ee516`. Pendiente prueba en teléfono.
 
 - Notificaciones Android 13+: se declaró POST_NOTIFICATIONS y MainActivity solicita permiso al abrirse; si se deniega, informa que los controles de radio pueden no aparecer en la bandeja. En Android 12 no solicita permiso. Commits `0dcd9ff`, `87da97f`. Pendiente probar permisos concedidos/denegados en API 33+.
+
+- Android ContentPolicy: añadí pruebas JUnit para admisión por géneros musicales, rechazo por metadatos religiosos aunque también indiquen música, exclusión de noticias/deportes/talk/podcast, normalización de acentos y límites de palabras. Archivo `ContentPolicyTest.java`. Pendiente ejecutar con Gradle cuando comience la compilación.
