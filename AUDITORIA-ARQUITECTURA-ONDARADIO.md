@@ -244,3 +244,31 @@ La primera versión del filtro solo rechazaba palabras de exclusión y podía ac
 ### Estado de la instrucción de compilación
 
 No se ejecutó Gradle, no se generó APK y no se publicó web. El workflow APK en esta rama permanece protegido con activación manual y confirmación explícita. Los builds históricos en `main` son anteriores a esta regla y no forman parte de esta continuación.
+
+
+## Auditoría de reproducción Android — 18-12-2026 (segunda pasada)
+
+### Hallazgos confirmados en el código
+
+- PlaybackService recibía ACTION_PLAY_STATION desde MainActivity con nombre, URL, UUID y HLS, pero no recibía las etiquetas ni la página oficial de la emisora. El servicio vuelve a aplicar Station.isMusic(), que depende de esos metadatos. Por tanto, una emisora musical podía ser rechazada dentro del servicio aunque la interfaz ya la hubiera admitido.
+- Las variantes transmitidas al servicio eran solo URLs y se reconstruían sin etiquetas ni página oficial; la misma validación podía rechazarlas.
+- Los reintentos de red demorados consultaban currentStation al ejecutarse, no la estación que había originado el error. Una selección nueva durante la espera podía hacer que un error antiguo reintentara la estación nueva.
+- El salto demorado a una variante capturaba la variante, pero no comprobaba que el usuario no hubiera seleccionado otra emisora antes de ejecutarse.
+- El contador de reintentos se reiniciaba dentro del listener de estado solo si había callback de interfaz conectado.
+
+### Correcciones aplicadas en la rama de auditoría
+
+- MainActivity ahora pasa también tags y homepage al servicio.
+- PlaybackService reconstruye esos metadatos en la estación y en cada variante recibida por intent.
+- La lista de variantes se filtra por política musical, URL válida y duplicados antes de aceptarse.
+- Cada nueva selección incrementa un identificador de generación e invalida los callbacks demorados anteriores.
+- Los reintentos comprueban que siguen perteneciendo a la misma generación y estación/URL que produjo el error.
+- El salto a una variante comprueba la generación y que la estación siga siendo la seleccionada antes de iniciar la URL.
+- El reinicio del contador de reintentos ya no depende de que la interfaz tenga un callback conectado.
+
+### Validación y límites
+
+- Se revisaron las rutas de llamada MainActivity.playStation → playInternal → sendPlay → PlaybackService.onStartCommand → playStation.
+- Se verificó estáticamente que los metadatos se envían y reconstruyen, y que los callbacks demorados están protegidos por generación.
+- No se compiló Java, no se ejecutó Gradle, no se reprodujo audio en el Xiaomi y no se ejecutó una prueba automatizada de concurrencia. Estas correcciones son revisión de código pendiente de validación en dispositivo.
+- Sigue pendiente revisar recuperación de errores HTTP por clase de estado, timeout/stream congelado, audio focus, reconexión tras pérdida de red, liberación del servicio y la ruta de control desde MediaSession.
