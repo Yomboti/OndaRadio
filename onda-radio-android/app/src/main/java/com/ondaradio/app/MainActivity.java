@@ -1334,19 +1334,21 @@ public class MainActivity extends Activity {
             if (expectedStation != null && (!sameStation(current, expectedStation)
                     || current == null
                     || !expectedStation.effectiveUrl().equals(current.effectiveUrl()))) return;
+            boolean trackChanged = !parts[0].equals(songArtist) || !parts[1].equals(songTitle);
             songArtist = parts[0];
             songTitle = parts[1];
             songSource = src;
-            currentArtworkUrl = "";
             if (songTitleView != null) songTitleView.setText(songTitle.isEmpty() ? "En vivo" : songTitle);
             if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist);
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
-            // El título se refleja en la UI; la sincronización con MediaSession queda pendiente.
             String q = (songArtist + " " + songTitle).trim();
-            sendNowPlayingMetadata(songTitle, songArtist, null);
-            if (!q.isEmpty()) {
-                final long artGeneration = ++artworkGeneration;
-                fetchArtwork(q, expectedStation, artGeneration);
+            if (trackChanged) {
+                currentArtworkUrl = "";
+                sendNowPlayingMetadata(songTitle, songArtist, null);
+                if (!q.isEmpty()) {
+                    final long artGeneration = ++artworkGeneration;
+                    fetchArtwork(q, expectedStation, artGeneration);
+                }
             }
         });
     }
