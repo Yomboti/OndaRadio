@@ -195,3 +195,13 @@ Se añadió `package.json` con `node --test tests/*.test.js` y `tests/playlist-r
 El primer módulo de dominio ya está creado e integrado: `station-model.js`. La carga web, la selección de favoritos y el inicio de reproducción usan su normalizador y la admisión musical central. El Service Worker precachea este módulo. Se añadieron pruebas específicas y comprobación de sintaxis en CI. Esto actualiza el inventario anterior que indicaba que aún no existían módulos JS extraídos: además de `content-policy.js` y `playlist-resolver.js`, ahora existe `station-model.js`.
 
 Siguiente extracción recomendada: separar el acceso al catálogo y sus fuentes (`Radio Browser`, `laut.fm`, `SomaFM`) en un servicio independiente, conservando la API de UI actual hasta completar pruebas de equivalencia. Después migrar el estado/persistencia y finalmente el motor de reproducción. No reemplazar el shell ni retirar el monolito hasta validar cada flujo.
+
+## Servicio de catálogo desacoplado — 18-12-2026
+
+Se añadió `catalog-service.js` y se integró en `index.html`. La función `loadCatalog()` recibe las funciones de consulta primaria y fallback por inyección, aplica reintentos configurables, normaliza con `station-model.js` y filtra mediante la política musical central. Devuelve fuente y emisoras para que la UI solo presente resultados. La carga de Radio Browser, los reintentos y el cambio a fuentes alternativas dejaron de estar escritos directamente dentro de la función de interfaz `load()`.
+
+Se añadieron cinco pruebas Node: respuesta primaria, reintento, fallback después de fallo, rechazo de emisoras no musicales/no verificadas y conservación del comportamiento cuando la respuesta primaria es una lista vacía. Se añadió comprobación `node --check catalog-service.js` a `npm test`, y el Service Worker precachea el módulo.
+
+Commits: `e8a4d855` (servicio), `45cda9fb` (tests), `607f4343` (integración), `3391e119` (precache), `532b3c40` (configuración CI). GitHub Actions run 100 para el commit `532b3c40` quedó en estado `queued` al actualizar este documento; esperar resultado antes de marcarlo aprobado.
+
+Pendiente: prueba real con endpoints Radio Browser/laut.fm/SomaFM, comprobar equivalencia de resultados y errores en Chrome Android, y extraer los adaptadores de cada fuente. El catálogo está parcialmente modularizado; la UI y el reproductor siguen dentro del monolito.
