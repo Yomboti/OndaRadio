@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -14,7 +13,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.IBinder;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -189,7 +187,9 @@ public class MainActivity extends Activity {
         future.addListener(() -> {
             try {
                 MediaController connected = future.get();
-                if (controllerFuture != future || isFinishing() || isDestroyed()) {
+                if (controllerFuture != future) return;
+                if (isFinishing() || isDestroyed()) {
+                    controllerFuture = null;
                     MediaController.releaseFuture(future);
                     return;
                 }
