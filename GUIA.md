@@ -444,3 +444,8 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Canciones guardadas: el corazón del reproductor ya añade/quita canciones detectadas por metadata ICY/API, persistiendo artista, título, emisora y datos para volver a sintonizarla en directo. Se añadió SavedSongsActivity con quitar individual/borrar todo y acceso desde Historial. No descarga ni reproduce la canción como archivo; el botón vuelve a la emisora en directo. Commits 0e32cf2, aca736d, 958468a, 44bff87, 28072c7, 665fbac. Pendiente prueba.
 
 - Ajustes Android: se añadió una pantalla de ajustes de reproducción con la preferencia antes inaccesible «Elegir automáticamente la mejor calidad», guardada en SharedPreferences y aplicada al iniciar/cargar variantes. La selección manual sigue disponible. Commit 2c5d6a5. Pendiente probar alternancia y persistencia.
+
+## Web: módulo de playlists y pruebas
+
+- Se extrajo el parser PLS/M3U a playlist-resolver.js, compartido por la web y Node mediante CommonJS/Browser global. Soporta FileN ordenado, títulos PLS, EXTINF de M3U, rutas relativas y rechazo de protocolos no HTTP/HTTPS o entradas con espacios. index.html carga el módulo antes del reproductor. Commits 4fbd6b6 y efb9643.
+- Se añadió package.json con Node test runner y tests/playlist-resolver.test.js. Prueba local ejecutada: 4/4 casos pasaron (PLS orden/títulos, M3U EXTINF/rutas relativas, entradas malformadas y distinción HLS). No se probó aún la página completa en Chrome.
