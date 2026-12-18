@@ -60,3 +60,14 @@ test("HLS network fatal errors are surfaced and stale callbacks ignored",()=>{
  current=false;handlers.error("error",{fatal:true,type:"network"});assert.deepEqual(events,["red"]);
  attempt.destroy();
 });
+
+test("HLS limits media recovery and escalates after the configured retries",()=>{
+ const handlers={},events=[];
+ class FakeHls{static Events={ERROR:"error",MANIFEST_PARSED:"manifest",MEDIA_ATTACHED:"attached"};static ErrorTypes={MEDIA_ERROR:"media",NETWORK_ERROR:"network"};static isSupported(){return true;}constructor(){this.recovered=0;}on(n,f){handlers[n]=f;}attachMedia(){}loadSource(){}recoverMediaError(){this.recovered++;}destroy(){}}
+ const video={play(){return Promise.resolve();},pause(){},removeAttribute(){},load(){}};
+ const attempt=createHlsPlayback({Hls:FakeHls,video,url:"https://radio.example/a.m3u8",maxMediaRetries:2,onError:d=>events.push(d)});
+ for(let i=0;i<3;i++)handlers.error("error",{fatal:true,type:"media"});
+ assert.equal(attempt.controller.recovered,2);
+ assert.deepEqual(events,["formato no soportado"]);
+ attempt.destroy();
+});
