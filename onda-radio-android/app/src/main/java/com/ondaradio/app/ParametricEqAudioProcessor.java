@@ -272,6 +272,30 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         }
     }
 
+    static double frequencyResponseDb(Band[] bands, float preampDb,
+                                      boolean enabled, int sampleRate, double frequencyHz) {
+        if (!enabled || sampleRate <= 0) return 0.0;
+        double frequency = Math.max(10.0, Math.min(sampleRate * 0.45, frequencyHz));
+        double magnitude = Math.pow(10.0, clamp(preampDb, -24f, 12f) / 20.0);
+        if (bands != null) {
+            for (Band band : bands) {
+                for (Coefficients coefficients : buildAll(band, sampleRate)) {
+                    double w = 2.0 * Math.PI * frequency / sampleRate;
+                    double z1r = Math.cos(w), z1i = -Math.sin(w);
+                    double z2r = Math.cos(2.0*w), z2i = -Math.sin(2.0*w);
+                    double nr = coefficients.b0 + coefficients.b1*z1r + coefficients.b2*z2r;
+                    double ni = coefficients.b1*z1i + coefficients.b2*z2i;
+                    double dr = 1.0 + coefficients.a1*z1r + coefficients.a2*z2r;
+                    double di = coefficients.a1*z1i + coefficients.a2*z2i;
+                    double denominator = Math.hypot(dr,di);
+                    if (denominator > 1.0e-12) magnitude *= Math.hypot(nr,ni)/denominator;
+                }
+            }
+        }
+        if (magnitude <= 1.0e-12) return -48.0;
+        return Math.max(-48.0, Math.min(24.0, 20.0*Math.log10(magnitude)));
+    }
+
     private static ArrayList<Coefficients> buildAll(Band band, int rate) {
         ArrayList<Coefficients> out = new ArrayList<>();
         if (band == null || band.type == null) return out;
