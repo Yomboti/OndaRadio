@@ -601,3 +601,13 @@ Limitación: el umbral de 30 s puede ser agresivo en redes lentas o HLS con mani
 - Artifact: `OndaRadio-debug-apk` (ID `17255218497`), ZIP de 6,148,384 bytes; contiene `app-debug.apk` de 6,485,589 bytes. SHA-256 del APK: `0d76640ad13f7fed210a8f637ade49055ed3f5dacab6f043671b105e0b41fe4e`.
 - CI web run 82 en el mismo commit también terminó `success`.
 - Esto confirma compilación y tests unitarios en GitHub Actions, no funcionamiento en un teléfono. Pendiente instalar en Xiaomi Mi 10T Pro y validar reproducción, SomaFM, notificación, pantalla apagada, Bluetooth/llamadas, temporizador y EQ con audio real.
+
+## Avance de reconstrucción web — modelo canónico de emisoras (18-12-2026)
+
+Se creó `station-model.js` como primera pieza del dominio de catálogo. Normaliza emisoras de Radio Browser, laut.fm, SomaFM y favoritos a un contrato común sin eliminar los campos originales que el reproductor todavía utiliza: `stationuuid`, `name`, `url`, `url_resolved`, `streamUrl`, `homepage`, `favicon`, `tags`, `country`, `countrycode`, `language`, `codec`, `bitrate`, `hls` y `source`.
+
+La función `isPlayableStation()` exige una URL HTTP(S) y aplica `OndaContentPolicy.isAllowedMusicStation()`. El monolito web ya carga el módulo y lo usa en el límite de catálogo, en favoritos y antes de reproducir; por tanto, no es solo un módulo aislado. `sw.js` incluye el nuevo archivo en el precache del shell. Se añadieron cuatro tests Node para normalización, identificación de SomaFM, admisión/rechazo y registros inválidos. `package.json` ejecuta `node --check station-model.js` y la suite `node --test`.
+
+Commits de esta etapa: `a1ec937a` (módulo), `ccd31998` (tests), `f7f2933e` (integración web), `837743da` (precache PWA) y `a219e16a` (CI syntax check). El workflow web para `a219e16a` fue observado en estado `queued`; todavía no declarar los tests aprobados hasta obtener su conclusión final.
+
+Limitación: este paso normaliza el modelo y centraliza la admisión, pero aún no separa el catálogo completo ni el motor de reproducción del `index.html`. No se ha probado en navegador ni en GitHub Pages.
