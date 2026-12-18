@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'onda-radio-android/**'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 jobs:
   build:
@@ -13,13 +14,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK 35
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Build debug APK
         working-directory: onda-radio-android
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-          gradle wrapper --gradle-version 8.7 || true
+          gradle wrapper --gradle-version 8.7
           ./gradlew :app:assembleDebug --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
