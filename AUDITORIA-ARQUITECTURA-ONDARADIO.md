@@ -473,3 +473,19 @@ Commits de web de esta tanda: 122ede8, 4f779c3 y b78567c. Estado: código guarda
 
 
 Ajuste adicional del proveedor: la MediaSession ahora define explícitamente un PendingIntent de sesión hacia MainActivity mediante Builder.setSessionActivity(). Sin esto, la notificación personalizada podía no abrir la app al tocar su contenido. El cambio está guardado, pero requiere validación en dispositivo.
+
+
+## Revisión posterior: EQ inicialización, carreras de carátulas y primera PWA offline
+
+### EQ Android
+La pantalla EqualizerActivity leía las bandas personalizadas de SharedPreferences, pero inmediatamente seleccionaba el preset Plano. El callback del Spinner podía sustituir los valores recuperados sin que el usuario eligiera nada. Se corrigió para iniciar en Personalizado y omitir el evento inicial. Commit e4ebc7f.
+
+El servicio usa DynamicsProcessing (Android 9/API 28+) con diez bandas post-EQ vinculadas a la sesión de audio; esto es un EQ gráfico, no un motor paramétrico OPRA. Persistencia de valores está implementada en PlaybackService. Falta validar que el efecto esté realmente insertado en la ruta audible del ExoPlayer, que el ID de sesión sea correcto en todos los codecs/salidas y que no haya clipping. No se marca EQ como terminado.
+
+### Carátulas
+setArt() tenía una descarga en segundo plano que podía completar después de cambiar de estación y pintar una carátula antigua. Ahora valida artworkGeneration y URL contra favicon/caratula de la estación actual. downloadBitmap() cierra la conexión HTTP y decodifica con muestreo 2 para reducir presión de memoria. Commit 45a7729. Pendiente prueba con cambios rápidos y URLs lentas.
+
+### Primera capa PWA
+Se creó sw.js y se registró desde index.html. La caché tiene versión, precachea shell (./, index.html, manifest), usa network-first para navegación y cache-first solo para recursos estáticos del mismo origen. No intercepta solicitudes de audio/medios, streams ni JSON/API. Commits c7f3451 y 7ed4a98.
+
+Esta es una primera capa de shell offline, no la PWA completa: todavía faltan probar instalación/actualización/offline en Chrome, asegurar compatibilidad de scope en GitHub Pages, migrar módulos y comprobar que los datos locales/favoritos funcionan sin red. No se ha desplegado.
