@@ -1141,12 +1141,15 @@ function renderQuality(){
 async function switchQuality(s){
   if(!s||!s.url_resolved)return;const wasPlaying=!audio.paused;
   s=applyPreferredStream(s);
-  try{ const _r=await resolveStreamUrl(s.url_resolved||s.url); if(_r&&_r.url) s=Object.assign({},s,{url_resolved:_r.url,url:_r.url}); }catch(e){}
+  /* Paso44: reproducir YA la señal tocada. El resolver solo acteua si la URL es una playlist
+     (.pls/.m3u, que playWithModes39 tampoco mete en <audio>); las demas senales directas van
+     directas al motor de modos. Antes: un fetch de prueba de hasta 4 s bloqueaba el cambio y,
+     si la senal vieja seguia sonando en ese rato, el intento nuevo nacia cortado. */
   current=Object.assign({},current,s);playWithModes39(s.url_resolved||s.url);
   if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
   /* Paso40: sin play duplicado — playWithModes39 ya reproduce si venia sonando */
   renderQuality();buildLinksPanel();pollSong();
-  toast("Señal: "+qualityLabel(s)+" 🔊");
+  toast("Señal: "+qualityLabel(s)+" 🔊"); /* Paso44: el motor confirma al sonar; si falla, el aviso de error manda */
 }
 async function maybePickBest(){
   if(!bestQualityPref||!siblingList||siblingList.length<=1||!current)return;
