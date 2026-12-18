@@ -121,10 +121,10 @@ public class ParametricEqActivity extends Activity {
             }
         }
         if (bandRows.isEmpty()) {
-            addBand(ParametricEqAudioProcessor.PEAK, 80, 0, 1, 1);
-            addBand(ParametricEqAudioProcessor.PEAK, 250, 0, 1, 1);
-            addBand(ParametricEqAudioProcessor.PEAK, 1000, 0, 1, 1);
-            addBand(ParametricEqAudioProcessor.PEAK, 6000, 0, 1, 1);
+            addBand(ParametricEqAudioProcessor.PEAK, 80, 0, 1, 12);
+            addBand(ParametricEqAudioProcessor.PEAK, 250, 0, 1, 12);
+            addBand(ParametricEqAudioProcessor.PEAK, 1000, 0, 1, 12);
+            addBand(ParametricEqAudioProcessor.PEAK, 6000, 0, 1, 12);
         }
 
         Button opra = button("Buscar perfiles de auriculares · OPRA");
@@ -137,7 +137,7 @@ public class ParametricEqActivity extends Activity {
                 Toast.makeText(this, "Máximo 16 bandas.", Toast.LENGTH_SHORT).show();
                 return;
             }
-            addBand(ParametricEqAudioProcessor.PEAK, 1000, 0, 1, 1);
+            addBand(ParametricEqAudioProcessor.PEAK, 1000, 0, 1, 12);
         });
         root.addView(add, new LinearLayout.LayoutParams(-1, dp(46)));
 
