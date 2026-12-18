@@ -126,3 +126,41 @@ música y calidad de señal** (combinando parámetros). Debe:
 - Radio Browser: de1.api.radio-browser.info/json (+ /servers espejos dinámicos).
 - laut.fm: api.laut.fm/stations · SomaFM: somafm.com/channels.json.
 - Dance Wave! da “Connection refused” (límite permanente de su servidor).
+
+
+## 7. ACTUALIZACIÓN DE CONTINUIDAD — 2026-12-18
+
+La decisión vigente sustituye el enfoque anterior de «web terminada y APK después»:
+
+- Se desarrollan dos productos coordinados: Android nativo y una web/PWA reconstruida desde cero, con la misma identidad, navegación y experiencia de reproductor.
+- Poweramp es la referencia principal de diseño/audio; RadioDroid/Radio Browser es la referencia de descubrimiento y organización de emisoras.
+- Regla permanente: solo emisoras musicales. Exclusión total de religión en cualquier forma, además de noticias, deportes, debates, podcasts, comedia y programas hablados.
+- La web actual se conserva como referencia y banco de pruebas, no como diseño final. No borrar funciones útiles sin inventariarlas y validar reemplazos.
+- No compilar ni generar APK intermedios. La compilación se reserva para el hito final autorizado.
+
+### Auditoría inicial del repositorio (18-12-2026)
+
+- El árbol actual tiene 35 rutas. La web está en index.html en la raíz (no radio-app/index.html); Android está en onda-radio-android/.
+- index.html es un archivo monolítico de aproximadamente 126.5 KB/1,643 líneas.
+- Android contiene MainActivity.java (~73 KB), PlaybackService.java, RadioBrowserRepository.java, Station.java, IcyReader.java y EqualizerActivity.java.
+- El árbol no muestra un conjunto de pruebas automatizadas ni un service worker web; no prometer offline/PWA completa hasta implementarlo y probarlo.
+- Hallazgo crítico: Station.isMusic() y el filtro web isNonMusicStation() no cubren todavía exclusión religiosa. Debe corregirse en ambas plataformas con vocabulario normalizado, pruebas y revisión de casos dudosos.
+- Hallazgo de documentación: el README Android dice que el EQ está pendiente, aunque ya hay código para EQ de 10 bandas; su funcionamiento real en el teléfono sigue sin validarse.
+- Hallazgo de automatización: el workflow anterior se disparaba con cada push Android. En la rama de auditoría se protege para que solo admita ejecución manual con confirmación explícita. No ejecutarlo antes de la autorización final.
+- Hay varias ejecuciones APK exitosas el 18-12-2026 (incluyendo 50312934186), anteriores a esta instrucción de no compilar. Son evidencia de compilación, no de funcionamiento completo ni de validación en el Xiaomi.
+
+### Documento técnico nuevo
+
+AUDITORIA-ARQUITECTURA-ONDARADIO.md registra inventario, hallazgos, arquitectura objetivo, plan sin compilación y criterios de calidad. Mantenerlo actualizado junto con este flujo.
+
+### Siguiente orden de trabajo
+
+1. Terminar auditoría línea por línea de web y Android.
+2. Definir contratos/modelos de datos y diseño UX común.
+3. Corregir filtros solo-musicales y exclusión religiosa en web y Android, con pruebas.
+4. Modularizar gradualmente sin perder el motor de radio ni las funciones verificadas.
+5. Diseñar y reconstruir la web/PWA desde cero mientras se organiza la app nativa.
+6. Implementar y probar cada módulo sin compilar APK.
+7. Auditoría final; solo entonces pedir autorización para compilar.
+
+El detalle técnico y los hallazgos están en AUDITORIA-ARQUITECTURA-ONDARADIO.md.
