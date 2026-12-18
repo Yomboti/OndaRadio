@@ -112,6 +112,7 @@ try {
   if (await page.evaluate(() => typeof window.OndaPlaybackCoordinator?.nextVariant !== "function")) {
     throw new Error("El coordinador de reproducción no se cargó en el navegador.");
   }
+  await page.locator(".st .fav").first().click();
   await page.locator(".st").first().click();
   await page.waitForFunction(() => window.__mockAudioCalls.length > 0, null, { timeout: 8000 });
   if (!(await page.locator("#sheet").evaluate(el => el.classList.contains("open")))) {
