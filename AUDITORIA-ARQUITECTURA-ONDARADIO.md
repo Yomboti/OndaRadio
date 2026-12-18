@@ -419,3 +419,22 @@ Commits de esta tanda: a5e507f, 8053e66, 97708ec. Verificación: archivo releíd
 Se inspeccionó el código fuente de la etiqueta 1.4.1. MediaSessionService ofrece triggerNotificationUpdate() y setMediaNotificationProvider(); DefaultMediaNotificationProvider toma título, texto y carátula de Player.getMediaMetadata() y usa el ID 1001 por defecto. OndaRadio también publica una notificación manual con ID 1001. notifySong() solo cambia campos internos y no publica metadatos del Player, por lo que la notificación predeterminada no recibe la canción actual desde el polling externo. Esto confirma una competencia potencial por el mismo ID entre notificación manual y la gestionada por MediaSessionService.
 
 Pendiente: retirar la duplicidad mediante una sola ruta MediaSession y diseñar una forma de presentar metadatos ICY/polling sin sustituir el MediaItem activo ni reiniciar el stream. No se ha modificado esta parte todavía.
+
+
+## SomaFM: causa adicional encontrada en la ruta ICY/polling — 18-12-2026
+
+La inspección del flujo de selección mostró un defecto concreto que podía afectar especialmente a SomaFM:
+
+- MainActivity iniciaba IcyReader y el polling de canción inmediatamente con la URL recibida del catálogo. Para SomaFM esa URL es una playlist .pls, no la señal de audio.
+- La resolución de playlist ocurre en un hilo separado y luego sendPlay() recibe la URL directa; antes de esta corrección, no se reiniciaban necesariamente los lectores con esa URL final.
+- El polling de SomaFM extraía el primer segmento de ruta completo como ID. En una URL directa como /u80s-128-mp3, intentaba buscar el canal con el ID u80s-128-mp3, cuando el ID real del canal es u80s.
+
+Correcciones guardadas en MainActivity.java:
+- Los lectores ICY y el polling ahora se inician desde sendPlay(), después de resolver .pls/.m3u y solo si la URL es una señal directa.
+- Si una playlist no pudo resolverse, no se conecta el lector de metadatos a ese archivo de playlist.
+- Cuando PlaybackService cambia a otra variante, onMediaItemTransition sincroniza la URL real en la UI y reinicia los lectores de metadatos para esa variante.
+- Para SomaFM se elimina el sufijo de bitrate/formato (-32/-64/-128/-256 + mp3/aac) antes de consultar channels.json.
+
+Fuentes oficiales consultadas: la página de enlaces directos de Underground 80s indica que las playlists PLS/M3U son las opciones permanentes recomendadas y enumera los enlaces directos MP3/AAC de cada servidor. La página del canal muestra el tema actual y su descripción musical. Esto respalda conservar la playlist oficial como primera opción y usar los directos solo como alternativas. No demuestra todavía que OndaRadio reproduzca la emisora: eso requiere prueba en el teléfono.
+
+Verificación: revisión estática de los caminos playStation → playInternal → resolver PLS → sendPlay → lectores ICY/polling, además de la sincronización de cambios de variante. No se compiló ni se probó audio real.
