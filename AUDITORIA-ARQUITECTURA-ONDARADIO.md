@@ -438,3 +438,20 @@ Correcciones guardadas en MainActivity.java:
 Fuentes oficiales consultadas: la página de enlaces directos de Underground 80s indica que las playlists PLS/M3U son las opciones permanentes recomendadas y enumera los enlaces directos MP3/AAC de cada servidor. La página del canal muestra el tema actual y su descripción musical. Esto respalda conservar la playlist oficial como primera opción y usar los directos solo como alternativas. No demuestra todavía que OndaRadio reproduzca la emisora: eso requiere prueba en el teléfono.
 
 Verificación: revisión estática de los caminos playStation → playInternal → resolver PLS → sendPlay → lectores ICY/polling, además de la sincronización de cambios de variante. No se compiló ni se probó audio real.
+
+
+## MediaSession: notificación única con metadatos externos — implementación guardada, sin validar
+
+Se implementó una primera arquitectura unificada compatible con la etiqueta exacta Media3 1.4.1:
+
+- PlaybackService instala un `MediaNotification.Provider` propio en `onCreate()`.
+- El proveedor genera una notificación MediaStyle con acción Play/Pause, contenido público y el ID 1001 que usa el gestor de Media3.
+- Se eliminó la notificación manual `startForegroundNotification()`; el ciclo foreground/background queda en manos de MediaSessionService y su gestor, no de una segunda llamada manual a `startForeground()`.
+- Se añadió `ACTION_UPDATE_METADATA` para que MainActivity envíe título, artista/subtítulo y URL de carátula al servicio sin sustituir el MediaItem de radio.
+- El servicio mantiene los metadatos externos y descarga la carátula fuera del hilo principal; la generación de la descarga impide que una imagen vieja sustituya la actual.
+- La estación y sus variantes transfieren favicon para disponer de imagen inicial; cuando llega una canción, la carátula del tema puede reemplazarla.
+- Se añadió una protección de API: NotificationChannel solo se crea en Android 8.0/API 26 o superior.
+
+Importante: esta implementación usa las firmas de MediaNotification.Provider de Media3 1.4.1, no la interfaz de versiones posteriores. La notificación propia usa los metadatos ICY/polling; todavía falta verificar si la metadata que reciben Android Auto, dispositivos Bluetooth y otros controladores externos refleja también canción/artista, porque esos clientes consultan los metadatos del Player/MediaSession y no necesariamente el texto personalizado del proveedor.
+
+Estado: código guardado y releído; no se compiló, no se ejecutó en Android 12 y no se comprobó notificación, pantalla bloqueada ni foreground handling. No declarar terminado hasta validarlo.
