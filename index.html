@@ -497,6 +497,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="catalog-service.js"></script>
 <script src="station-adapters.js"></script>
 <script src="state-store.js"></script>
+<script src="station-state.js"></script>
 <script src="web-playback-engine.js"></script>
 <script>
 "use strict";
@@ -553,8 +554,9 @@ async function getRealLink36(st){
 }
 mpdRestore36(); refreshMirrors36(); setInterval(()=>refreshMirrors36(),15*60*1000);
 const store=window.OndaStateStore.createJsonStore(window.localStorage);
+const stationState=window.OndaStationState.createStationState(store);
 
-let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
+let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
 const audio=$("#player");
 /* ===== Paso46: motor de reproduccion clon fiel de la web de Radio Browser (verificado en su main.js: bg=15e3, bc=3, _g=2, funcion Dg + PlayerService) =====
    Como RB: startDirect crea un Audio NUEVO por intento (crossOrigin puesto ANTES de src solo en el modo CORS, que en RB es el PRIMERO);
@@ -670,6 +672,7 @@ function onSound46(st){
   _rbE("♪ "+(st&&st.name?st.name:"En vivo"));
   rbLog("playing:", st&&st.name);
   rbSyncUi46(true);
+  if(stationState&&current)stationState.savePlaybackState(current,true);
   /* los modos quedan cerrados: el listener global de error vuelve a vigilar caidas posteriores */
   _rbModes=[]; _rbModeIdx=0;
 }
@@ -679,7 +682,7 @@ function startDirect46(st, mode, att, fail){
       url:mode.url,
       cors:!!mode.cors,
       onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
-      onPause:()=>{if(att===_rbAttempt)rbSyncUi46(false);},
+      onPause:()=>{if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
       onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
       onError:error=>{if(att===_rbAttempt)fail(categorize46(error?error.code:0));},
       onPlayRejected:error=>{if(att===_rbAttempt)fail(categorizePlay46(error));}
@@ -725,7 +728,7 @@ function startHls46(st, mode, att, fail){
     });
     hls.on(window.Hls.Events.MEDIA_ATTACHED,()=>{ if(att===_rbAttempt){ try{hls.loadSource(mode.url)}catch(e){ fail("formato no soportado"); } } });
     v.onplaying=()=>{ if(att===_rbAttempt) onSound46(st); };
-    v.onpause=()=>{ if(att===_rbAttempt) rbSyncUi46(false); }; /* Paso46 */
+    v.onpause=()=>{ if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);} }; /* Paso46 */
     v.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!/♪|suena|no dice/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
     v.onerror=()=>{ if(att===_rbAttempt) fail(categorize46(v.error?v.error.code:0)); };
     hls.attachMedia(v);
@@ -903,7 +906,7 @@ function render(){
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(isNonMusicStation(st)){delete favs[uuid];store.set("or_favs",favs);toast("Esta emisora no cumple la política musical de OndaRadio.");return}if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
+function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(isNonMusicStation(st)){delete favs[uuid];stationState.saveFavorites(favs);toast("Esta emisora no cumple la política musical de OndaRadio.");return}if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
 const _resolvedCache={};
@@ -911,6 +914,8 @@ async function playStation(st,idx){
   st=window.OndaStationModel.normalizeStation(st);
   if(!st||isNonMusicStation(st)){toast("OndaRadio solo admite emisoras musicales y excluye contenido religioso.");return}
   st=applyPreferredStream(st);current=st;currentIdx=idx;
+  stationState.recordStation(st);
+  stationState.savePlaybackState(st,false);
   /* Paso34/35 motor interno (sin pegar URL): 1) GetRealLink de RadioDroid (/json/url/<uuid>)
      2) resolver de playlist Paso33/34. Cache por estacion. */
   /* Paso37: reproducir YA con la URL del escaneo y abrir el reproductor al instante.
