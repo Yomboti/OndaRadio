@@ -12,6 +12,10 @@ import android.media.audiofx.DynamicsProcessing;
 import android.os.Build;
 import android.os.Bundle;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -168,6 +172,58 @@ public class PlaybackService extends MediaSessionService {
     };
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
+
+    private void registerNetworkRecovery() {
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return;
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                handler.post(() -> {
+                    // Solo recuperar una reproducción que el usuario quería mantener
+                    // y que terminó en error. No arrancar radios pausadas manualmente.
+                    if (player == null || currentStation == null
+                            || !player.getPlayWhenReady() || player.getPlayerError() == null) return;
+                    android.util.Log.i("OndaRadio", "Red disponible: reintentando la señal activa");
+                    playbackGeneration++;
+                    handler.removeCallbacksAndMessages(null);
+                    netRetries = 0;
+                    if (variants != null && !variants.isEmpty()) {
+                        variantIndex = 0;
+                        currentStation = variants.get(0);
+                    }
+                    playUrl(currentStation.effectiveUrl(), currentStation);
+                });
+            }
+
+            @Override public void onLost(Network network) {
+                android.util.Log.w("OndaRadio", "Se perdió una conexión de red");
+            }
+        };
+        try {
+            if (Build.VERSION.SDK_INT >= 24) {
+                connectivityManager.registerDefaultNetworkCallback(networkCallback);
+            } else {
+                NetworkRequest request = new NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .build();
+                connectivityManager.registerNetworkCallback(request, networkCallback);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("OndaRadio", "No se pudo registrar recuperación de red", e);
+            networkCallback = null;
+        }
+    }
+
+    private void unregisterNetworkRecovery() {
+        if (connectivityManager != null && networkCallback != null) {
+            try { connectivityManager.unregisterNetworkCallback(networkCallback); }
+            catch (Exception ignored) {}
+        }
+        networkCallback = null;
+        connectivityManager = null;
+    }
 
     /**
      * Extrae el código HTTP real de la cadena de causas de Media3.
@@ -231,6 +287,7 @@ public class PlaybackService extends MediaSessionService {
                 .build();
         player.addListener(playerListener);
         initializeAudioEffects();
+        registerNetworkRecovery();
 
         Intent launchIntent = new Intent(this, MainActivity.class);
         launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -665,6 +722,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        unregisterNetworkRecovery();
         notificationArtworkGeneration++;
         notificationArtwork = null;
         if (session != null) {
