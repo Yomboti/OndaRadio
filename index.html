@@ -1034,7 +1034,7 @@ async function applySong(raw,termOverride){
     }catch(e2){}
   }
 }
-function baseName(n){return (n||"").toLowerCase().replace(/\(.*?\)/g," ").replace(/\b(320k?aac|320|256|192|1441|128|96|64|32|flac\+meta|flac|aac\+|aac|mp3|ogg|opus|hls|hd|eu|us|uk|aac\+meta)\b/gi," ").replace(/[^a-z0-9 ]/gi," ").replace(/\s+/g," ").trim()}
+function baseName(n){return (n||"").toLowerCase().replace(/\(.*?\)/g," ").replace(/\d+\s*k[a-z]*\b/gi," ").replace(/\b(320k?aac|aac\+|aacp|flac\+meta)\b/gi," ").replace(/\b(320|256|192|144|96|64|48|32|1441|1024|flac|aac|mp3|ogg|opus|hls|hd)\b/gi," ").replace(/\b(eu|us|uk|fm)\b/gi," ").replace(/[^a-z0-9 ]/gi," ").replace(/\s+/g," ").trim()} /* Paso43: quita bitrates pegados (128k, 320K) para agrupar variantes; conserva numeros de canal (2, 80s, 90s) */
 function isJunkTitle(t){if(!t)return true;const s=String(t).trim();if(!s||s.length<3)return true;const l=s.toLowerCase();if(/^https?:\/\//i.test(s))return true;if(/tracklist/i.test(l))return true;if(/^\d+\s*kbps?\b/i.test(s)&&s.length<14)return true;if(!/[a-záéíóúñüàèìòù]{2,}/i.test(s)&&/[0-9]/.test(s))return true;return false}
 function fibHost(u){try{const h=new URL(u).hostname;return !/\.|^localhost$/.test(h)||/^\d+\.\d+\.\d+\.\d+$/.test(h)}catch(e){return true}}
 function fibPath(u){try{const p=new URL(u).pathname;return p==="/"||p===""||/\/$/.test(p)}catch(e){return false}}
@@ -1113,7 +1113,7 @@ async function loadVariants(st){
 }
 function wantCodec(u){try{const p=new URL(u).pathname.toLowerCase();if(/\.flac/.test(p))return"FLAC";if(/\.opus/.test(p))return"OPUS";if(/\.ogg$/.test(p))return"OGG";if(/\.aac/.test(p))return"AAC";if(/\.mp3/.test(p))return"MP3";return""}catch(e){return""}}
 function effBitrate(s){const b=s.bitrate||0;if(b>0)return b;const wc=wantCodec(s.url_resolved||s.url||"");if(wc==="FLAC")return 1024;if(/dance\.ogg|retrodance\.ogg/.test(s.url_resolved||""))return 160;return 0}
-function qualityLabel(s){const b=s.bitrate||0;const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c="?";const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return c+" \u00b7 "+bb+" kbps";return c}
+function qualityLabel(s){const b=s.bitrate||0;const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c=""; /* Paso43: sin formato, solo el numero */const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return (c?c+" \u00b7 ":"")+bb+" kbps";return c||"—"} /* Paso43 */
 let variantsLoading=false;
 function qualityNum(s){const b=effBitrate(s);if(b>0)return String(b);
   /* Paso42: nunca "?" en la fila de calidades. Sin bitrate aun, se muestra el formato real. */
