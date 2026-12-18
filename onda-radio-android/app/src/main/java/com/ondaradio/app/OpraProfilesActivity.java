@@ -201,6 +201,13 @@ public class OpraProfilesActivity extends Activity {
                 output.getFD().sync();
             }
             if (written < 10000) throw new Exception("La respuesta no parece una base OPRA válida.");
+            try (BufferedReader validation = new BufferedReader(new InputStreamReader(
+                    new java.io.FileInputStream(temp), StandardCharsets.UTF_8))) {
+                String firstLine = validation.readLine();
+                JSONObject firstEntry = new JSONObject(firstLine == null ? "{}" : firstLine);
+                if (!firstEntry.has("type") || !firstEntry.has("data"))
+                    throw new Exception("El archivo descargado no tiene el formato JSONL de OPRA.");
+            }
             File backup = new File(destination.getParentFile(),"database_v1.jsonl.bak");
             if (backup.exists()) backup.delete();
             boolean hadOld = destination.exists();
