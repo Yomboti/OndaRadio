@@ -95,6 +95,23 @@ public class ParametricEqAudioProcessorTest {
         assertEquals(1.995, outputRms / inputRms, 0.06);
     }
 
+    @Test public void responseModelReportsPeakGainAtCenterFrequency() {
+        ParametricEqAudioProcessor.ResponseModel model =
+                ParametricEqAudioProcessor.createResponseModel(
+                        new ParametricEqAudioProcessor.Band[]{
+                                new ParametricEqAudioProcessor.Band(
+                                        ParametricEqAudioProcessor.PEAK,1000,6,1,12)
+                        },0f,true,RATE);
+        assertEquals(6.0,model.responseDb(1000),0.1);
+    }
+
+    @Test public void disabledResponseModelIsFlat() {
+        ParametricEqAudioProcessor.ResponseModel model =
+                ParametricEqAudioProcessor.createResponseModel(
+                        new ParametricEqAudioProcessor.Band[0],6f,false,RATE);
+        assertEquals(0.0,model.responseDb(1000),0.001);
+    }
+
     @Test public void lowPassSlopeRejectsHighFrequencies() throws Exception {
         ParametricEqAudioProcessor processor = new ParametricEqAudioProcessor();
         processor.setConfiguration(true, 0f, new ParametricEqAudioProcessor.Band[]{
