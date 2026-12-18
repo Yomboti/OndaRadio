@@ -181,3 +181,9 @@ Se añadió `sw.js` y registro desde `index.html` bajo HTTPS. El SW usa caché v
 Commits: `c7f3451` y `7ed4a98`.
 
 Estado: implementación estática guardada. Aún no se ha probado instalación PWA, primera carga, actualización de versión, modo avión, alcance en GitHub Pages ni reproducción de radio después de activar el SW. Por tanto, no declarar PWA offline terminada. La migración modular del monolito sigue pendiente.
+
+## 10. Primer módulo JS extraído y tests Node
+
+Se creó `playlist-resolver.js` como módulo puro reutilizable en navegador y CommonJS. `index.html` lo carga antes del script principal y delega el parseo PLS/M3U en él. El parser conserva títulos PLS/EXTINF, ordena FileN, resuelve URLs relativas y rechaza entradas malformadas/protocolos no HTTP(S). Los manifiestos HLS se identifican aparte y no se aplanan.
+
+Se añadió `package.json` con `node --test tests/*.test.js` y `tests/playlist-resolver.test.js`. Prueba local del parser: 4/4 casos aprobados. Pendiente ejecutar toda la suite del repositorio y probar la web/PWA en navegador.
