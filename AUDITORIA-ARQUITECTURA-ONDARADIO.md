@@ -548,3 +548,7 @@ Limitación conocida: el callback depende de que el servicio/proceso permanezca 
 El corazón del reproductor dejó de ser un toast y ahora alterna guardar/quitar una canción identificada por artista+título. Persiste hasta 200 elementos en SharedPreferences, con nombre de emisora y datos suficientes para volver a sintonizar la señal en directo. SavedSongsActivity muestra la biblioteca, permite quitar individualmente o borrar todo; Historial enlaza a esa pantalla. No se descarga el archivo musical ni se promete reproducción bajo demanda: la acción abre la emisora en directo. Commits 0e32cf2, aca736d, 958468a, 44bff87, 28072c7 y 665fbac.
 
 Pendiente validar persistencia, duplicados, metadatos incompletos y volver a sintonizar tras reinicio.
+
+## Ajustes de calidad Android
+
+La preferencia `or_bestq` se leía y afectaba la selección inicial, pero no existía control de usuario. Se añadió botón Ajustes y diálogo para activar/desactivar selección automática de la variante de mayor calidad, persistiendo el valor. La selección manual sigue disponible. Commit 2c5d6a5. Pendiente validar el comportamiento cuando la lista de variantes llega después de la primera reproducción.
