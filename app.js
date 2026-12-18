@@ -268,7 +268,7 @@ function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
 function buildGenres(){$("#genreChips").innerHTML=GENRES.map(g=>`<button type="button" class="chip${g[0]===genre?" on":""}" data-g="${g[0]}">${g[1]}</button>`).join("");document.querySelectorAll("#genreChips .chip").forEach(c=>c.onclick=()=>{genre=c.dataset.g;shownOnlyFavs=(genre==="fav");buildGenres();load()})}
 async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${escapeHtml(c.name)}">${flag(c.iso_3166_1)} ${escapeHtml(c.name)} (${Number(c.stationcount)||0})</option>`).join("")}catch(e){}}
-function currentParams(){return window.OndaCatalogQuery.buildCatalogQuery({query:$("#q").value,country:$("#countrySel").value,genre:genre,sort:$("#sortSel").value})}
+function currentParams(){return window.OndaCatalogQuery.buildCatalogQuery({query:$("#q").value,country:$("#countrySel").value,genre:genre,sort:$("#sortSel").value,qualityTarget:qualityTarget})}
 
 /* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
    Orden POR CANTIDAD: 1) Radio Browser (69.456) de1/de2/all/nl1
@@ -344,7 +344,16 @@ async function load(){
     if(retryButton)retryButton.hidden=false;
   }
 }
-function applyClientFilters(){const cod=$("#codecSel").value;stations=stations.map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s)&&qualityInRange(s)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
+function applyClientFilters(){
+  const cod=$("#codecSel").value;
+  let filtered=stations.map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s)&&qualityInRange(s)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)));
+  if(qualityTarget>0){
+    const groups=new Map();
+    filtered.forEach(s=>{const key=baseName(s.name)||s.name;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)});
+    filtered=Array.from(groups.values()).map(group=>window.OndaQualityPolicy.pickClosest(group,qualityTarget,effBitrate)).filter(Boolean);
+  }
+  stations=filtered;
+}
 
 let activeSection="explore";
 function setActiveSection(section,options){
