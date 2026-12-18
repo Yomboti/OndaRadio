@@ -99,6 +99,8 @@ public class MainActivity extends Activity {
     private String songSource = "";
     private boolean bestQualityPref = false;
     private boolean variantsLoading = false;
+    // Token monotónico: invalida resoluciones y búsquedas asíncronas de selecciones anteriores.
+    private long selectionGeneration = 0;
 
     // Controlador Media3: conexión real con la MediaSession del servicio.
     private MediaController controller;
@@ -706,6 +708,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "OndaRadio solo admite emisoras musicales y excluye contenido religioso.", Toast.LENGTH_LONG).show();
             return;
         }
+        final long generation = ++selectionGeneration;
         st = applyPreferredStream(st);
         current = st;
         songTitle = "";
@@ -724,7 +727,7 @@ public class MainActivity extends Activity {
         String orig = st.effectiveUrl();
         playInternal(st, orig);
 
-        new Thread(asyncBackground(st, orig)).start();
+        new Thread(asyncBackground(st, orig, generation)).start();
 
         startSongPoll(st);
         startIcy(st);
@@ -733,7 +736,7 @@ public class MainActivity extends Activity {
         loadVariants(st);
     }
 
-    private Runnable asyncBackground(final Station st, final String orig) {
+    private Runnable asyncBackground(final Station st, final String orig, final long generation) {
         return () -> {
             String want = null;
             try {
@@ -769,7 +772,7 @@ public class MainActivity extends Activity {
                         }
                         final List<Station> finAlts = alts;
                         ui.post(() -> {
-                            if (!sameStation(current, st)) return;
+                            if (generation != selectionGeneration || !sameStation(current, st)) return;
                             siblingList = finAlts;
                             renderQuality();
                         });
@@ -780,7 +783,7 @@ public class MainActivity extends Activity {
             if (want != null && !want.equals(orig)) {
                 final String w = want;
                 ui.post(() -> {
-                    if (!sameStation(current, st) || rbIsPlaying()) return;
+                    if (generation != selectionGeneration || !sameStation(current, st) || rbIsPlaying()) return;
                     Station ns = copyStation(current);
                     ns.url = w;
                     ns.bitrate = bitrateFromUrl(w, current.bitrate);
@@ -796,11 +799,12 @@ public class MainActivity extends Activity {
     private void playInternal(Station st, String url) {
         // .pls/.m3u nunca va al reproductor: se resuelve primero (mecanica AIMP)
         if (isPlsOrM3uNotHls(url)) {
+            final long generation = selectionGeneration;
             new Thread(() -> {
                 RadioBrowserRepository.Resolved r = repo.resolveStreamUrl(url);
                 String u2 = (r != null && r.url != null) ? r.url : url;
                 ui.post(() -> {
-                    if (!sameStation(current, st)) return;
+                    if (generation != selectionGeneration || !sameStation(current, st)) return;
                     Station ns = copyStation(st);
                     ns.url = u2;
                     ns.bitrate = bitrateFromUrl(u2, st.bitrate);
@@ -890,6 +894,7 @@ public class MainActivity extends Activity {
     // ======================= variantes / calidad =======================
 
     private void loadVariants(Station st) {
+        final long generation = selectionGeneration;
         new Thread(() -> {
             List<Station> sibs = findSiblings(st);
             if (sibs == null || sibs.size() <= 1) {
@@ -918,8 +923,12 @@ public class MainActivity extends Activity {
                 siblingList = fin;
                 variantsLoading = false;
                 renderQuality();
-                if (bestQualityPref) maybePickBest();
-                else pickStartQuality();
+                // Una búsqueda antigua puede aportar variantes, pero no debe
+                // cambiar la calidad elegida manualmente después de iniciarse.
+                if (generation == selectionGeneration) {
+                    if (bestQualityPref) maybePickBest();
+                    else pickStartQuality();
+                }
                 renderQuality();
             });
         }).start();
@@ -1049,6 +1058,7 @@ public class MainActivity extends Activity {
 
     private void switchQuality(Station s) {
         if (s == null || s.effectiveUrl() == null || s.effectiveUrl().isEmpty()) return;
+        selectionGeneration++;
         s = applyPreferredStream(s);
         current = s;
         playInternal(s, s.effectiveUrl());
