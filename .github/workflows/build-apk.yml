@@ -1,11 +1,11 @@
 name: Build OndaRadio APK
 on:
-  # La compilación queda bloqueada durante el desarrollo.
-  # Solo puede iniciarse manualmente con aprobación final explícita.
+  # La compilación está autorizada durante el desarrollo cuando aporte valor.
+  # Mantener ejecución manual y confirmación explícita para respetar los límites de Actions.
   workflow_dispatch:
     inputs:
       final_approval:
-        description: 'Confirmo que el desarrollo completo está terminado y autorizo la compilación final'
+        description: 'Autorizo esta compilación manual de OndaRadio durante el desarrollo'
         required: true
         type: boolean
         default: false
