@@ -492,7 +492,30 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-const bases=["https://de1.api.radio-browser.info/json","https://de2.api.radio-browser.info/json","https://all.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json"]; /* Paso27: la carga rota de servidor en servidor */
+let bases=["https://de1.api.radio-browser.info/json","https://de2.api.radio-browser.info/json","https://all.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json"]; /* Paso35: espejos dinamicos RadioDroid */
+async function refreshMirrors35(){
+  /* RadioDroid (analizado APK completo): pide /json/servers, prueba cada espejo (alive/dead),
+     cachea los vivos y SIEMPRE cae a de1 si el DNS del listado falla. Verificado en vivo:
+     /json/servers 200 ACAO * -> [{name:de1...}]. Aqui: reordena `bases` con los vivos primero. */
+  try{
+    const ctl=("AbortController"in window)?new AbortController():null; let h=ctl?setTimeout(()=>ctl.abort(),6000):null;
+    const r=await fetch("https://de1.api.radio-browser.info/json/servers",ctl?{signal:ctl.signal}:undefined); if(h)clearTimeout(h);
+    if(!r.ok) return;
+    const list=await r.json();
+    const names=[...new Set((Array.isArray(list)?list:[]).map(x=>x&&x.name).filter(Boolean))];
+    if(!names.length) return;
+    const alive=[];
+    await Promise.all(names.slice(0,6).map(async n=>{
+      try{ const c2=("AbortController"in window)?new AbortController():null; const h2=c2?setTimeout(()=>c2.abort(),3500):null;
+        const rr=await fetch("https://"+n+"/json/stations/topvote/1?hidebroken=true",c2?{signal:c2.signal}:undefined); if(h2)clearTimeout(h2);
+        if(rr.ok) alive.push(n);
+      }catch(e){}
+    }));
+    const prio=(alive.length?alive:names).map(n=>"https://"+n+"/json");
+    const extra=bases.filter(b=>!prio.includes(b));
+    bases=prio.concat(extra).slice(0,6);
+  }catch(e){ /* DNS del listado caido: se quedan los espejos conocidos (fallback de1 que usa RadioDroid) */ }
+}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
@@ -611,8 +634,9 @@ function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs
 const _resolvedCache={};
 async function playStation(st,idx){
   st=applyPreferredStream(st);current=st;currentIdx=idx;
-  /* Paso34 motor interno AIMP (sin pegar URL): al tocar la emisora se resuelve su playlist por dentro.
-     Cache por estacion para no repetir la resolucion en siguiente/anterior. */
+  /* Paso34/35 motor interno (sin pegar URL): 1) GetRealLink de RadioDroid (/json/url/<uuid>)
+     2) resolver de playlist Paso33/34. Cache por estacion. */
+  try{ const _real=await getRealLink35(st); if(_real) st=Object.assign({},st,{url_resolved:_real,url:_real}); current=st; }catch(e){}
   try{ const _ck=st.stationuuid||(st.url_resolved||st.url); let _res=_resolvedCache[_ck];
     if(!_res){ _res=await resolveStreamUrl(st.url_resolved||st.url); if(_res) _resolvedCache[_ck]=_res; }
     if(_res&&_res.url&&_res.url!==(st.url_resolved||st.url)){ st=Object.assign({},st,{url_resolved:_res.url,url:_res.url}); current=st;
@@ -664,6 +688,18 @@ function parsePlaylistText(txt,base){
   if(pls.length){ pls.forEach((m,i)=>{ const u=m[1].trim(); try{ out.push({url:new URL(u,base).href, title:(txt.match(new RegExp("Title"+(i+1)+"\\s*=\\s*(.+)", "i"))||[])[1]||""}); }catch(e){} }); return out; }
   txt.split(/\r?\n/).forEach(l=>{ const s=l.trim(); if(/^https?:\/\//i.test(s)){ try{ out.push({url:new URL(s,base).href,title:""}); }catch(e){} } });
   return out;
+}
+
+/* ===== Paso35: GetRealLinkAndPlayTask de RadioDroid =====
+   RadioDroid NO reproduce directo: primero pide json/url/<stationuuid> al directorio,
+   que devuelve la URL REAL resuelta (sigue redirects de playlist del lado del servidor).
+   Verificado: endpoint existe en RB (devuelve {ok,stationuuid,name,url}). Si falla, se sigue
+   con url_resolved normal (nunca rompe la reproduccion). */
+async function getRealLink35(st){
+  const id=st&&(st.stationuuid||"");
+  if(!id||/^(laut|soma|url)-/.test(id)) return null;
+  try{ const j=await api("/url/"+encodeURIComponent(id),6000); if(j&&j.ok&&j.url) return j.url; }catch(e){}
+  return null;
 }
 async function resolveStreamUrl(raw,depth){
   depth=depth||0; if(depth>3) return null;
@@ -1355,7 +1391,7 @@ const _dmL=$("#dmLinks"); if(_dmL) _dmL.onclick=()=>{closeDotsMenu();const el=do
 const _cs=$("#closeSettings"); if(_cs) _cs.onclick=closeSettings;
 document.addEventListener("click",e=>{const m=$("#dotsMenu");if(m&&m.classList.contains("open")&&!e.target.closest("#dotsMenu")&&!e.target.closest("#dotsBtn"))closeDotsMenu()});
 
-buildGenres();loadCountries().then(load);updateDownloadLinks();setTimeout(()=>{try{if(!document.querySelector(".st")&&!shownOnlyFavs)load()}catch(e){}},4000);
+refreshMirrors35();buildGenres();loadCountries().then(load);updateDownloadLinks();setTimeout(()=>{try{if(!document.querySelector(".st")&&!shownOnlyFavs)load()}catch(e){}},4000);
 </script>
 </body>
 </html>
