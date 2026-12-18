@@ -554,7 +554,7 @@ async function getRealLink36(st){return radioBrowser.getRealLink(st);}
 const store=window.OndaStateStore.createJsonStore(window.localStorage);
 const stationState=window.OndaStationState.createStationState(store);
 
-let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0,songLookupGeneration=0;
+let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0,songLookupGeneration=0,artworkGeneration=0;
 const audio=$("#player");
 /* ===== Paso46: motor de reproduccion clon fiel de la web de Radio Browser (verificado en su main.js: bg=15e3, bc=3, _g=2, funcion Dg + PlayerService) =====
    Como RB: startDirect crea un Audio NUEVO por intento (crossOrigin puesto ANTES de src solo en el modo CORS, que en RB es el PRIMERO);
@@ -1588,11 +1588,12 @@ function vizStart(){if(!vizOn)return;vizFit();vizEnsureAnalyser();if(!vizRaf)viz
 function fmtTime(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function tickPills(){const c=$("#pillCur");if(c)c.textContent=fmtTime((Date.now()-startAt)/1000)}
 setInterval(tickPills,1000);
-function tintFromArt(src){
+function tintFromArt(src,generation){
   if(!src)return;
+  const _artGeneration=generation==null?artworkGeneration:generation;
   try{
     const im=new Image();im.crossOrigin="anonymous";
-    im.onload=()=>{try{
+    im.onload=()=>{if(_artGeneration!==artworkGeneration)return;try{
       const cv=document.createElement("canvas");cv.width=24;cv.height=24;const cx=cv.getContext("2d");cx.drawImage(im,0,0,24,24);
       const d=cx.getImageData(0,0,24,24).data;let R=0,G=0,B=0,n=0;
       for(let i=0;i<d.length;i+=16){R+=d[i];G+=d[i+1];B+=d[i+2];n++}
@@ -1614,7 +1615,7 @@ $("#sleepQuickBtn").onclick=()=>{document.querySelectorAll("#sleepRow button").f
 audio.addEventListener("play",()=>{startAt=Date.now();tickPills();vizEnsureAnalyser();vizStart()});
 /* Paso46: ended de #player retirado (las radios no terminan; el motor confirma con onSound46). */
 const __setArt=setArt;
-setArt=function(src,font){__setArt(src,font);if(src&&src!==lastSrc){lastSrc=src;tintFromArt(src)}};
+setArt=function(src,font){__setArt(src,font);const _artGeneration=++artworkGeneration;if(src&&src!==lastSrc){lastSrc=src;tintFromArt(src,_artGeneration)}};
 vizStart();
 
 }
