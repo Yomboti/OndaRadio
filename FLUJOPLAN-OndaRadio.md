@@ -389,3 +389,7 @@ El botón de corazón ahora guarda/quita canciones detectadas, hasta 200, con ar
 ### Ajustes Android
 
 Se añadió acceso a Ajustes de reproducción y control para elegir automáticamente la mejor calidad; se guarda la preferencia y se conserva la selección manual. Commit `2c5d6a5`. Pendiente probar en teléfono.
+
+### Web: extracción de parser y tests
+
+Se extrajo PLS/M3U a `playlist-resolver.js`, cargado por index.html. El módulo ordena PLS, conserva títulos PLS/EXTINF, resuelve rutas relativas y rechaza entradas malformadas; HLS .m3u8 queda separado. Se añadió package.json y cuatro tests Node. Prueba local del parser: 4/4 aprobados. Commits `4fbd6b6`, `efb9643`, `6f58082`, `e8de6d5`. Falta ejecutar npm test completo y Chrome.
