@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     private boolean onlyFavs = false;
     private String query = "";
     private Station current;
+    private String lastHistoryKey = "";
     private List<Station> siblingList = null;
     private String songTitle = "";
     private String songArtist = "";
@@ -156,6 +157,14 @@ public class MainActivity extends Activity {
         public void onPlaybackStateChanged(int state) {
             if (playBtn != null && controller != null) {
                 playBtn.setText(controller.isPlaying() ? "⏸" : "▶");
+            }
+            if (state == Player.STATE_READY && current != null) {
+                String key = current.uuid != null && !current.uuid.isEmpty()
+                        ? current.uuid : current.effectiveUrl();
+                if (!key.equals(lastHistoryKey)) {
+                    saveRecentStation(current);
+                    lastHistoryKey = key;
+                }
             }
         }
 
@@ -824,7 +833,7 @@ public class MainActivity extends Activity {
         final long generation = ++selectionGeneration;
         st = applyPreferredStream(st);
         current = st;
-        saveRecentStation(st);
+        lastHistoryKey = "";
         songTitle = "";
         songArtist = "";
         songSource = "";
