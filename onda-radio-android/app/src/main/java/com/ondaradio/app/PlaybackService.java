@@ -100,6 +100,9 @@ public class PlaybackService extends MediaSessionService {
     private static final float[] EQ_FREQUENCIES = new float[]{31.25f,62.5f,125f,250f,500f,1000f,2000f,4000f,8000f,16000f};
 
     private Station currentStation;
+    // El servicio es el propietario del lector ICY: debe sobrevivir a la Activity.
+    private IcyReader serviceIcyReader;
+    private long serviceIcyGeneration = 0;
     private List<Station> variants = new ArrayList<>();
     private String lastMetaTitle = "";
     private String lastMetaSubtitle = "";
@@ -683,6 +686,7 @@ public class PlaybackService extends MediaSessionService {
         playbackGeneration++;
         handler.removeCallbacksAndMessages(null);
 
+        stopServiceIcyReader();
         currentStation = station;
         bufferingRetries = 0;
         bufferingWatchdog = null;
@@ -725,6 +729,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void playUrl(String url, Station station) {
         if (player == null || url == null || url.isEmpty()) return;
+        startServiceIcyReader(url, station);
         cancelBufferingWatchdog();
         lastFailurePermanentHttp = false;
         try { player.stop(); } catch (Exception ignored) {}
@@ -745,6 +750,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void playNextVariant() {
         if (variants == null || variants.isEmpty()) return;
+        stopServiceIcyReader();
         int next = variantIndex + 1;
         if (next < variants.size()) {
             variantIndex = next;
@@ -830,6 +836,39 @@ public class PlaybackService extends MediaSessionService {
 
     private void triggerNotificationUpdate() {
         if (session != null) onUpdateNotification(session, false);
+    }
+
+    private void startServiceIcyReader(String streamUrl, Station station) {
+        stopServiceIcyReader();
+        if (streamUrl == null || streamUrl.trim().isEmpty() || station == null) return;
+        String lower = streamUrl.toLowerCase(java.util.Locale.ROOT);
+        // No intentar leer metadatos ICY de manifiestos HLS ni playlists.
+        if (lower.contains(".m3u8") || lower.endsWith(".m3u") || lower.endsWith(".pls")) return;
+        final long generation = serviceIcyGeneration;
+        final String expectedUrl = streamUrl;
+        final Station expectedStation = station;
+        serviceIcyReader = new IcyReader(expectedUrl, station.name, new IcyReader.Listener() {
+            @Override public void onSong(String title, String source) {
+                if (generation != serviceIcyGeneration || currentStation != expectedStation
+                        || !expectedUrl.equals(currentStation != null ? currentStation.effectiveUrl() : "")) return;
+                notifySong(title, expectedStation.name, expectedStation.favicon);
+            }
+
+            @Override public void onStreamInfo(String name, String genre, int bitrate) {
+                if (generation != serviceIcyGeneration || currentStation != expectedStation
+                        || !expectedUrl.equals(currentStation != null ? currentStation.effectiveUrl() : "")) return;
+                if (bitrate > 0) expectedStation.bitrate = bitrate;
+            }
+        });
+        serviceIcyReader.start();
+    }
+
+    private void stopServiceIcyReader() {
+        serviceIcyGeneration++;
+        if (serviceIcyReader != null) {
+            serviceIcyReader.stop();
+            serviceIcyReader = null;
+        }
     }
 
     public void notifySong(String songTitle) {
@@ -937,6 +976,7 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        stopServiceIcyReader();
         handler.removeCallbacksAndMessages(null);
         sleepHandler.removeCallbacksAndMessages(null);
         sleepTimerRunnable = null;
