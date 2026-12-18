@@ -543,7 +543,10 @@ public class MainActivity extends Activity {
         if (loadingBar != null) loadingBar.setVisibility(View.VISIBLE);
         if (countText != null) countText.setText("Escaneando emisoras…");
         if (onlyFavs) {
-            stations = new ArrayList<>(favs.values());
+            stations = new ArrayList<>();
+            for (Station saved : favs.values()) {
+                if (saved != null && saved.isMusic()) stations.add(saved);
+            }
             sortStations();
             adapter.setStations(stations);
             finishLoad();
@@ -677,6 +680,10 @@ public class MainActivity extends Activity {
 
     private void playStation(Station st) {
         if (st == null) return;
+        if (!st.isMusic()) {
+            Toast.makeText(this, "OndaRadio solo admite emisoras musicales y excluye contenido religioso.", Toast.LENGTH_LONG).show();
+            return;
+        }
         st = applyPreferredStream(st);
         current = st;
         songTitle = "";
