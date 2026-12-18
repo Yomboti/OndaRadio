@@ -1,4 +1,5 @@
 name: Publish OndaRadio web
+# Release source: web-release. Validate and publish the isolated web build on each release update.
 
 on:
   push:
