@@ -44,7 +44,8 @@ public class Station {
                 Station s = new Station();
                 s.uuid = o.optString("stationuuid", "");
                 s.name = o.optString("name", "Radio");
-                s.url = o.optString("url_resolved", o.optString("url", ""));
+                s.url = o.optString("url_resolved", "");
+                if (s.url == null || s.url.isEmpty()) s.url = o.optString("url", "");
                 if (s.url == null || s.url.isEmpty()) continue;
                 s.homepage = o.optString("homepage", "");
                 s.favicon = o.optString("favicon", "");
