@@ -312,7 +312,7 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void playStation(Station station, List<Station> variantList) {
-        if (station == null || station.effectiveUrl() == null || station.effectiveUrl().isEmpty()) return;
+        if (station == null || !station.isMusic() || station.effectiveUrl() == null || station.effectiveUrl().isEmpty()) return;
         currentStation = station;
         variants = variantList != null ? new ArrayList<>(variantList) : new ArrayList<>();
         if (!variants.contains(station)) {
