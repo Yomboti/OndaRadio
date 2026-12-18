@@ -23,3 +23,11 @@ test("coordina stop, retry, siguiente modo y siguiente variante",()=>{
 test("genera un error final comprensible cuando no quedan variantes",()=>{
   assert.match(coordinator.exhaustedMessage({name:"SomaFM"}, "formato no soportado"),/SomaFM.*formato no soportado/);
 });
+
+test("solo avanza a una variante cuando la emisora actual pertenece a la lista",()=>{
+  const pool=[{url:"https://radio.example/128.mp3"},{url:"https://radio.example/256.mp3"}];
+  const key=item=>item.url;
+  assert.equal(coordinator.nextVariant(pool,pool[0].url,key),pool[1]);
+  assert.equal(coordinator.nextVariant(pool,pool[1].url,key),null);
+  assert.equal(coordinator.nextVariant(pool,"https://other.example/live",key),null);
+});
