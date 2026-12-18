@@ -1,6 +1,7 @@
 package com.ondaradio.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -133,6 +134,7 @@ public class MainActivity extends Activity {
     private TextView songSrcView;
     private TextView stNameView;
     private Button playBtn;
+    private Button sleepTimerButton;
     private Button prevBtn;
     private Button nextBtn;
     private SeekBar volBar;
@@ -547,6 +549,16 @@ public class MainActivity extends Activity {
         controls.addView(playBtn);
         controls.addView(nextBtn);
         col.addView(controls);
+
+        sleepTimerButton = new Button(this);
+        sleepTimerButton.setAllCaps(false);
+        sleepTimerButton.setTextColor(Color.WHITE);
+        sleepTimerButton.setBackground(roundRect(Color.rgb(45, 42, 62), 12));
+        sleepTimerButton.setOnClickListener(v -> showSleepTimerDialog());
+        LinearLayout.LayoutParams timerLp = new LinearLayout.LayoutParams(-1, dp(44));
+        timerLp.topMargin = dp(8);
+        col.addView(sleepTimerButton, timerLp);
+        updateSleepTimerLabel();
 
         // pastillas 0:00 · ∞
         LinearLayout pills = new LinearLayout(this);
@@ -1784,6 +1796,40 @@ public class MainActivity extends Activity {
     private void closeSheet() {
         sheetOpen = false;
         sheet.setVisibility(View.GONE);
+    }
+
+    private void showSleepTimerDialog() {
+        String[] options = {"15 minutos","30 minutos","45 minutos","60 minutos",
+                "90 minutos","120 minutos","Desactivar"};
+        int[] minutes = {15,30,45,60,90,120,0};
+        new AlertDialog.Builder(this)
+                .setTitle("Temporizador de sueño")
+                .setItems(options, (dialog, which) -> {
+                    Intent intent = new Intent(this, PlaybackService.class);
+                    intent.setAction(PlaybackService.ACTION_SET_SLEEP_TIMER);
+                    intent.putExtra(PlaybackService.EXTRA_SLEEP_MINUTES, minutes[which]);
+                    startService(intent);
+                    updateSleepTimerLabel();
+                    if (minutes[which] > 0) {
+                        toast("La radio se pausará en " + minutes[which] + " minutos.");
+                    } else {
+                        toast("Temporizador desactivado.");
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void updateSleepTimerLabel() {
+        if (sleepTimerButton == null) return;
+        long deadline = prefs.getLong("sleep_timer_deadline", 0L);
+        long remaining = deadline - System.currentTimeMillis();
+        if (remaining <= 0L) {
+            sleepTimerButton.setText("Temporizador de sueño");
+        } else {
+            long minutes = Math.max(1L, (remaining + 59_999L) / 60_000L);
+            sleepTimerButton.setText("Temporizador · " + minutes + " min restantes");
+        }
     }
 
     private void startPillTicker() {
