@@ -235,3 +235,21 @@ Pendiente: probar en el teléfono; confirmar pausa/reanudación, estado al volve
 Se corrigió otra carrera: las respuestas tardías de ICY o del sondeo de canción podían pintar el título/caratula de una emisora anterior sobre la nueva. Cada respuesta conserva la estación que la originó y solo actualiza la interfaz si esa estación sigue siendo la activa. El hilo periódico deja de consultar al cambiar de estación.
 
 Revisión estática solamente; falta validación real en el Xiaomi. No se compiló.
+
+## Actualización de continuidad — 2026-12-18
+
+### Recuperación HTTP de señales (cambio de código aún no validado en runtime)
+
+Se corrigió la clasificación en `PlaybackService.onPlayerError()`: ahora se intenta extraer el código HTTP de `HttpDataSource.InvalidResponseCodeException`. Los rechazos permanentes (401/403/404/410/415/416/451) saltan de inmediato a otra variante; 408/425/429/5xx y fallos de red seleccionados mantienen reintentos limitados 2/4/8 s. Los errores no recuperables pasan a la siguiente variante. El cambio está en la rama `work/ondaradio-audit-2026-12-18`, commit `9298aa7`.
+
+No se ha compilado ni probado en el dispositivo. No está confirmado que esto resuelva SomaFM: todavía hay que capturar el código HTTP real y revisar las playlists `.pls` oficiales, sus File entries y las variantes realmente entregadas a Media3.
+
+### Siguiente auditoría
+
+1. Revisar conexión/ciclo de vida de `MediaController` y estados de UI cuando la sesión aún no está conectada.
+2. Revisar audio focus, interrupciones y recuperación al cambiar de red.
+3. Diseñar detección de flujo congelado sin falsos positivos en emisoras silenciosas o ambientales.
+4. Corregir sincronización de título de canción con `MediaSession` y notificación; ahora `notifySong()` actualiza variables internas pero no la metadata pública de la sesión.
+5. Revisar cancelación/propiedad de hilos ICY, consulta de canciones y descarga de carátulas.
+
+Regla vigente: no compilar, generar APK ni desplegar hasta que el alcance completo esté definido y el usuario autorice expresamente la fase final.
