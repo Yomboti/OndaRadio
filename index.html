@@ -1077,9 +1077,11 @@ function startIcyReader(url){
   // lee las cabeceras icy-name/genre/br y, si el bitrate del directorio era "?" o generico,
   // pinta el bitrate REAL del flujo en la fila de calidades.
   stopIcyReader();
+  const _selection=stationSelectionGeneration;
   try{
     const ac=new AbortController(); icyAbort=ac;
     fetch(url,{headers:{"Icy-Metadata":"1"},signal:ac.signal}).then(async res=>{
+      if(_selection!==stationSelectionGeneration||ac.signal.aborted)return;
       const _ai=res.headers.get("icy-audio-info")||""; const _mAi=_ai.match(/ice-bitrate=(\d+)/); const hdrBr=res.headers.get("icy-br")||(_mAi?_mAi[1]:"");
       const _icyName=res.headers.get("icy-name")||""; const _icyGenre=res.headers.get("icy-genre")||"";
       if(_icyName&&current&&!current._icyName){ current._icyName=_icyName; const _sn=$("#stName"); if(_sn&&_icyGenre) _sn.textContent="📻 "+current.name+" · "+_icyGenre; }
@@ -1091,6 +1093,7 @@ function startIcyReader(url){
       let buf=new Uint8Array(0), sinceMeta=0, metaLeft=-1;
       const concat=(a,b)=>{ const c=new Uint8Array(a.length+b.length); c.set(a); c.set(b,a.length); return c; };
       const onMeta=(arr)=>{
+        if(_selection!==stationSelectionGeneration||ac.signal.aborted)return;
         try{
           let mtxt=""; try{ mtxt=new TextDecoder("utf-8",{fatal:false}).decode(arr); }catch(e){ mtxt=""; }
           let mm=mtxt.match(/StreamTitle='([^']*)'/);
