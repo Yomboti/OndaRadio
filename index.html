@@ -844,8 +844,12 @@ async function loadAltStations(q,genreSel){
     arr.sort((a,b)=>(a.position||9999)-(b.position||9999));
     arr.slice(0,150).forEach(x=>{
       const genres=(x.genres||[]).join(",");
+      const location=(x.location||"").toLowerCase();
+      if(genreSel&&genreSel!=="fav"&&!genres.toLowerCase().includes(genreSel.toLowerCase()))return;
+      const selectedCountry=$("#countrySel").value.trim().toLowerCase();
+      if(selectedCountry&&!location.includes(selectedCountry))return;
       if(isNonMusicStation({name:x.display_name||x.name,tags:genres}))return;
-      out.push({stationuuid:"laut-"+x.name,name:x.display_name||x.name,url:x.stream_url,url_resolved:x.stream_url,homepage:x.page_url||"",favicon:(x.images&&(x.images.station_120x120||x.images.station))||"",tags:(genres+" music "+(x.location||"")).toLowerCase(),country:x.location||"",countrycode:"",language:"",votes:100000-(x.position||0),codec:"MP3",bitrate:128,hls:0,lastcheckok:1,altSource:"laut.fm (2º por cantidad)"});
+      out.push({stationuuid:"laut-"+x.name,name:x.display_name||x.name,url:x.stream_url,url_resolved:x.stream_url,homepage:x.page_url||"",favicon:(x.images&&(x.images.station_120x120||x.images.station))||"",tags:genres.toLowerCase(),country:x.location||"",countrycode:"",language:"",votes:100000-(x.position||0),codec:"MP3",bitrate:128,hls:0,lastcheckok:1,altSource:"laut.fm (2º por cantidad)"});
     });
   }catch(e){}
   // 3º) SomaFM — el ultimo recurso (51 canales curados)
@@ -854,7 +858,12 @@ async function loadAltStations(q,genreSel){
     const chs=(d&&d.channels)||[];
     chs.forEach(c=>{
       if(!c||!c.id)return;
-      if(isNonMusicStation({name:c.title||c.id,tags:c.genre||""}))return;
+      const somaText=((c.title||c.id)+" "+(c.genre||"")+" "+(c.description||"")).toLowerCase();
+      if(needle&&!somaText.includes(needle))return;
+      if(genreSel&&genreSel!=="fav"&&!(c.genre||"").toLowerCase().includes(genreSel.toLowerCase()))return;
+      const selectedCountry=$("#countrySel").value.trim().toLowerCase();
+      if(selectedCountry&&!["us","usa","united states","estados unidos","eeuu"].includes(selectedCountry))return;
+      if(isNonMusicStation({name:c.title||c.id,tags:(c.genre||"")+" "+(c.description||"")}))return;
       const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
       const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
       const br=/128/.test(pl.url||"")?128:(/256/.test(pl.url||"")?256:128);
