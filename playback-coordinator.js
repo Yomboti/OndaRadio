@@ -1,0 +1,17 @@
+(function(root){
+  "use strict";
+  function isStale(attempt,currentAttempt){return attempt!==currentAttempt;}
+  function retryDelay(retryCount){return Math.pow(2,Math.max(1,retryCount))*1000;}
+  function decideFailure(recovery,detail,retryCount,maxRetries,modeIndex,modeCount){
+    if(!recovery||typeof recovery.getFailureAction!=="function") throw new TypeError("recovery policy is required");
+    return recovery.getFailureAction(detail,retryCount,maxRetries,modeIndex,modeCount);
+  }
+  function exhaustedMessage(station,detail){
+    const name=station&&station.name?String(station.name):"esta emisora";
+    const reason=detail?String(detail):"sin respuesta";
+    return name+" no pudo reproducirse ("+reason+"). Prueba otra calidad o vuelve a intentarlo.";
+  }
+  const api={isStale,retryDelay,decideFailure,exhaustedMessage};
+  if(typeof module!=="undefined"&&module.exports) module.exports=api;
+  root.OndaPlaybackCoordinator=api;
+})(typeof globalThis!=="undefined"?globalThis:this);
