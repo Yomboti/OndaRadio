@@ -3,6 +3,7 @@ package com.ondaradio.app;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.graphics.Bitmap;
@@ -230,7 +231,13 @@ public class PlaybackService extends MediaSessionService {
         player.addListener(playerListener);
         initializeAudioEffects();
 
-        session = new MediaSession.Builder(this, player).build();
+        Intent launchIntent = new Intent(this, MainActivity.class);
+        launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent sessionActivity = PendingIntent.getActivity(this, 0, launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        session = new MediaSession.Builder(this, player)
+                .setSessionActivity(sessionActivity)
+                .build();
     }
 
 
