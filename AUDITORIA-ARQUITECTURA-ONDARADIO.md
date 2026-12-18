@@ -586,3 +586,5 @@ Limitación: el umbral de 30 s puede ser agresivo en redes lentas o HLS con mani
 - Hallazgo crítico PLS Android: `getTextFromStream()` concatenaba todas las líneas sin separadores, por lo que `File1=...`, `File2=...` podían quedar unidos y el parser no detectar entradas. Ahora conserva `\n` entre líneas antes del parseo. Commit `8b715ce1`. Pendiente probar con playlists reales SomaFM y otras fuentes.
 
 - CI web repetida: workflow `OndaRadio web tests` terminó `success` en run 46 sobre commit `4b948c63`, después de las correcciones del parser. Los tests JS de política y PLS/M3U pasan en Node 22. Los tests JUnit Android siguen pendientes de Gradle.
+
+- EQ paramétrico visual: se añadió `EqCurveView`, con eje logarítmico 20 Hz–20 kHz, escala aproximada −24 a +12 dB, curva total, marcadores de bandas y actualización al editar tipo/frecuencia/ganancia/Q/pendiente/preamp o activar el modo. El modelo de respuesta precalcula coeficientes para no reconstruir filtros en cada frame. Commits `71e033db`, `a280b3e9`, `94ae7d2c`, `b1017786`, `a6fbdb74`. Pendiente validar visualmente y medir rendimiento.
