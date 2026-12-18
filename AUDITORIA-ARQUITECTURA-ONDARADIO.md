@@ -328,3 +328,13 @@ La auditoría de `PlaybackService.notifySong()` confirma que actualmente actuali
 La API de Media3 documenta `Player.Listener.onMetadata(Metadata)` y `onMediaMetadataChanged(MediaMetadata)` como eventos de metadatos del reproductor; `MediaSession` se integra con el `Player` asociado. La ruta correcta debe investigarse con la versión fijada 1.4.1 y probarse con una emisora que entregue ICY, además de las fuentes externas que consulta `IcyReader`. No modificar el MediaItem actual sin confirmar que no reinicia la reproducción.
 
 Fuente técnica consultada: AndroidX Media3 `Player.Listener` y `MediaSession` API reference. Estado: pendiente de diseño/implementación; no se afirma que la notificación muestre ahora la canción actual.
+
+## 2026-12-18 — Audio Focus, salida de auriculares y pantalla apagada
+
+Se configuró el `ExoPlayer.Builder` de `PlaybackService` con:
+- `AudioAttributes` de uso `USAGE_MEDIA` y contenido `AUDIO_CONTENT_TYPE_MUSIC`.
+- `setAudioAttributes(audioAttributes, true)` para que ExoPlayer gestione el audio focus.
+- `setHandleAudioBecomingNoisy(true)` para pausar al desconectar/reencaminar auriculares hacia el altavoz.
+- `setWakeMode(C.WAKE_MODE_LOCAL)` para mantener el CPU disponible durante reproducción con pantalla apagada, junto al servicio foreground y el permiso `WAKE_LOCK` ya declarado.
+
+La API oficial de ExoPlayer documenta estas opciones en su Builder. El cambio está guardado, pero no compilado ni probado en el Xiaomi; falta verificar ducking/interrupciones, llamadas, Bluetooth y consumo de batería en dispositivo.
