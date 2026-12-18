@@ -186,6 +186,7 @@ public class PlaybackService extends MediaSessionService {
     };
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final android.os.Handler sleepHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private Runnable sleepTimerRunnable;
@@ -482,7 +483,7 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void setSleepTimer(int minutes) {
-        if (sleepTimerRunnable != null) handler.removeCallbacks(sleepTimerRunnable);
+        if (sleepTimerRunnable != null) sleepHandler.removeCallbacks(sleepTimerRunnable);
         sleepTimerRunnable = null;
         if (minutes <= 0) {
             sleepTimerDeadlineMs = 0L;
@@ -523,7 +524,7 @@ public class PlaybackService extends MediaSessionService {
             getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
                     .remove("sleep_timer_deadline").apply();
         };
-        handler.postDelayed(sleepTimerRunnable, delay);
+        sleepHandler.postDelayed(sleepTimerRunnable, delay);
     }
 
     private void createChannel() {
@@ -873,6 +874,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        sleepHandler.removeCallbacksAndMessages(null);
         sleepTimerRunnable = null;
         unregisterNetworkRecovery();
         notificationArtworkGeneration++;
