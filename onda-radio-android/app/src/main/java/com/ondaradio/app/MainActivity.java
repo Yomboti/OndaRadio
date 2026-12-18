@@ -105,6 +105,8 @@ public class MainActivity extends Activity {
     private long stationSearchGeneration = 0;
     // Token independiente para invalidar callbacks ICY ya encolados al cambiar de señal.
     private long icyGeneration = 0;
+    // Impide que una búsqueda de carátula antigua sustituya la imagen de la canción actual.
+    private long artworkGeneration = 0;
 
     // Controlador Media3: conexión real con la MediaSession del servicio.
     private MediaController controller;
@@ -726,6 +728,7 @@ public class MainActivity extends Activity {
         songSrcView.setText("");
         stNameView.setText("📻 " + st.name);
         DocumentTitleHolder.title = "▶ " + st.name + " · OndaRadio";
+        artworkGeneration++;
         setArt(st.favicon);
         openSheet();
         startPillTicker();
@@ -1070,6 +1073,8 @@ public class MainActivity extends Activity {
         selectionGeneration++;
         s = applyPreferredStream(s);
         current = s;
+        artworkGeneration++;
+        setArt(s.favicon);
         playInternal(s, s.effectiveUrl());
         renderQuality();
         startIcy(s);
@@ -1297,7 +1302,10 @@ public class MainActivity extends Activity {
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
             // El título se refleja en la UI; la sincronización con MediaSession queda pendiente.
             String q = (songArtist + " " + songTitle).trim();
-            if (!q.isEmpty()) fetchArtwork(q);
+            if (!q.isEmpty()) {
+                final long artGeneration = ++artworkGeneration;
+                fetchArtwork(q, expectedStation, artGeneration);
+            }
         });
     }
 
@@ -1346,7 +1354,7 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void fetchArtwork(String query) {
+    private void fetchArtwork(String query, Station expectedStation, long generation) {
         new Thread(() -> {
             String art = null;
             try {
@@ -1373,7 +1381,13 @@ public class MainActivity extends Activity {
             }
             if (art != null && !art.isEmpty()) {
                 final String fin = art;
-                ui.post(() -> setArt(fin));
+                ui.post(() -> {
+                    if (generation == artworkGeneration && expectedStation != null
+                            && sameStation(current, expectedStation) && current != null
+                            && expectedStation.effectiveUrl().equals(current.effectiveUrl())) {
+                        setArt(fin);
+                    }
+                });
             }
         }).start();
     }
