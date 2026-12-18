@@ -151,15 +151,15 @@ try {
   await page.locator('#sectionTabs [data-section="favorites"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
   await page.locator('#sectionTabs [data-section="recent"]').click();
-  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("5 emisoras"));
   await page.locator('#sectionTabs [data-section="explore"]').click();
-  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("5 emisoras"));
   await context.setOffline(true);
   await page.waitForFunction(() => document.querySelector("#networkStatus").textContent.includes("Sin conexión") && !document.querySelector("#retryBtn").hidden);
   await context.setOffline(false);
   await page.waitForFunction(() => document.querySelector("#networkStatus").textContent.includes("En línea") && !document.querySelector("#retryBtn").hidden);
   await page.locator("#retryBtn").click();
-  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("5 emisoras"));
   await page.evaluate(() => {
     const event = new Event("beforeinstallprompt", { cancelable: true });
     event.prompt = () => Promise.resolve();
