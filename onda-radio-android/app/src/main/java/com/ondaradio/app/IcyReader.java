@@ -25,6 +25,9 @@ public class IcyReader {
 
     private Thread thread;
     private volatile boolean running = false;
+    // Se conserva la conexión activa para poder cerrarla desde stop(), incluso
+    // cuando el hilo está bloqueado esperando bytes del flujo.
+    private volatile HttpURLConnection activeConnection;
     private final Listener listener;
     private final String url;
     private final String stationName;
@@ -45,17 +48,22 @@ public class IcyReader {
 
     public void stop() {
         running = false;
-        if (thread != null) {
-            thread.interrupt();
-            thread = null;
-        }
+        Thread activeThread = thread;
+        thread = null;
+        if (activeThread != null) activeThread.interrupt();
+        HttpURLConnection active = activeConnection;
+        activeConnection = null;
+        if (active != null) active.disconnect();
     }
 
     private void loop() {
         HttpURLConnection conn = null;
         try {
-            URL u = new URL(icyHttpsUrl(url));
+            // Usar la URL exacta del reproductor. No forzar HTTP a HTTPS:
+            // muchos servidores de radio no ofrecen TLS en el mismo host/puerto.
+            URL u = new URL(url);
             conn = (HttpURLConnection) u.openConnection();
+            activeConnection = conn;
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(15000);
             conn.setRequestProperty("Icy-Metadata", "1");
@@ -130,7 +138,10 @@ public class IcyReader {
         } catch (Exception ignored) {
             // corriente cortada o sin ICY: el polling por API sigue su curso
         } finally {
-            if (conn != null) conn.disconnect();
+            if (conn != null) {
+                conn.disconnect();
+                if (activeConnection == conn) activeConnection = null;
+            }
         }
     }
 
