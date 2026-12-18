@@ -1,6 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {createDirectAudio}=require("../web-playback-engine.js");
+const {createDirectAudio,createHlsPlayback}=require("../web-playback-engine.js");
 
 function fakeAudio(){
  const calls=[];
