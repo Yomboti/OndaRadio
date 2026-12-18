@@ -455,3 +455,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - CI web: GitHub Actions ejecutó el workflow `OndaRadio web tests` sobre el commit `9793806a` y terminó `success` (run 8). La suite `npm test` completó sin fallos, incluyendo política de contenido y parser PLS/M3U. Es una prueba web/Node; no compila Android ni prueba audio.
 
 - OPRA downloader: el espejo HTTPS es la fuente primaria; si no responde, usa GitHub raw solo como respaldo excepcional. Antes de reemplazar caché valida que la primera línea sea un registro JSONL con `type` y `data`; el cambio de archivo conserva la base anterior si falla la sustitución. Commit `465be8b1`, `a2814e68`. La URL HTTPS debe confirmarse en dispositivo.
+
+- Watchdog Android: si ExoPlayer permanece en BUFFERING con reproducción solicitada durante 30 s, el servicio intenta hasta dos recuperaciones (siguiente variante o misma señal); después detiene el intento e informa. Se cancela al volver a READY/IDLE, al cambiar de emisora o al destruir servicio. Commit 380ddbd. Pendiente ajustar umbral con pruebas de redes lentas y streams HLS.
