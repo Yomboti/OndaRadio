@@ -860,9 +860,9 @@ async function loadAltStations(q,genreSel){
       if(!c||!c.id)return;
       const somaText=((c.title||c.id)+" "+(c.genre||"")+" "+(c.description||"")).toLowerCase();
       if(needle&&!somaText.includes(needle))return;
-      if(genreSel&&genreSel!=="fav"&&!(c.genre||"").toLowerCase().includes(genreSel.toLowerCase()))return;
+      if(genreSel&&genreSel!=="fav"&&!((c.genre||"")+" "+(c.description||"")).toLowerCase().includes(genreSel.toLowerCase()))return;
       const selectedCountry=$("#countrySel").value.trim().toLowerCase();
-      if(selectedCountry&&!["us","usa","united states","estados unidos","eeuu"].includes(selectedCountry))return;
+      if(selectedCountry&&!["us","usa","united states","united states of america","estados unidos","eeuu"].includes(selectedCountry))return;
       if(isNonMusicStation({name:c.title||c.id,tags:(c.genre||"")+" "+(c.description||"")}))return;
       const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
       const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
