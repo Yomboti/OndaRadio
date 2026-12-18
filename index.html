@@ -599,12 +599,13 @@ function failStep46(att, st, modes, idx, detail){
   _rbAttempt++; /* invalida este intento (como this.attempt++ en RB) */
   clearRbTimers();
   rbLog("failed:", detail, modes[idx]&&modes[idx].kind, modes[idx]&&modes[idx].url);
-  if(window.OndaPlaybackCoordinator.decideFailure(window.OndaPlaybackRecovery,detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length)==="stop"){
+  const action=window.OndaPlaybackCoordinator.decideFailure(window.OndaPlaybackRecovery,detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length);
+  if(action==="stop"){
     releaseMedia46();
     _rbModes=[]; _rbE("Toca ▶ para escuchar"); toast("Toca ▶ para escuchar esta señal");
     return;
   }
-  if(window.OndaPlaybackRecovery.getFailureAction(detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length)==="retry"){
+  if(action==="retry"){
     _rbNetRetry++;
     const wait=window.OndaPlaybackCoordinator.retryDelay(_rbNetRetry);
     _rbE("Red ocupada — reintentando en "+(wait/1000)+"s ("+_rbNetRetry+"/"+RB_MAX_RETRY+")…");
@@ -614,7 +615,7 @@ function failStep46(att, st, modes, idx, detail){
     return;
   }
   _rbNetRetry=0;
-  if(window.OndaPlaybackRecovery.getFailureAction(detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length)==="next-mode"){ runStep46(st, modes, idx+1); return; }
+  if(action==="next-mode"){ runStep46(st, modes, idx+1); return; }
   /* Paso47: esta URL agoto todos sus modos -> siguiente variante de la misma emisora (siblingList), si existe */
   if(!runStep46NextVariant47(st)){
     releaseMedia46();
