@@ -401,3 +401,5 @@ Se corrigió el estado pendiente de metadata: `.m3u8` ya no se marca como playli
 ### CI web
 
 GitHub Actions `OndaRadio web tests` pasó (`success`, run 8, commit `9793806a`) ejecutando `npm test` en Node 22. Es validación JS, no build Android ni test de reproducción.
+
+- OPRA downloader: el espejo HTTPS es la fuente primaria; si no responde, usa GitHub raw solo como respaldo excepcional. Antes de reemplazar caché valida que la primera línea sea un registro JSONL con `type` y `data`; el cambio de archivo conserva la base anterior si falla la sustitución. Commit `465be8b1`, `a2814e68`. La URL HTTPS debe confirmarse en dispositivo.
