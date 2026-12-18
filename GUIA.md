@@ -497,3 +497,12 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 
 
 Validación CI del módulo `catalog-query.js`: run `50376483531` success en commit `d7a45b124ef4e52096eb5ed2d7bd581676e89cea`; tests y build web correctos. Artefacto `ondaradio-web-preview-d7a45b124ef4e52096eb5ed2d7bd581676e89cea` (58,862 bytes; ID `17261602496`). No es validación de audio ni prueba en Chrome Android.
+
+
+## Coordinador incremental de reproducción — 18-12-2026
+
+Se añadió e integró `playback-coordinator.js` entre la política pura `playback-recovery.js` y el coordinador legado de `index.html`. Centraliza la comprobación de intentos obsoletos, el backoff exponencial de reintentos, la decisión de transición y el mensaje final cuando se agotan los modos y no quedan variantes. La UI ahora informa el fallo de la señal en vez de quedar sin una explicación visible.
+
+Se añadieron cuatro pruebas unitarias para callbacks obsoletos, tiempos de reintento, transiciones de recuperación y mensaje final. El módulo está cargado antes del script principal, incluido en el precache y en el build estático. El Service Worker sube a `ondaradio-shell-v6` para evitar mezclar recursos antiguos con el nuevo módulo.
+
+Alcance real: es una extracción incremental del control de decisiones, no una extracción completa de la ejecución Direct/HLS. La creación/destrucción de Audio/HLS, temporizadores de conexión y resolución de PLS/M3U aún siguen en `index.html`. La integración necesita pasar CI y pruebas de reproducción en Chrome Android antes de considerarse validada.
