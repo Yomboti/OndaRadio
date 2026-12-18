@@ -739,8 +739,8 @@ public class MainActivity extends Activity {
 
         new Thread(asyncBackground(st, orig, generation)).start();
 
-        startSongPoll(st);
-        startIcy(st);
+        // ICY/polling se inicia al recibir la URL final en sendPlay(); si la emisora
+        // usa .pls/.m3u, nunca debemos conectar el lector al archivo de playlist.
         variantsLoading = true;
         renderQuality();
         loadVariants(st);
@@ -800,8 +800,6 @@ public class MainActivity extends Activity {
                     ns.codec = codecFromUrl(w, current.codec);
                     current = ns;
                     playInternal(ns, w);
-                    startIcy(ns);
-                    startSongPoll(ns);
                 });
             }
         };
@@ -860,6 +858,9 @@ public class MainActivity extends Activity {
             for (Station v : vars) urls.add(v.effectiveUrl());
             svc.putExtra(PlaybackService.EXTRA_VARIANTS, urls);
         }
+        // st ya contiene la URL final (stream directo), nunca la URL .pls/.m3u.
+        startIcy(st);
+        startSongPoll(st);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
 
@@ -1076,8 +1077,6 @@ public class MainActivity extends Activity {
         setArt(s.favicon);
         playInternal(s, s.effectiveUrl());
         renderQuality();
-        startIcy(s);
-        startSongPoll(s);
         toast("Señal: " + qualityLabel(s) + " 🔊");
     }
 
