@@ -308,3 +308,15 @@ Cambio aplicado en `PlaybackService.java`:
 Verificación: cambio guardado en la rama `work/ondaradio-audit-2026-12-18` (commit `9298aa7`). No se compiló, no se ejecutaron pruebas Android y no se probó audio real. Pendiente validar contra Media3 1.4.1 mediante build/test cuando el usuario autorice la fase de validación; no afirmar todavía que el comportamiento runtime está confirmado.
 
 Hallazgos aún pendientes en la misma auditoría: ciclo de vida de MediaController, audio focus, detección de flujo congelado, cancelación de tareas de metadatos y sincronización de metadatos de canción con MediaSession.
+
+## 2026-12-18 — Invalidación de tareas asíncronas al cambiar emisora/calidad
+
+En `MainActivity.java` se detectó que `sameStation()` solo identifica la emisora por UUID (o URL cuando no hay UUID). Eso no distingue una selección nueva de calidad dentro de la misma emisora. Por ello, una resolución tardía de `.pls/.m3u`, `GetRealLink`, una búsqueda de variantes o una preferencia automática podía sobrescribir una calidad que el usuario acababa de seleccionar.
+
+Cambio aplicado:
+- Se añadió `selectionGeneration`, un token monotónico de selección.
+- Cada nueva selección de emisora y cada cambio manual de calidad invalida las tareas anteriores.
+- Los resultados tardíos de resolución y de playlist solo se aplican si el token sigue vigente.
+- Una búsqueda de variantes antigua puede completar la lista, pero ya no ejecuta selección automática de calidad si el usuario cambió la señal mientras se buscaba.
+
+Verificación: revisión del texto actualizado en GitHub; no se compiló ni se ejecutaron pruebas Android. Falta cubrir la carrera con pruebas automatizadas y validarla en el teléfono.
