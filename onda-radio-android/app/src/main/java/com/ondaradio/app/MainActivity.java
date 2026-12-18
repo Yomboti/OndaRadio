@@ -204,9 +204,73 @@ public class MainActivity extends Activity {
 
         buildUi();
         loadStations();
+        handleHistoryPlaybackIntent(getIntent());
 
         // La conexión MediaController en onStart enlaza con MediaSessionService.
         // El servicio solo se inicia como foreground al comenzar una reproducción.
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleHistoryPlaybackIntent(intent);
+    }
+
+    private void handleHistoryPlaybackIntent(Intent intent) {
+        if (intent == null || !"com.ondaradio.app.PLAY_HISTORY".equals(intent.getAction())) return;
+        Station station = new Station();
+        station.name = intent.getStringExtra("history_name");
+        station.url = intent.getStringExtra("history_url");
+        station.uuid = intent.getStringExtra("history_uuid");
+        station.tags = intent.getStringExtra("history_tags");
+        station.homepage = intent.getStringExtra("history_homepage");
+        station.favicon = intent.getStringExtra("history_favicon");
+        station.country = intent.getStringExtra("history_country");
+        station.countryCode = intent.getStringExtra("history_country_code");
+        station.codec = intent.getStringExtra("history_codec");
+        station.bitrate = intent.getIntExtra("history_bitrate", 0);
+        station.hls = intent.getIntExtra("history_hls", 0);
+        if (station.url != null && !station.url.isEmpty()) {
+            ui.post(() -> playStation(station));
+        }
+        intent.setAction(null);
+    }
+
+    private void saveRecentStation(Station station) {
+        if (station == null || station.effectiveUrl().isEmpty()) return;
+        try {
+            JSONArray old = new JSONArray(prefs.getString("or_history", "[]"));
+            JSONArray next = new JSONArray();
+            String key = station.uuid != null && !station.uuid.isEmpty()
+                    ? station.uuid : station.effectiveUrl();
+            for (int i = 0; i < old.length(); i++) {
+                JSONObject item = old.optJSONObject(i);
+                if (item == null) continue;
+                String itemKey = item.optString("uuid", "");
+                if (itemKey.isEmpty()) itemKey = item.optString("url", "");
+                if (!key.equals(itemKey)) next.put(item);
+            }
+            JSONObject item = new JSONObject();
+            item.put("uuid", station.uuid);
+            item.put("name", station.name);
+            item.put("url", station.effectiveUrl());
+            item.put("tags", station.tags);
+            item.put("homepage", station.homepage);
+            item.put("favicon", station.favicon);
+            item.put("country", station.country);
+            item.put("countryCode", station.countryCode);
+            item.put("codec", station.codec);
+            item.put("bitrate", station.bitrate);
+            item.put("hls", station.hls);
+            item.put("playedAt", System.currentTimeMillis());
+            JSONArray bounded = new JSONArray();
+            bounded.put(item);
+            for (int i = 0; i < next.length() && bounded.length() < 50; i++) bounded.put(next.get(i));
+            prefs.edit().putString("or_history", bounded.toString()).apply();
+        } catch (Exception e) {
+            android.util.Log.w("OndaRadio", "No se pudo guardar el historial", e);
+        }
     }
 
     @Override
@@ -335,6 +399,18 @@ public class MainActivity extends Activity {
         ssLp.setMargins(dp(12), dp(2), dp(12), dp(4));
         sortSpinner.setLayoutParams(ssLp);
         root.addView(sortSpinner);
+
+        Button historyButton = new Button(this);
+        historyButton.setText("🕘 Emisoras recientes");
+        historyButton.setAllCaps(false);
+        historyButton.setTextColor(Color.WHITE);
+        historyButton.setBackground(roundRect(Color.rgb(45, 42, 62), 12));
+        LinearLayout.LayoutParams historyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        historyLp.setMargins(dp(12), dp(2), dp(12), dp(4));
+        historyButton.setLayoutParams(historyLp);
+        historyButton.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
+        root.addView(historyButton);
 
         countText = new TextView(this);
         countText.setTextColor(Color.rgb(180, 180, 200));
@@ -748,6 +824,7 @@ public class MainActivity extends Activity {
         final long generation = ++selectionGeneration;
         st = applyPreferredStream(st);
         current = st;
+        saveRecentStation(st);
         songTitle = "";
         songArtist = "";
         songSource = "";
