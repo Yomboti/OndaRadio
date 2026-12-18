@@ -1,6 +1,9 @@
 name: Build OndaRadio APK
 on:
-  # No se ejecuta con pushes; solo en el hito final autorizado.
+  # Compila únicamente la rama de trabajo; main no se toca.
+  push:
+    branches:
+      - work/ondaradio-audit-2026-12-18
   workflow_dispatch:
     inputs:
       final_approval:
@@ -10,7 +13,7 @@ on:
         default: false
 jobs:
   build:
-    if: ${{ inputs.final_approval == true }}
+    if: ${{ github.event_name == 'push' || inputs.final_approval == true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +35,7 @@ jobs:
           echo "sdkmanager=$SM"
           yes | "$SM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
           "$SM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-      - name: Build debug APK
+      - name: Run Android unit tests and build debug APK
         working-directory: onda-radio-android
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
