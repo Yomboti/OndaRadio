@@ -257,3 +257,7 @@ Regla vigente: no compilar, generar APK ni desplegar hasta que el alcance comple
 ### Carrera de selección y calidad — cambio de código no validado
 
 Se añadió `selectionGeneration` en `MainActivity.java` para invalidar resultados tardíos de GetRealLink, resolución `.pls/.m3u` y búsqueda automática de variantes cuando el usuario cambia de emisora o de calidad. La búsqueda antigua puede aportar variantes, pero no debe seleccionar otra calidad por encima de la elección manual. Pendiente prueba automatizada y validación real; no compilado.
+
+### Metadatos de canción en notificación/pantalla bloqueada — pendiente
+
+`PlaybackService.notifySong()` solo conserva el título en variables internas; no actualiza explícitamente la metadata del `Player`/`MediaSession`. Investigar el mecanismo compatible con Media3 1.4.1 para publicar metadatos ICY y metadatos externos sin reiniciar el stream. Verificar con `Player.Listener.onMetadata`/`onMediaMetadataChanged` y pruebas reales antes de marcarlo como resuelto.
