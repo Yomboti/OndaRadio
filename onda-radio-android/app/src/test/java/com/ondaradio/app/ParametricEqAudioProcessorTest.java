@@ -95,6 +95,25 @@ public class ParametricEqAudioProcessorTest {
         assertEquals(1.995, outputRms / inputRms, 0.06);
     }
 
+    @Test public void processesBigEndianPcm16WithoutChangingByteOrder() throws Exception {
+        ParametricEqAudioProcessor processor = new ParametricEqAudioProcessor();
+        AudioProcessor.AudioFormat format =
+                new AudioProcessor.AudioFormat(RATE,1,C.ENCODING_PCM_16BIT_BIG_ENDIAN);
+        processor.configure(format);
+        processor.setConfiguration(true,0f,new ParametricEqAudioProcessor.Band[0]);
+        processor.flush();
+        ByteBuffer input=ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
+        input.put((byte)0x80).put((byte)0x00).put((byte)0x7f).put((byte)0xff).flip();
+        processor.queueInput(input);
+        ByteBuffer output=processor.getOutput();
+        assertEquals(4,output.remaining());
+        assertEquals((byte)0x80,output.get());
+        assertEquals((byte)0x00,output.get());
+        byte high=output.get(), low=output.get();
+        int positive=((high&0xff)<<8)|(low&0xff);
+        assertTrue(positive >= 32766 && positive <= 32767);
+    }
+
     @Test public void responseModelReportsPeakGainAtCenterFrequency() {
         ParametricEqAudioProcessor.ResponseModel model =
                 ParametricEqAudioProcessor.createResponseModel(
