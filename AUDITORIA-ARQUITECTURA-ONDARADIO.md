@@ -704,3 +704,15 @@ Estado: extracción parcial revisada por código; pendiente resultado CI del úl
 - No se publicó GitHub Pages y no se modificó `main`.
 
 Pendiente: verificar CI final, completar extracción del coordinador HLS/Direct, mejorar pantallas y detalles visuales, probar catálogo/streams reales y service worker en Chrome Android.
+
+
+## Validación de navegación y paquete web — 18-12-2026
+
+- Navegación añadida: Explorar/Favoritos/Recientes; favoritos e historial usan persistencia local existente.
+- Se corrigió una llave de cierre ausente en el manejador de recarga de calidades. El chequeo nuevo de scripts inline la detectó; ambos scripts inline pasan ahora el parser.
+- Build estático comprueba scripts inline y recursos locales antes de generar `dist/`.
+- Service Worker actualizado a `ondaradio-shell-v4`, con icono Apple precargado.
+- CI run `50376136325`: success; tests y build success. Artefacto `ondaradio-web-preview-5a7577fa7a318fa0dc42165050917f5ea87605d5`, 58,441 bytes, artifact ID `17260964869`.
+- Rama de trabajo sigue separada de `main`; comparación actual: ahead 354, behind 0. No se publicó Pages.
+
+Pendiente: pruebas visuales/funcionales en Chrome Android, audio real MP3/AAC/HLS, actualización/offline del Service Worker y terminar extracción del coordinador HLS/Direct.
