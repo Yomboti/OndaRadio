@@ -685,7 +685,7 @@ public class MainActivity extends Activity {
         String orig = st.effectiveUrl();
         playInternal(st, orig);
 
-        (asyncBackground(st, orig));
+        new Thread(asyncBackground(st, orig)).start();
 
         startSongPoll(st);
         startIcy(st);
