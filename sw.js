@@ -1,7 +1,7 @@
 /* OndaRadio PWA shell cache. Never cache radio streams or live API responses. */
 "use strict";
-const CACHE_NAME = "ondaradio-shell-v9";
-const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest", "./content-policy.js", "./playlist-resolver.js", "./station-model.js", "./catalog-query.js", "./catalog-service.js", "./radio-browser-adapter.js", "./station-adapters.js", "./state-store.js", "./station-state.js", "./web-playback-engine.js", "./playback-recovery.js", "./playback-coordinator.js", "./app.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE_NAME = "ondaradio-shell-v10";
+const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest", "./content-policy.js", "./playlist-resolver.js", "./station-model.js", "./catalog-query.js", "./catalog-service.js", "./radio-browser-adapter.js", "./station-adapters.js", "./state-store.js", "./station-state.js", "./web-playback-engine.js", "./playback-recovery.js", "./playback-coordinator.js", "./pwa-ui.js", "./app.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

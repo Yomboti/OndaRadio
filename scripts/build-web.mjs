@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist");
 const files = [
-  "index.html", "app.js", "manifest.webmanifest", "sw.js",
+  "index.html", "app.js", "pwa-ui.js", "manifest.webmanifest", "sw.js",
   "content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js",
   "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js",
   "state-store.js", "station-state.js", "web-playback-engine.js",
@@ -30,15 +30,15 @@ const scriptSources = scriptBlocks.map(([, attributes]) => {
   const match = attributes.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
   return match ? match[1] : "";
 });
-const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "playback-coordinator.js", "app.js"];
+const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "playback-coordinator.js", "pwa-ui.js", "app.js"];
 for (const source of requiredModuleScripts) {
   if (!scriptSources.includes(source)) throw new Error("Falta cargar el módulo requerido: " + source);
 }
 if (scriptSources.indexOf("playback-recovery.js") > scriptSources.indexOf("playback-coordinator.js")) {
   throw new Error("playback-recovery.js debe cargarse antes de playback-coordinator.js.");
 }
-if (scriptSources.indexOf("playback-coordinator.js") > scriptSources.indexOf("app.js")) {
-  throw new Error("app.js debe cargarse después de playback-coordinator.js.");
+if (scriptSources.indexOf("pwa-ui.js") > scriptSources.indexOf("app.js") || scriptSources.indexOf("playback-coordinator.js") > scriptSources.indexOf("pwa-ui.js")) {
+  throw new Error("playback-coordinator.js y pwa-ui.js deben cargarse antes de app.js.");
 }
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]))
