@@ -168,7 +168,7 @@ public class OpraProfilesActivity extends Activity {
             connection.setRequestProperty("User-Agent","OndaRadio/1.0 (OPRA profile browser)");
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) throw new Exception("HTTP " + code + " desde el espejo OPRA.");
-            long declared = connection.getContentLengthLong();
+            long declared = connection.getContentLength();
             if (declared > 50L * 1024L * 1024L) throw new Exception("La base supera el límite de seguridad de 50 MB.");
             long written = 0;
             try (InputStream input = connection.getInputStream();
@@ -229,7 +229,7 @@ public class OpraProfilesActivity extends Activity {
                 String productId = data.optString("product_id","");
                 Product product = products.get(productId);
                 if (product == null) continue;
-                String vendorName = vendors.getOrDefault(product.vendorId,product.vendorId);
+                String vendorName = vendors.containsKey(product.vendorId) ? vendors.get(product.vendorId) : product.vendorId;
                 String haystack = (vendorName+" "+product.name+" "+productId).toLowerCase(Locale.ROOT);
                 boolean matches = true;
                 for (String term : terms) if (!haystack.contains(term)) { matches=false; break; }
@@ -288,7 +288,7 @@ public class OpraProfilesActivity extends Activity {
             status.setText(matches.size()+" perfiles encontrados. Toca uno para aplicarlo.");
             for (Profile profile : matches) {
                 String label = profile.vendorName+" "+profile.productName
-                        + "\\n"+profile.author
+                        + "\n"+profile.author
                         +(profile.details.isEmpty() ? "" : " · "+profile.details);
                 Button item = button(label);
                 item.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
