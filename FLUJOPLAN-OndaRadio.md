@@ -228,3 +228,10 @@ Hallazgo: MainActivity declaraba ServiceConnection pero nunca asignaba el objeto
 Cambio: conexión reemplazada por SessionToken + MediaController de Media3, creada en onStart y liberada en onStop. La interfaz usa el controlador como Player para consultar, pausar y reanudar; un Player.Listener refleja estado y errores. Se protege la conexión asíncrona frente a la destrucción o salida de la Activity. Se retiró el arranque foreground vacío de onCreate.
 
 Pendiente: probar en el teléfono; confirmar pausa/reanudación, estado al volver a primer plano, notificación y controles externos. El título dinámico de canción en MediaSession/notificación no está implementado ni validado todavía. No se compiló ni se generó APK.
+
+
+### Protección de título en vivo al cambiar de emisora — 18-12-2026
+
+Se corrigió otra carrera: las respuestas tardías de ICY o del sondeo de canción podían pintar el título/caratula de una emisora anterior sobre la nueva. Cada respuesta conserva la estación que la originó y solo actualiza la interfaz si esa estación sigue siendo la activa. El hilo periódico deja de consultar al cambiar de estación.
+
+Revisión estática solamente; falta validación real en el Xiaomi. No se compiló.
