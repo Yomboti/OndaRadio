@@ -930,8 +930,7 @@ public class MainActivity extends Activity {
             final List<Station> fin = dedupByKey(sibs);
             // asegurar que la actual esta
             ui.post(() -> {
-                if (generation != selectionGeneration || !sameStation(current, st)
-                        || current == null || !st.effectiveUrl().equals(current.effectiveUrl())) return;
+                if (generation != selectionGeneration || !sameStation(current, st)) return;
                 siblingList = fin;
                 variantsLoading = false;
                 renderQuality();
