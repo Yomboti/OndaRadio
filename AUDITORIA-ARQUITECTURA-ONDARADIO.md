@@ -406,3 +406,16 @@ Se consultó el código fuente etiquetado exactamente `androidx/media 1.4.1`, no
 Decisión técnica pendiente: unificar la notificación bajo el ciclo de vida de MediaSession y diseñar una estrategia compatible con Media3 1.4.1 para mostrar canción/artista/carátula de fuentes ICY y polling externo sin reiniciar el flujo. No se ha cambiado aún esta ruta.
 
 Fuentes de versión: código fuente de Media3 1.4.1 en `DefaultMediaNotificationProvider.java`, `MediaNotification.java` y `MediaSessionService.java`; API oficial de MediaSessionService y MediaNotification.Provider.
+
+
+## Continuidad 18-12-2026 — concurrencia de catálogo y metadatos
+
+Revisión estática adicional de MainActivity.java encontró que las respuestas tardías del catálogo podían reemplazar los resultados de una búsqueda posterior; los cambios de calidad no reiniciaban el polling de canción; la resolución de URL no reiniciaba ese polling; las consultas de carátulas podían terminar fuera de orden; y el endpoint de estado forzaba HTTPS aunque la señal fuese HTTP. Se corrigió con contadores de generación para búsquedas y carátulas, reinicio del polling al cambiar de señal/calidad, salida del polling ligada a la URL efectiva exacta y uso del protocolo original para consultar status-json/currentsong. La carga de variantes ahora rechaza resultados de selecciones antiguas sin descartar las variantes de la emisora cuando solo cambia su URL resuelta.
+
+Commits de esta tanda: a5e507f, 8053e66, 97708ec. Verificación: archivo releído desde GitHub y revisión estática de las guardas; no se compiló ni se ejecutó en el Xiaomi.
+
+## Notificación: confirmación contra Media3 1.4.1
+
+Se inspeccionó el código fuente de la etiqueta 1.4.1. MediaSessionService ofrece triggerNotificationUpdate() y setMediaNotificationProvider(); DefaultMediaNotificationProvider toma título, texto y carátula de Player.getMediaMetadata() y usa el ID 1001 por defecto. OndaRadio también publica una notificación manual con ID 1001. notifySong() solo cambia campos internos y no publica metadatos del Player, por lo que la notificación predeterminada no recibe la canción actual desde el polling externo. Esto confirma una competencia potencial por el mismo ID entre notificación manual y la gestionada por MediaSessionService.
+
+Pendiente: retirar la duplicidad mediante una sola ruta MediaSession y diseñar una forma de presentar metadatos ICY/polling sin sustituir el MediaItem activo ni reiniciar el stream. No se ha modificado esta parte todavía.
