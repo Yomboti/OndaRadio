@@ -457,6 +457,16 @@ public class MainActivity extends Activity {
         qualityRow.setGravity(Gravity.CENTER);
         col.addView(qualityRow);
 
+        Button equalizerBtn = new Button(this);
+        equalizerBtn.setText("🎚 Ecualizador de 10 bandas");
+        equalizerBtn.setTextColor(Color.WHITE);
+        equalizerBtn.setBackground(roundRect(Color.rgb(75, 55, 125), 12));
+        LinearLayout.LayoutParams eqBtnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        eqBtnLp.setMargins(0, dp(12), 0, dp(4));
+        equalizerBtn.setLayoutParams(eqBtnLp);
+        equalizerBtn.setOnClickListener(v -> startActivity(new Intent(this, EqualizerActivity.class)));
+        col.addView(equalizerBtn);
+
         // botones de acciones (enlaces / descargar cancion): como en web
         Button linksBtn = new Button(this);
         linksBtn.setText("🔗 Enlaces de esta radio");
