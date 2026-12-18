@@ -135,6 +135,7 @@ public class MainActivity extends Activity {
     private TextView stNameView;
     private Button playBtn;
     private Button sleepTimerButton;
+    private Button songFavButton;
     private Button prevBtn;
     private Button nextBtn;
     private SeekBar volBar;
@@ -503,17 +504,18 @@ public class MainActivity extends Activity {
         closeBtn.setOnClickListener(v -> closeSheet());
         artWrap.addView(closeBtn);
 
-        Button songFavBtn = new Button(this);
-        songFavBtn.setText("🤍");
-        songFavBtn.setTextColor(Color.WHITE);
-        songFavBtn.setTextSize(18);
-        songFavBtn.setBackground(circleBtnBg());
+        songFavButton = new Button(this);
+        songFavButton.setText("🤍");
+        songFavButton.setTextColor(Color.WHITE);
+        songFavButton.setTextSize(18);
+        songFavButton.setBackground(circleBtnBg());
         FrameLayout.LayoutParams sfLp = new FrameLayout.LayoutParams(dp(44), dp(44));
         sfLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
         sfLp.setMargins(0, 0, dp(8), dp(8));
-        songFavBtn.setLayoutParams(sfLp);
-        songFavBtn.setOnClickListener(v -> toast("Me gusta esta canción: " + (songArtist.isEmpty() ? songTitle : songArtist + " — " + songTitle)));
-        artWrap.addView(songFavBtn);
+        songFavButton.setLayoutParams(sfLp);
+        songFavButton.setOnClickListener(v -> toggleSongFavorite());
+        artWrap.addView(songFavButton);
+        refreshSongFavoriteButton();
 
         col.addView(artWrap);
 
@@ -850,6 +852,7 @@ public class MainActivity extends Activity {
         songArtist = "";
         songSource = "";
         currentArtworkUrl = "";
+        refreshSongFavoriteButton();
         songTitleView.setText("En vivo");
         songArtistView.setText("Buscando qué suena ahora…");
         songSrcView.setText("");
@@ -1447,6 +1450,7 @@ public class MainActivity extends Activity {
             if (songTitleView != null) songTitleView.setText(songTitle.isEmpty() ? "En vivo" : songTitle);
             if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist);
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
+            refreshSongFavoriteButton();
             String q = (songArtist + " " + songTitle).trim();
             if (trackChanged) {
                 currentArtworkUrl = "";
@@ -1797,6 +1801,75 @@ public class MainActivity extends Activity {
     private void closeSheet() {
         sheetOpen = false;
         sheet.setVisibility(View.GONE);
+    }
+
+    private String songFavoriteKey(String artist, String title) {
+        return ((artist == null ? "" : artist.trim()) + "|" + (title == null ? "" : title.trim()))
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private boolean isCurrentSongFavorite() {
+        if (songTitle == null || songTitle.trim().isEmpty()) return false;
+        String key = songFavoriteKey(songArtist, songTitle);
+        try {
+            JSONArray saved = new JSONArray(prefs.getString("or_song_favs", "[]"));
+            for (int i=0;i<saved.length();i++) {
+                JSONObject item = saved.optJSONObject(i);
+                if (item != null && key.equals(item.optString("key",""))) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void refreshSongFavoriteButton() {
+        if (songFavButton == null) return;
+        boolean hasSong = songTitle != null && !songTitle.trim().isEmpty();
+        songFavButton.setEnabled(hasSong);
+        songFavButton.setAlpha(hasSong ? 1f : 0.45f);
+        songFavButton.setText(isCurrentSongFavorite() ? "❤️" : "🤍");
+        songFavButton.setContentDescription(isCurrentSongFavorite()
+                ? "Quitar canción guardada" : "Guardar canción");
+    }
+
+    private void toggleSongFavorite() {
+        if (songTitle == null || songTitle.trim().isEmpty()) {
+            toast("Todavía no hay información de la canción.");
+            return;
+        }
+        String key = songFavoriteKey(songArtist, songTitle);
+        try {
+            JSONArray old = new JSONArray(prefs.getString("or_song_favs", "[]"));
+            JSONArray next = new JSONArray();
+            boolean removed = false;
+            for (int i=0;i<old.length();i++) {
+                JSONObject item = old.optJSONObject(i);
+                if (item == null) continue;
+                if (key.equals(item.optString("key",""))) {
+                    removed = true;
+                    continue;
+                }
+                next.put(item);
+            }
+            if (!removed) {
+                JSONObject item = new JSONObject();
+                item.put("key",key);
+                item.put("title",songTitle);
+                item.put("artist",songArtist);
+                item.put("station",current != null ? current.name : "");
+                item.put("stationUrl",current != null ? current.effectiveUrl() : "");
+                item.put("source",songSource);
+                item.put("savedAt",System.currentTimeMillis());
+                JSONArray bounded = new JSONArray();
+                bounded.put(item);
+                for (int i=0;i<next.length() && bounded.length()<200;i++) bounded.put(next.get(i));
+                next = bounded;
+            }
+            prefs.edit().putString("or_song_favs",next.toString()).apply();
+            refreshSongFavoriteButton();
+            toast(removed ? "Canción quitada de guardadas." : "Canción guardada.");
+        } catch (Exception e) {
+            toast("No se pudo guardar esta canción.");
+        }
     }
 
     private void showSleepTimerDialog() {
