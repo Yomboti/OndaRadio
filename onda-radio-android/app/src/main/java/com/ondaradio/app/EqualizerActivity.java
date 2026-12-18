@@ -153,6 +153,13 @@ public class EqualizerActivity extends Activity {
         scale.setGravity(Gravity.CENTER);
         root.addView(scale);
 
+        Button parametric = button("EQ paramétrico avanzado · Freq / Gain / Q");
+        parametric.setOnClickListener(v ->
+                startActivity(new Intent(this, ParametricEqActivity.class)));
+        LinearLayout.LayoutParams paramLp = new LinearLayout.LayoutParams(-1, dp(48));
+        paramLp.topMargin = dp(8);
+        root.addView(parametric, paramLp);
+
         Button reset = button("Restablecer ecualizador");
         reset.setOnClickListener(v -> {
             System.arraycopy(PRESET_GAINS[1], 0, gains, 0, gains.length);
