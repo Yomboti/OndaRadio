@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPlayerError(PlaybackException error) {
-            String message = "Error de reproducción: " + error.errorCodeName;
+            String message = "Error de reproducción: " + error.getErrorCodeName();
             if (songArtistView != null) songArtistView.setText(message);
             toast(message);
         }
