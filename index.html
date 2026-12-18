@@ -1277,19 +1277,19 @@ function qualityNum(s){const b=effBitrate(s);if(b>0)return String(b);
 function renderQuality(){
   const box=$("#qbtns"); if(!box) return;
   let sibs=siblingList||(current?[current]:[]);
-  const curKey=current?streamKey(current.url_resolved||current.url):"";
+  const curKey=current?window.OndaStationModel.qualityKey(current):"";
   const seen=new Set();
   const uniq=[];
-  sibs.forEach(s=>{const l=streamKey(s.url_resolved||s.url); if(!seen.has(l)){seen.add(l);uniq.push(s)}}); /* Paso45: dedup por URL real normalizada, no por etiqueta (dos calidades distintas nunca se pisan) */
+  sibs.forEach(s=>{const l=window.OndaStationModel.qualityKey(s); if(!seen.has(l)){seen.add(l);uniq.push(s)}}); /* Un botón por formato+bitrate; servidores alternativos siguen en siblingList para failover. */
   if(uniq.length<=1){
     const s=uniq[0]||current||{};
     box.innerHTML=`<button type="button" class="qbtn on" disabled>${qualityNum(s)}</button><button type="button" class="qbtn" id="qReloadBtn" title="Buscar calidades">↻</button>`;
     const rb=$("#qReloadBtn"); if(rb&&!rb._w){rb._w=1; rb.onclick=async()=>{const _reloadSelection=stationSelectionGeneration,_reloadStation=current;rb.textContent="…"; variantsLoading=true; siblingList=null; try{await loadVariants(_reloadStation,_reloadSelection)}catch(e){} if(_reloadSelection!==stationSelectionGeneration)return; variantsLoading=false; renderQuality(); if(pickStartQuality)pickStartQuality(); renderQuality();}; }
     return;
   }
-  box.innerHTML=uniq.map(s=>`<button type="button" class="qbtn${streamKey(s.url_resolved||s.url)===curKey?" on":""}" data-qurl="${escapeHtml(s.url_resolved||s.url)}">${qualityNum(s)}</button>`).join("");
-  box.querySelectorAll("[data-qurl]").forEach(b=>b.onclick=()=>{
-    const s=uniq.find(x=>(x.url_resolved||x.url)===b.dataset.qurl); if(s)switchQuality(s);
+  box.innerHTML=uniq.map(s=>`<button type="button" class="qbtn${window.OndaStationModel.qualityKey(s)===curKey?" on":""}" data-qkey="${escapeHtml(window.OndaStationModel.qualityKey(s))}" title="${escapeHtml(qualityLabel(s))}">${qualityNum(s)}</button>`).join("");
+  box.querySelectorAll("[data-qkey]").forEach(b=>b.onclick=()=>{
+    const s=uniq.find(x=>window.OndaStationModel.qualityKey(x)===b.dataset.qkey); if(s)switchQuality(s);
   });
 }
 async function switchQuality(s){

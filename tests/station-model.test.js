@@ -71,3 +71,13 @@ test("sanitizes homepage and artwork URLs to HTTP(S)", () => {
   assert.equal(safe.homepage, "https://radio.example/");
   assert.equal(safe.favicon, "https://radio.example/logo.png");
 });
+
+test("groups duplicate PLS servers by real format and bitrate, not host", () => {
+  const first = {name:"SomaFM Groove Salad",tags:"ambient",codec:"MP3",bitrate:128,url:"https://ice4.somafm.com/groovesalad-128-mp3"};
+  const second = {...first,url:"https://ice5.somafm.com/groovesalad-128-mp3"};
+  const aac = {...first,codec:"AAC",url:"https://ice4.somafm.com/groovesalad-128-aac"};
+  const higher = {...first,bitrate:256,url:"https://ice4.somafm.com/groovesalad-256-mp3"};
+  assert.equal(model.qualityKey(first),model.qualityKey(second));
+  assert.notEqual(model.qualityKey(first),model.qualityKey(aac));
+  assert.notEqual(model.qualityKey(first),model.qualityKey(higher));
+});

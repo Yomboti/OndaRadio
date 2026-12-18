@@ -46,6 +46,17 @@
     return station;
   }
 
+  function qualityKey(input) {
+    const station = normalizeStation(input);
+    if (!station) return "";
+    const url = station.streamUrl || station.url || "";
+    const match = url.match(/-(\\d+)-(mp3|aac)(?:$|[/?#])/i);
+    const codec = (match ? match[2] : station.codec).toUpperCase().replace("AAC+", "AAC");
+    const bitrate = match ? Number(match[1]) : station.bitrate;
+    if (!codec && !bitrate && !station.hls) return "url:" + url.toLowerCase();
+    return [codec || "unknown", bitrate || 0, station.hls ? "hls" : "direct"].join("|");
+  }
+
   function isPlayableStation(input) {
     const station = normalizeStation(input);
     if (!station || !/^https?:\/\//i.test(station.streamUrl)) return false;
@@ -54,7 +65,7 @@
       policy.isAllowedMusicStation(station));
   }
 
-  const api = { normalizeStation, isPlayableStation };
+  const api = { normalizeStation, qualityKey, isPlayableStation };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.OndaStationModel = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
