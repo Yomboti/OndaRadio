@@ -664,3 +664,13 @@ Se releyeron los puntos críticos de PlaybackService y MainActivity: conexión/l
 
 ### Validación de esta etapa
 Los commits de corrección están en la rama de trabajo; no se ha compilado APK, no se ha publicado Pages y main permanece intacta. La suite CI debe ejecutarse sobre el nuevo HEAD. Node no sustituye la prueba de cambio rápido, CORS, HLS, audio real o validación Android física.
+
+## Adaptador Radio Browser extraído — 18-12-2026
+
+Se creó radio-browser-adapter.js para encapsular el proveedor principal: descubrimiento de espejos, sondeo de disponibilidad, persistencia de espejos vivos/muertos, petición JSON con reintentos y caché de resolución /url/{stationuuid}. El módulo recibe fetch y storage por inyección, por lo que se puede probar sin navegador ni red real.
+
+index.html ahora consume el adaptador para las peticiones de catálogo, países, búsqueda de calidades y resolución de URL real. Se retiraron del monolito las variables y funciones de gestión de espejos (bases, mpdAlive36/mpdDead36, mpdProbe36, refreshMirrors36 y caché de GetRealLink). Se conserva la cascada de espejos conocidos y los tiempos/reintentos anteriores. El Service Worker precachea el nuevo módulo.
+
+Se añadieron cuatro tests para restauración de espejos, refresco y persistencia, petición al siguiente espejo tras un fallo y caché de GetRealLink. package.json incluye el chequeo de sintaxis del adaptador. Commits de esta extracción: e1fb28ff (módulo), 9a55544e (tests), ee1fdd91 (integración web), a204884b (precache), 9e81e7ea (CI syntax check).
+
+Pendiente: esperar CI del HEAD actualizado y validar en navegador con Radio Browser real. La extracción no demuestra disponibilidad real de cada espejo, CORS ni calidad de las respuestas; tampoco extrae todavía la composición de consultas de catálogo, que permanece en index.html/catalog-service.js.
