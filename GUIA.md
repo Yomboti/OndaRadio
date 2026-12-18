@@ -568,3 +568,25 @@ La petición de \`https://somafm.com/groovesalad.pls\` desde Chromium sí pasó 
 3. Revisar visualmente móvil/escritorio y continuar la extracción del script principal de \`index.html\`.
 4. Publicar la versión nueva en GitHub Pages solo con autorización explícita. \`main\` sigue intacta; no se publicó y no se compiló APK.
 
+
+
+## Reorganización de entrada web y PWA UI — 18-12-2026
+
+Commit validado: \`73af4bff7f613acec1c21fa45ddc67f22cc5d746\`.
+
+- El HTML ya no contiene el bloque principal de JavaScript: se extrajo a \`app.js\`.
+- La conectividad online/offline, reintento manual, instrucciones de instalación y eventos \`beforeinstallprompt\`/\`appinstalled\` se separaron en \`pwa-ui.js\`. \`app.js\` lo inicializa mediante callbacks explícitos.
+- El shell carga \`playback-coordinator.js\`, \`pwa-ui.js\` y luego \`app.js\`, en ese orden. Build y pruebas verifican orden y sintaxis.
+- Service Worker \`ondaradio-shell-v10\`, con \`pwa-ui.js\` y \`app.js\` en precache.
+- Suite CI **run 239** (\`50387757081\`): **55/55 pruebas Node**, build estático y Chromium smoke aprobados. Chromium comprueba toque→inicio del motor simulado, mini reproductor, Favoritos, Recientes, estado offline/online, reintento y el flujo simulado del evento de instalación.
+- La prueba real de SomaFM confirma que la PLS oficial permite CORS y entrega cuatro servidores. Los cuatro hosts de audio responden HTTP 403 desde la IP/red de GitHub Actions; por eso se omite la reproducción live en CI. No es una confirmación de que el audio funcione ni de que falle en el teléfono.
+- Artefacto web: \`ondaradio-web-preview-73af4bff7f613acec1c21fa45ddc67f22cc5d746\`, 63,301 bytes, artifact ID \`17267685331\`. Descarga: https://api.github.com/repos/Yomboti/OndaRadio/actions/artifacts/17267685331/zip . Expira el 2027-01-01.
+
+### Pendiente real
+
+- \`app.js\` sigue conteniendo la orquestación principal de catálogo, navegación y reproducción; la extracción a módulos debe continuar, sin alterar el comportamiento validado.
+- La reproducción de audio real y el failover PLS deben comprobarse en Chrome Android desde la red del usuario. El test Chromium de UI usa Audio simulado.
+- Falta instalar de verdad la PWA en el Xiaomi, comprobar actualización de v10 y modo avión/persistencia local.
+- Falta revisión visual final en el móvil y escritorio.
+- No se publicó GitHub Pages, no se tocó \`main\` y no se compiló APK. Publicar requiere autorización explícita.
+
