@@ -118,6 +118,16 @@ public class PlaybackService extends MediaSessionService {
 
     private final Player.Listener playerListener = new Player.Listener() {
         @Override
+        public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+            if (playWhenReady && player != null
+                    && player.getPlaybackState() == Player.STATE_BUFFERING) {
+                scheduleBufferingWatchdog();
+            } else if (!playWhenReady) {
+                cancelBufferingWatchdog();
+            }
+        }
+
+        @Override
         public void onPlaybackStateChanged(int state) {
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
