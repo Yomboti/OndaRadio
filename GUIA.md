@@ -486,3 +486,8 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Artifact: `OndaRadio-debug-apk` (ID `17255218497`), ZIP de 6,148,384 bytes; contiene `app-debug.apk` de 6,485,589 bytes. SHA-256 del APK: `0d76640ad13f7fed210a8f637ade49055ed3f5dacab6f043671b105e0b41fe4e`.
 - CI web run 82 en el mismo commit también terminó `success`.
 - Esto confirma compilación y tests unitarios en GitHub Actions, no funcionamiento en un teléfono. Pendiente instalar en Xiaomi Mi 10T Pro y validar reproducción, SomaFM, notificación, pantalla apagada, Bluetooth/llamadas, temporizador y EQ con audio real.
+
+
+- **Web OndaRadio, navegación v1**: la página incorpora pestañas Explorar, Favoritos y Recientes. Explorar mantiene búsqueda y filtros; Favoritos consulta el almacenamiento local y Recientes usa el historial de emisoras. El reproductor permanece independiente de estas vistas.
+- **PWA shell v4**: Service Worker versionado como `ondaradio-shell-v4`, con módulos de recuperación y Apple touch icon en precache. El build comprueba sintaxis de scripts inline y referencias locales antes de empaquetar.
+- **Compilación web CI**: run `50376136325` success en commit `5a7577fa`; 34 tests Node/HTML y empaquetado estático correctos. Artefacto `ondaradio-web-preview-5a7577fa7a318fa0dc42165050917f5ea87605d5` (58,441 bytes; artifact ID `17260964869`). Esto no valida sonido ni interfaz en Chrome Android.
