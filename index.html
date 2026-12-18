@@ -764,13 +764,18 @@ function playWithModes39(urlOrSt){
     if(/\.(pls|m3u)($|[?#])/i.test(u) && !/\.m3u8($|[?#])/i.test(u)){
       _rbE("Resolviendo la señal…");
       resolveStreamUrl(u).then(r=>{
-        const u2=(r&&r.url)||u;
-        if(r&&r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){
+        if(!r||!r.url||/\.(pls|m3u)([?#]|$)/i.test(r.url)){
+          _rbE("No se pudo resolver la lista de señales.");
+          toast("No se pudo resolver la lista de señales de esta emisora.");
+          return;
+        }
+        const u2=r.url;
+        if(r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){
           siblingList=[current].concat(r.alternates.map(x=>{const _m=/-(\d+)-(mp3|aac)\b/i.exec(x||"");return Object.assign({},current,{url_resolved:x,url:x,bitrate:_m?parseInt(_m[1],10):current.bitrate}) }));
           renderQuality();
         }
         playStationRB46(Object.assign({}, urlOrSt, {url_resolved:u2, url:u2}));
-      }).catch(()=>playStationRB46(urlOrSt));
+      }).catch(()=>{_rbE("No se pudo resolver la lista de señales.");toast("No se pudo resolver la lista de esta emisora.");});
       return;
     }
     playStationRB46(urlOrSt);
@@ -779,8 +784,14 @@ function playWithModes39(urlOrSt){
   const u=String(urlOrSt||"");
   if(/\.(pls|m3u)($|[?#])/i.test(u) && !/\.m3u8($|[?#])/i.test(u)){
     _rbE("Resolviendo la señal…");
-    resolveStreamUrl(u).then(r=>playStationRB46({name:(current&&current.name)||"Radio", url_resolved:(r&&r.url)||u, url:(r&&r.url)||u, codec:(current&&current.codec)||"", bitrate:(current&&current.bitrate)||0, stationuuid:(current&&current.stationuuid)||""}))
-      .catch(()=>playStationRB46({name:(current&&current.name)||"Radio", url_resolved:u, url:u}));
+    resolveStreamUrl(u).then(r=>{
+      if(!r||!r.url||/\.(pls|m3u)([?#]|$)/i.test(r.url)){
+        _rbE("No se pudo resolver la lista de señales.");
+        toast("No se pudo resolver la lista de esta emisora.");
+        return;
+      }
+      playStationRB46({name:(current&&current.name)||"Radio", url_resolved:r.url, url:r.url, codec:(current&&current.codec)||"", bitrate:(current&&current.bitrate)||0, stationuuid:(current&&current.stationuuid)||""});
+    }).catch(()=>{_rbE("No se pudo resolver la lista de señales.");toast("No se pudo resolver la lista de esta emisora.");});
     return;
   }
   playStationRB46({name:(current&&current.name)||"Radio", url_resolved:u, url:u, codec:(current&&current.codec)||"", bitrate:(current&&current.bitrate)||0, stationuuid:(current&&current.stationuuid)||""});
@@ -983,15 +994,23 @@ function parsePlaylistText(txt,base){
 async function resolveStreamUrl(raw,depth){
   depth=depth||0; if(depth>3) return null;
   const u0=icyHttpsUrl(raw);
-  const looksPl=/\.(pls|m3u8?)([?#]|$)/i.test(u0);
+  // Un manifiesto .m3u8 es HLS para el reproductor, no una playlist PLS/M3U que debamos aplanar.
+  if (/\.m3u8([?#]|$)/i.test(u0)) return {url:u0,title:""};
+  const looksPl=/\.(pls|m3u)([?#]|$)/i.test(u0);
   let ct="",txt=null;
   try{ const _c3=("AbortController"in window)?new AbortController():null; const _h3=_c3?setTimeout(()=>_c3.abort(),4000):null; const r=await fetch(u0,_c3?{signal:_c3.signal}:undefined); if(_h3)clearTimeout(_h3); ct=(r.headers.get("content-type")||"").toLowerCase(); if(looksPl||/audio\/x-scpls|mpegurl|text\/(plain|x)/.test(ct)){ txt=await r.text(); } }
-  catch(e){ if(!looksPl) return {url:u0,title:""}; }
-  if(!txt) return {url:u0,title:""};
+  catch(e){ return looksPl ? null : {url:u0,title:""}; }
+  if(!txt) return looksPl ? null : {url:u0,title:""};
   const items=parsePlaylistText(txt,u0);
-  if(!items.length) return {url:u0,title:""};
+  if(!items.length) return looksPl ? null : {url:u0,title:""};
   const first=items[0];
-  if(/\.(pls|m3u8?)([?#]|$)/i.test(first.url)){ const sub=await resolveStreamUrl(first.url,depth+1); if(sub){ sub.title=sub.title||first.title; sub.alternates=items.slice(1).map(i=>i.url); return sub; } }
+  if(/\.(pls|m3u)([?#]|$)/i.test(first.url)){
+    const sub=await resolveStreamUrl(first.url,depth+1);
+    if(!sub) return null;
+    sub.title=sub.title||first.title;
+    sub.alternates=items.slice(1).map(i=>i.url);
+    return sub;
+  }
   first.alternates=items.slice(1).map(i=>i.url);
   return first;
 }
