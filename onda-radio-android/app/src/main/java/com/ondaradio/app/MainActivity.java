@@ -101,6 +101,8 @@ public class MainActivity extends Activity {
     private boolean variantsLoading = false;
     // Token monotónico: invalida resoluciones y búsquedas asíncronas de selecciones anteriores.
     private long selectionGeneration = 0;
+    // Token independiente para invalidar callbacks ICY ya encolados al cambiar de señal.
+    private long icyGeneration = 0;
 
     // Controlador Media3: conexión real con la MediaSession del servicio.
     private MediaController controller;
@@ -1092,14 +1094,18 @@ public class MainActivity extends Activity {
     private void startIcy(Station st) {
         stopIcy();
         if (st == null) return;
+        final long generation = icyGeneration;
         icyReader = new IcyReader(st.effectiveUrl(), st.name, new IcyReader.Listener() {
             @Override public void onSong(String streamTitle, String source) {
+                if (generation != icyGeneration || !sameStation(current, st)
+                        || !st.effectiveUrl().equals(current.effectiveUrl())) return;
                 applySong(streamTitle, source, st);
             }
 
             @Override public void onStreamInfo(String name, String genre, int bitrate) {
                 ui.post(() -> {
-                    if (!sameStation(current, st)) return;
+                    if (generation != icyGeneration || !sameStation(current, st)
+                            || !st.effectiveUrl().equals(current.effectiveUrl())) return;
                     if (genre != null && !genre.isEmpty()) {
                         stNameView.setText("📻 " + current.name + " · " + genre);
                     }
@@ -1114,6 +1120,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopIcy() {
+        icyGeneration++;
         if (icyReader != null) {
             icyReader.stop();
             icyReader = null;
