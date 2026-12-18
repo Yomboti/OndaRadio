@@ -187,3 +187,5 @@ Estado: implementación estática guardada. Aún no se ha probado instalación P
 Se creó `playlist-resolver.js` como módulo puro reutilizable en navegador y CommonJS. `index.html` lo carga antes del script principal y delega el parseo PLS/M3U en él. El parser conserva títulos PLS/EXTINF, ordena FileN, resuelve URLs relativas y rechaza entradas malformadas/protocolos no HTTP(S). Los manifiestos HLS se identifican aparte y no se aplanan.
 
 Se añadió `package.json` con `node --test tests/*.test.js` y `tests/playlist-resolver.test.js`. Prueba local del parser: 4/4 casos aprobados. Pendiente ejecutar toda la suite del repositorio y probar la web/PWA en navegador.
+
+- Service Worker: se incrementó caché shell a `v2` y se añadieron `content-policy.js` y `playlist-resolver.js` al precache. Esto evita que clientes PWA mantengan el parser antiguo tras una actualización y permite cargar los módulos en la primera visita offline después de instalar el shell. Commit `c3b6aa79`. Pendiente probar instalación/actualización/offline en Chrome Android.
