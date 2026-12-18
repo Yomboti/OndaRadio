@@ -849,8 +849,9 @@ public class PlaybackService extends MediaSessionService {
         final Station expectedStation = station;
         serviceIcyReader = new IcyReader(expectedUrl, station.name, new IcyReader.Listener() {
             @Override public void onSong(String title, String source) {
-                if (generation != serviceIcyGeneration || currentStation != expectedStation
-                        || !expectedUrl.equals(currentStation != null ? currentStation.effectiveUrl() : "")) return;
+                if (!MetadataRequestGuard.isCurrent(generation, serviceIcyGeneration,
+                        currentStation == expectedStation, expectedUrl,
+                        currentStation != null ? currentStation.effectiveUrl() : null)) return;
                 notifySong(title, expectedStation.name, expectedStation.favicon);
             }
 
