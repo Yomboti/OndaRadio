@@ -329,3 +329,27 @@ En index.html se eliminó el constructor obsoleto de hosts SomaFM ice1. El monol
 Commits: 122ede8, 4f779c3, b78567c. Revisión estática únicamente; no se probó en Chrome ni se desplegó. La reconstrucción modular y el Service Worker siguen pendientes conforme a ARQUITECTURA-WEB-PWA-ONDARADIO.md.
 
 La MediaSession también recibe un SessionActivity PendingIntent explícito a MainActivity para que tocar el contenido de la notificación abra la aplicación. Guardado; falta comprobarlo en Android 12.
+
+
+## Continuación integral — 18-12-2026
+
+### Cambios de código añadidos a la rama
+
+- EQ Android: corregido el evento inicial del Spinner que podía sobrescribir los ajustes personalizados al abrir la pantalla. La vista inicia en Personalizado. Commit `e4ebc7f`.
+- Carátulas Android: las descargas asíncronas verifican la generación de carátula y la estación/URL activa; se cierra la conexión HTTP y se decodifica a menor resolución. Commit `45a7729`.
+- Web/PWA: primera versión de Service Worker con shell versionado, navegación network-first y caché limitada a recursos estáticos del mismo origen. Se excluyen streams, audio y API JSON. Registro HTTPS en index.html. Commits `c7f3451` y `7ed4a98`.
+
+### Pendientes que siguen bloqueando el cierre
+
+1. Android: auditar el ciclo de vida del servicio, conexiones MediaController, cancelación de hilos, cambios de red, Bluetooth, llamadas, audio focus y reproducción prolongada.
+2. SomaFM: confirmar Underground 80s en dispositivo y registrar el HTTP real, playlist PLS resuelta y variante final; los enlaces probados por el usuario en AIMP/Chrome no equivalen a prueba en OndaRadio.
+3. MediaSession: confirmar metadata pública del Player para Bluetooth/Android Auto, notificación, carátula, acciones y apertura de Activity.
+4. EQ: verificar el efecto audible de DynamicsProcessing y su audioSessionId; después diseñar/implementar DSP paramétrico biquad para perfiles OPRA/AutoEq con licencias y atribución.
+5. Funciones Poweramp/RadioDroid: favoritos/historial sólidos, ajustes, backup/restore, sleep timer, grabación y exportación de listas; separar funciones disponibles de las que no son posibles por navegador/servidor.
+6. Android: completar UI/arquitectura modular, permisos, batería, memoria, accesibilidad y compatibilidad.
+7. Web: migrar gradualmente el monolito a módulos ES, contratos compartidos, pruebas de resolver/variantes/metadatos/persistencia y luego validar Service Worker.
+8. Auditoría de seguridad y calidad, pruebas automatizadas, build debug, instalación en Xiaomi Mi 10T Pro, pruebas de audio y rendimiento, build final y entrega del artefacto.
+
+### Validación
+
+Los commits anteriores se guardaron en la rama y se revisaron estáticamente. No se ejecutó compilación ni suite automatizada; no se ha probado el Xiaomi, Chrome/PWA, audio, MediaSession ni las emisoras tras estos cambios. No se ha desplegado. La autorización del usuario es comenzar la compilación cuando termine todo el alcance; no equivale a declarar terminado el desarrollo ni a compilar ahora.
