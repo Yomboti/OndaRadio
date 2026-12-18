@@ -27,3 +27,36 @@ test("direct audio routes playback events and disposes its resource",()=>{
  assert.ok(audio.calls.includes("remove:src"));
  assert.equal(audio.onplaying,null);
 });
+
+test("HLS attaches, loads source, retries media errors and starts video",()=>{
+ const handlers={},calls=[];
+ class FakeHls{
+  static Events={ERROR:"error",MANIFEST_PARSED:"manifest",MEDIA_ATTACHED:"attached"};
+  static ErrorTypes={MEDIA_ERROR:"media",NETWORK_ERROR:"network"};
+  static isSupported(){return true;}
+  constructor(){this.recovered=0;}
+  on(name,fn){handlers[name]=fn;}
+  attachMedia(video){calls.push("attach");handlers.attached();}
+  loadSource(url){calls.push("source:"+url);}
+  recoverMediaError(){this.recovered++;}
+  destroy(){calls.push("destroy");}
+ }
+ const video={parentNode:{removeChild(){calls.push("remove");}},play(){calls.push("play");return Promise.resolve();},pause(){calls.push("pause");},removeAttribute(k){calls.push("remove:"+k);},load(){calls.push("load");}};
+ const events=[];
+ const attempt=createHlsPlayback({Hls:FakeHls,video,url:"https://radio.example/live.m3u8",onPlaying:()=>events.push("playing"),onError:d=>events.push(d)});
+ assert.deepEqual(calls.slice(0,2),["attach","source:https://radio.example/live.m3u8"]);
+ handlers.error("error",{fatal:true,type:"media"});assert.equal(attempt.controller.recovered,1);
+ handlers.manifest();assert.ok(calls.includes("play"));
+ video.onplaying();assert.deepEqual(events,["playing"]);
+ attempt.destroy();assert.ok(calls.includes("destroy"));assert.equal(video.onplaying,null);
+});
+test("HLS network fatal errors are surfaced and stale callbacks ignored",()=>{
+ const handlers={};
+ class FakeHls{static Events={ERROR:"error",MANIFEST_PARSED:"manifest",MEDIA_ATTACHED:"attached"};static ErrorTypes={MEDIA_ERROR:"media",NETWORK_ERROR:"network"};static isSupported(){return true;}on(n,f){handlers[n]=f;}attachMedia(){}loadSource(){}recoverMediaError(){}destroy(){}}
+ const video={play(){return Promise.resolve();},pause(){},removeAttribute(){},load(){}};
+ let current=true;const events=[];
+ const attempt=createHlsPlayback({Hls:FakeHls,video,url:"https://radio.example/a.m3u8",isCurrent:()=>current,onError:d=>events.push(d)});
+ handlers.error("error",{fatal:true,type:"network"});assert.deepEqual(events,["red"]);
+ current=false;handlers.error("error",{fatal:true,type:"network"});assert.deepEqual(events,["red"]);
+ attempt.destroy();
+});
