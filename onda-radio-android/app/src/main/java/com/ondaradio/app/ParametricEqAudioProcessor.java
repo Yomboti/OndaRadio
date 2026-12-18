@@ -179,8 +179,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
             case C.ENCODING_PCM_24BIT_BIG_ENDIAN: return 3;
             case C.ENCODING_PCM_32BIT:
             case C.ENCODING_PCM_32BIT_BIG_ENDIAN:
-            case C.ENCODING_PCM_FLOAT:
-            case C.ENCODING_PCM_FLOAT_BIG_ENDIAN: return 4;
+            case C.ENCODING_PCM_FLOAT: return 4;
             default: return 0;
         }
     }
@@ -188,8 +187,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
     private static boolean isBigEndian(int encoding) {
         return encoding == C.ENCODING_PCM_16BIT_BIG_ENDIAN
                 || encoding == C.ENCODING_PCM_24BIT_BIG_ENDIAN
-                || encoding == C.ENCODING_PCM_32BIT_BIG_ENDIAN
-                || encoding == C.ENCODING_PCM_FLOAT_BIG_ENDIAN;
+                || encoding == C.ENCODING_PCM_32BIT_BIG_ENDIAN;
     }
 
     private static double readSample(ByteBuffer input, int encoding) {
@@ -210,7 +208,6 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
             case C.ENCODING_PCM_32BIT_BIG_ENDIAN:
                 return input.getInt() / 2147483648.0;
             case C.ENCODING_PCM_FLOAT:
-            case C.ENCODING_PCM_FLOAT_BIG_ENDIAN:
                 return input.getFloat();
             default: return 0.0;
         }
@@ -247,7 +244,6 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
                 break;
             }
             case C.ENCODING_PCM_FLOAT:
-            case C.ENCODING_PCM_FLOAT_BIG_ENDIAN:
                 output.putFloat((float)sample);
                 break;
         }
