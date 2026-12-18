@@ -21,6 +21,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.media3.common.util.UnstableApi;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -28,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /** Editor local de filtros paramétricos biquad; los perfiles se guardan en JSON. */
+@UnstableApi
 public class ParametricEqActivity extends Activity {
     private static final String[] TYPES = {
             "Pico / campana", "Estantería grave", "Estantería aguda",
