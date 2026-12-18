@@ -840,14 +840,22 @@ public class MainActivity extends Activity {
             final long generation = selectionGeneration;
             new Thread(() -> {
                 RadioBrowserRepository.Resolved r = repo.resolveStreamUrl(url);
-                String u2 = (r != null && r.url != null) ? r.url : url;
+                if (r == null || r.url == null || isPlsOrM3uNotHls(r.url)) {
+                    ui.post(() -> {
+                        if (generation == selectionGeneration && sameStation(current, st)) {
+                            toast("No se pudo resolver la lista de señales de esta emisora.");
+                        }
+                    });
+                    return;
+                }
+                String u2 = r.url;
                 ui.post(() -> {
                     if (generation != selectionGeneration || !sameStation(current, st)) return;
                     Station ns = copyStation(st);
                     ns.url = u2;
                     ns.bitrate = bitrateFromUrl(u2, st.bitrate);
                     ns.codec = codecFromUrl(u2, st.codec);
-                    sendPlay(ns, r != null ? r.alternates : null);
+                    sendPlay(ns, r.alternates);
                 });
             }).start();
             return;
