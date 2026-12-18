@@ -142,7 +142,7 @@ public final class ContentPolicy {
             "70s",
             "60s",
             "singer songwriter",
-            "easy listening",
+            "easy listening"
     );
 
     private static String normalize(String value) {
