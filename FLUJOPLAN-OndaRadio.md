@@ -304,3 +304,12 @@ Fuente exacta consultada: Media3 1.4.1. La notificación por defecto usa los met
 8. Auditoría final de permisos, batería, seguridad, privacidad, accesibilidad y compatibilidad.
 
 Regla permanente: no compilar, generar APK ni desplegar web sin autorización expresa.
+
+
+## Corrección adicional de ruta SomaFM — 18-12-2026
+
+Se corrigió el orden de inicio de metadatos: IcyReader y el polling de canción ahora esperan a que .pls/.m3u se resuelva a la señal directa. Si la playlist no se resuelve, no se lee como si fuera audio. Cuando Media3 cambia automáticamente a otra variante, la UI y los lectores se sincronizan con la URL efectiva del Player. En polling SomaFM, el sufijo de bitrate/formato se elimina para recuperar el ID de canal correcto (por ejemplo, u80s-128-mp3 → u80s).
+
+Commits de esta tanda: 3e009b9, b62a217, 65b152c y 803983c. Guardado y releído desde GitHub; revisión estática únicamente. No compilar ni probar en el teléfono sin autorización de validación.
+
+SomaFM publica oficialmente PLS/M3U permanentes y recomienda usarlos antes que los enlaces directos variables. Mantener la playlist oficial como señal principal; las URL ice* deben tratarse como alternativas y comprobarse por HTTP/Media3. La solución no se marca como confirmada hasta que el usuario pruebe Underground 80s en el Xiaomi.
