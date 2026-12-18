@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --check content-policy.js && node --check playlist-resolver.js && node --check station-model.js && node --check catalog-service.js && node --check catalog-query.js && node --check radio-browser-adapter.js && node --check station-adapters.js && node --check state-store.js && node --check station-state.js && node --check web-playback-engine.js && node --check playback-recovery.js && node --check playback-coordinator.js && node --check sw.js && node --test",
     "build:web": "node scripts/build-web.mjs",
-    "test:browser": "node tests/browser-smoke.mjs"
+    "test:browser": "node tests/browser-smoke.mjs",
+    "test:live": "node tests/live-somafm-smoke.mjs"
   },
   "devDependencies": {
     "playwright": "1.52.0"

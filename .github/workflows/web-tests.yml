@@ -31,6 +31,9 @@ jobs:
         run: npm run build:web
       - name: Run real-browser smoke tests
         run: npm run test:browser
+      - name: Probe live SomaFM PLS and audio in Chromium
+        continue-on-error: true
+        run: npm run test:live
       - name: Upload web preview artifact
         uses: actions/upload-artifact@v4
         with:
