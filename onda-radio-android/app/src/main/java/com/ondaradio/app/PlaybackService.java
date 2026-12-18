@@ -73,10 +73,9 @@ public class PlaybackService extends MediaSessionService {
     private final Player.Listener playerListener = new Player.Listener() {
         @Override
         public void onPlaybackStateChanged(int state) {
-            if (callback == null) return;
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
-            callback.onStateChanged(playing, title);
+            if (callback != null) callback.onStateChanged(playing, title);
             if (state == Player.STATE_READY && player != null && player.getPlayWhenReady()) {
                 netRetries = 0;
                 updateMediaMetadata(title, "");
