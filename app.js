@@ -63,17 +63,28 @@ function rbModesFor46(st){
   rbLog("ways:", modes.map(m=>m.kind+(m.cors?" CORS":"")+(m.https?" https":"")).join(" -> "));
   return modes;
 }
+function finishPlaybackFailure46(message, st){
+  /* Un fallo terminal debe dejar el motor en reposo real: sin modos antiguos,
+     sin reintentos pendientes y con la interfaz sincronizada con el audio. */
+  clearRbTimers();
+  _rbModes=[]; _rbModeIdx=0; _rbNetRetry=0;
+  releaseMedia46();
+  rbSyncUi46(false);
+  if(stationState&&current)stationState.savePlaybackState(current,false);
+  if(message){_rbE(message);toast(message);}
+}
 function failStep46(att, st, modes, idx, detail){
   if(window.OndaPlaybackCoordinator.isStale(att,_rbAttempt)) return;
-  /* RB failStep: si t!==attempt ignora; AUTOPLAY para; NETWORK reintenta mismo paso hasta bc; si no, siguiente paso. */
+  /* Ignora eventos de audio pertenecientes a emisoras/intentos anteriores. */
   if(att!==_rbAttempt) return;
-  _rbAttempt++; /* invalida este intento (como this.attempt++ en RB) */
+  _rbAttempt++;
   clearRbTimers();
-  rbLog("failed:", detail, modes[idx]&&modes[idx].kind, modes[idx]&&modes[idx].url);
+  rbLog("failed:", detail, "station:",st&&st.stationuuid||st&&st.name,
+    "attempt:",att,"mode:",idx,"/",modes.length,
+    modes[idx]&&modes[idx].kind, modes[idx]&&modes[idx].url);
   const action=window.OndaPlaybackCoordinator.decideFailure(window.OndaPlaybackRecovery,detail,_rbNetRetry,RB_MAX_RETRY,idx,modes.length);
   if(action==="stop"){
-    releaseMedia46();
-    _rbModes=[]; _rbE("Toca ▶ para escuchar"); toast("Toca ▶ para escuchar esta señal");
+    finishPlaybackFailure46("Toca ▶ para volver a intentar",st);
     return;
   }
   if(action==="retry"){
@@ -87,12 +98,10 @@ function failStep46(att, st, modes, idx, detail){
   }
   _rbNetRetry=0;
   if(action==="next-mode"){ runStep46(st, modes, idx+1); return; }
-  /* Paso47: esta URL agoto todos sus modos -> siguiente variante de la misma emisora (siblingList), si existe */
+  /* La URL agotó sus modos: probar otra variante real de la misma emisora. */
   if(!runStep46NextVariant47(st)){
-    releaseMedia46();
     const message=window.OndaPlaybackCoordinator.exhaustedMessage(st,detail);
-    _rbE(message);
-    toast(message);
+    finishPlaybackFailure46(message,st);
   }
 }
 function runStep46NextVariant47(st){
@@ -192,9 +201,7 @@ function runStep46(st, modes, idx){
   const att=++_rbAttempt;
   const mode=modes[idx];
   if(!mode){
-    _rbModes=[];
-    _rbE("Error de señal (sin detalle) — esta emisora no respondió en ningún modo. En ⋮ → Enlaces puedes abrirla a mano ↗");
-    toast("Ninguna señal respondió — ábrela en ⋮ → Enlaces ↗");
+    finishPlaybackFailure46("Error de señal — esta emisora no respondió en ningún modo. En ⋮ → Enlaces puedes abrirla a mano ↗",st);
     return;
   }
   _rbModes=modes; _rbModeIdx=idx;
