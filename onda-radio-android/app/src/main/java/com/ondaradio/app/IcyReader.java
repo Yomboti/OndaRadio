@@ -64,6 +64,10 @@ public class IcyReader {
             URL u = new URL(url);
             conn = (HttpURLConnection) u.openConnection();
             activeConnection = conn;
+            if (!running) {
+                conn.disconnect();
+                return;
+            }
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(15000);
             conn.setRequestProperty("Icy-Metadata", "1");
