@@ -475,3 +475,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Service Worker: se incrementó caché shell a `v2` y se añadieron `content-policy.js` y `playlist-resolver.js` al precache. Esto evita que clientes PWA mantengan el parser antiguo tras una actualización y permite cargar los módulos en la primera visita offline después de instalar el shell. Commit `c3b6aa79`. Pendiente probar instalación/actualización/offline en Chrome Android.
 
 - El precache PWA v2 incluye también los iconos `icon-192.png` y `icon-512.png` declarados en el manifest. Commit `e6206b29`.
+
+- CI web más reciente: run 69 (`OndaRadio web tests`) terminó `success` en commit `23caff66`; el workflow ahora también ejecuta `node --check` para `content-policy.js`, `playlist-resolver.js` y `sw.js` antes de `node --test`. No incluye Gradle ni APK.
