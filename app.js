@@ -374,6 +374,7 @@ function setActiveSection(section,options){
   const retryButton=$("#retryBtn");if(retryButton)retryButton.hidden=true;
   shownOnlyFavs=false;
   stations=stationState.loadHistory().map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s));
+  applyClientFilters();
   render();
   $("#count").textContent=stations.length?stations.length+" emisoras recientes":"Todavía no hay emisoras recientes";
 }
@@ -393,7 +394,7 @@ function render(){
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(isNonMusicStation(st)){delete favs[uuid];stationState.saveFavorites(favs);toast("Esta emisora no cumple la política musical de OndaRadio.");return}if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
+function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(isNonMusicStation(st)){delete favs[uuid];stationState.saveFavorites(favs);toast("Esta emisora no cumple la política musical de OndaRadio.");return}if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);applyClientFilters();render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
 const _resolvedCache={};
