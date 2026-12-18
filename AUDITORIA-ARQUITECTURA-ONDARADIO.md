@@ -645,3 +645,22 @@ La ejecución GitHub Actions **run 100** para el commit `532b3c40` terminó `suc
 
 ### Límites de validación
 Los tests automatizados no demuestran CORS real, respuesta de APIs externas, reproducción audible, recuperación HLS ni comportamiento en Android físico. Esas comprobaciones siguen pendientes.
+
+## Continuidad técnica — cuatro tareas adicionales (18-12-2026)
+
+### 1. Carrera de selección en la reproducción web corregida
+Se detectó que playStation() iniciaba en paralelo la resolución GetRealLink/PLS-M3U y la reproducción inmediata. Si el usuario seleccionaba otra emisora mientras la primera resolución seguía pendiente, el resultado antiguo todavía podía modificar la lista de variantes o intentar cambiar la señal. Se añadió stationSelectionGeneration: cada selección válida recibe una generación y los resultados asíncronos antiguos se descartan después de las esperas de red y antes de aplicar cambios. Commit 07d5e751.
+
+### 2. Descubrimiento de variantes protegido
+La búsqueda de variantes Radio Browser/Icecast también escribía en el estado global siblingList cuando terminaba, sin comprobar si seguía siendo la emisora seleccionada. loadVariants(st, selection) ahora acepta el token de selección y comprueba su vigencia después de cada operación asíncrona y antes de publicar el resultado. Las llamadas manuales existentes siguen funcionando sin token. Commit 5a77aedc.
+
+Alcance: evita que respuestas tardías de una emisora A contaminen el estado de la emisora B. No cambia señales, orden de modos, tiempos de reintento ni reglas de calidad. Falta una prueba automatizada específica de cambio rápido entre emisoras y validación manual en Chrome Android.
+
+### 3. Contrato de persistencia revisado
+Se revisaron los diez puntos de uso directo de store.get/set en index.html: preferencias de calidad, bot, favoritos, ecualizador, visualización y gustos. state-store.js conserva exactamente los métodos get, set y remove, por lo que las llamadas antiguas siguen siendo compatibles; favoritos/historial/snapshot usan además station-state.js. No se encontró una llamada a un método eliminado ni se cambió el formato de las claves existentes. Pendiente probar datos reales de localStorage en navegador y migraciones de versiones antiguas.
+
+### 4. Revisión Android y separación de fuentes
+Se releyeron los puntos críticos de PlaybackService y MainActivity: conexión/liberación de MediaController, transición de MediaItem, playUrl(), notifySong() y reemplazo de metadata. Se mantiene la decisión de no tocar el código Android hasta confirmar en dispositivo la semántica de replaceMediaItem() durante una emisión y comprobar que no provoca transiciones o reinicios de los lectores ICY. La separación de fuentes sigue incompleta: laut.fm/SomaFM están en station-adapters.js, mientras Radio Browser todavía se consulta desde el servicio de catálogo y funciones de index.html. El próximo paso arquitectónico es extraer el adaptador Radio Browser sin alterar consulta, filtros, espejos ni orden actual.
+
+### Validación de esta etapa
+Los commits de corrección están en la rama de trabajo; no se ha compilado APK, no se ha publicado Pages y main permanece intacta. La suite CI debe ejecutarse sobre el nuevo HEAD. Node no sustituye la prueba de cambio rápido, CORS, HLS, audio real o validación Android física.
