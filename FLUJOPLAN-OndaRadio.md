@@ -385,3 +385,7 @@ Añadido temporizador de 15 a 120 minutos, desactivación, deadline persistido y
 ### Canciones guardadas Android
 
 El botón de corazón ahora guarda/quita canciones detectadas, hasta 200, con artista/título y emisora. Se añadió biblioteca con borrar individual/todo y volver a la emisora en directo; no se presenta como descarga o reproducción de archivos. Commits `0e32cf2`, `aca736d`, `958468a`, `44bff87`, `28072c7`, `665fbac`. Pendiente validar.
+
+### Ajustes Android
+
+Se añadió acceso a Ajustes de reproducción y control para elegir automáticamente la mejor calidad; se guarda la preferencia y se conserva la selección manual. Commit `2c5d6a5`. Pendiente probar en teléfono.
