@@ -257,3 +257,12 @@ Se añadieron pruebas para parámetros por defecto, combinación de búsqueda/pa
 ### CI del módulo de consultas
 
 GitHub Actions run `50376483531` terminó `success` en commit `d7a45b124ef4e52096eb5ed2d7bd581676e89cea`. Pasaron `npm test` y `npm run build:web`; el artefacto `ondaradio-web-preview-d7a45b124ef4e52096eb5ed2d7bd581676e89cea` se subió correctamente (58,862 bytes; artifact ID `17261602496`). La rama está 368 commits por delante de `main` y 0 por detrás; no se ha integrado ni publicado.
+
+
+## Coordinador incremental de reproducción — 18-12-2026
+
+Se añadió e integró `playback-coordinator.js` entre la política pura `playback-recovery.js` y el coordinador legado de `index.html`. Centraliza la comprobación de intentos obsoletos, el backoff exponencial de reintentos, la decisión de transición y el mensaje final cuando se agotan los modos y no quedan variantes. La UI ahora informa el fallo de la señal en vez de quedar sin una explicación visible.
+
+Se añadieron cuatro pruebas unitarias para callbacks obsoletos, tiempos de reintento, transiciones de recuperación y mensaje final. El módulo está cargado antes del script principal, incluido en el precache y en el build estático. El Service Worker sube a `ondaradio-shell-v6` para evitar mezclar recursos antiguos con el nuevo módulo.
+
+Alcance real: es una extracción incremental del control de decisiones, no una extracción completa de la ejecución Direct/HLS. La creación/destrucción de Audio/HLS, temporizadores de conexión y resolución de PLS/M3U aún siguen en `index.html`. La integración necesita pasar CI y pruebas de reproducción en Chrome Android antes de considerarse validada.
