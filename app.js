@@ -143,8 +143,8 @@ function startDirect46(st, mode, att, fail){
       onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
       onPause:()=>{if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
       onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
-      onError:error=>{if(att===_rbAttempt)fail(categorize46(error?error.code:0));},
-      onPlayRejected:error=>{if(att===_rbAttempt)fail(categorizePlay46(error));}
+      onError:(error,element)=>{if(att===_rbAttempt){rbLog("audio media error",error&&error.code,error&&error.message,"networkState",element&&element.networkState,"readyState",element&&element.readyState,"src",element&&element.currentSrc);fail(categorize46(error?error.code:0));}},
+      onPlayRejected:error=>{if(att===_rbAttempt){rbLog("audio play rejected",error&&error.name,error&&error.message);fail(categorizePlay46(error));}}
     });
     _rbAudio=attempt.element;
     attempt.start();
@@ -179,8 +179,8 @@ function startHls46(st, mode, att, fail){
       onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
       onPause:()=>{if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
       onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
-      onError:detail=>{if(att===_rbAttempt)fail(detail);},
-      onPlayRejected:error=>{if(att===_rbAttempt){const kind=categorizePlay46(error);fail(kind==="autoplay"?kind:"formato no soportado");}}
+      onError:detail=>{if(att===_rbAttempt){rbLog("HLS error",detail);fail(detail);}},
+      onPlayRejected:error=>{if(att===_rbAttempt){rbLog("HLS play rejected",error&&error.name,error&&error.message);const kind=categorizePlay46(error);fail(kind==="autoplay"?kind:"formato no soportado");}}
     });
     _rbVideo=v;
   }catch(e){rbLog("startHls exception",e&&e.message);fail("desconocido");}
