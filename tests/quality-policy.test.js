@@ -21,5 +21,5 @@ test("filter removes all variants outside selected interval",()=>{
 test("closest chooses only within the accepted range",()=>{
   const xs=[{bitrate:96},{bitrate:120},{bitrate:135},{bitrate:160}];
   assert.deepEqual(q.pickClosest(q.filter(xs,128,x=>x.bitrate),128,x=>x.bitrate),{bitrate:120});
-  assert.equal(q.pickClosest(q.filter(xs,128,x=>x.bitrate).filter(x=>x.bitrate>130),128,x=>x.bitrate),{bitrate:135});
+  assert.deepEqual(q.pickClosest(q.filter(xs,128,x=>x.bitrate).filter(x=>x.bitrate>130),128,x=>x.bitrate),{bitrate:135});
 });
