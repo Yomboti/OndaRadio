@@ -32,6 +32,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -430,6 +431,17 @@ public class MainActivity extends Activity {
         historyButton.setLayoutParams(historyLp);
         historyButton.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
         root.addView(historyButton);
+
+        Button settingsButton = new Button(this);
+        settingsButton.setText("⚙ Ajustes");
+        settingsButton.setAllCaps(false);
+        settingsButton.setTextColor(Color.WHITE);
+        settingsButton.setBackground(roundRect(Color.rgb(38, 36, 54), 12));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(-1, dp(42));
+        settingsLp.setMargins(dp(12), dp(2), dp(12), dp(4));
+        settingsButton.setLayoutParams(settingsLp);
+        settingsButton.setOnClickListener(v -> showSettingsDialog());
+        root.addView(settingsButton);
 
         countText = new TextView(this);
         countText.setTextColor(Color.rgb(180, 180, 200));
@@ -1808,6 +1820,34 @@ public class MainActivity extends Activity {
     private void closeSheet() {
         sheetOpen = false;
         sheet.setVisibility(View.GONE);
+    }
+
+    private void showSettingsDialog() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(10), dp(18), dp(4));
+        Switch bestQuality = new Switch(this);
+        bestQuality.setText("Elegir automáticamente la mejor calidad");
+        bestQuality.setTextColor(Color.WHITE);
+        bestQuality.setChecked(bestQualityPref);
+        content.addView(bestQuality);
+        TextView detail = new TextView(this);
+        detail.setText("Si está activado, OndaRadio prioriza la variante de mayor calidad al iniciar una emisora y al cargar sus señales alternativas. Puedes seguir eligiendo otra calidad manualmente.");
+        detail.setTextColor(Color.rgb(180,180,200));
+        detail.setTextSize(12);
+        detail.setPadding(0, dp(8), 0, 0);
+        content.addView(detail);
+        new AlertDialog.Builder(this)
+                .setTitle("Ajustes de reproducción")
+                .setView(content)
+                .setPositiveButton("Guardar", (dialog, which) -> {
+                    bestQualityPref = bestQuality.isChecked();
+                    prefs.edit().putBoolean("or_bestq", bestQualityPref).apply();
+                    if (bestQualityPref) maybePickBest();
+                    toast("Ajustes guardados.");
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private String songFavoriteKey(String artist, String title) {
