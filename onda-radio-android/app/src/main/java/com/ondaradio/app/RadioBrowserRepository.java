@@ -371,36 +371,60 @@ public class RadioBrowserRepository {
         }
     }
 
-    private List<String> parsePlaylistText(String txt, String base) {
+    static List<String> parsePlaylistText(String txt, String base) {
         List<String> out = new ArrayList<>();
-        if (txt == null) return out;
-        String[] lines = txt.split("\\r?\\n");
-        boolean sawFile = false;
+        if (txt == null || base == null) return out;
+        java.util.TreeMap<Integer, String> plsFiles = new java.util.TreeMap<>();
+        String[] lines = txt.split("\n");
         for (String line : lines) {
-            String l = line.trim();
-            if (l.matches("(?i)File\\d+\\s*=\\s*.+")) {
-                sawFile = true;
-                String u = l.substring(l.indexOf('=') + 1).trim();
-                String abs = absolutize(u, base);
-                if (abs != null) out.add(abs);
-            }
+            String value = line.trim();
+            if (!value.regionMatches(true, 0, "File", 0, 4)) continue;
+            int equals = value.indexOf('=');
+            if (equals <= 4) continue;
+            String indexText = value.substring(4, equals).trim();
+            if (!indexText.matches("[0-9]+")) continue;
+            try {
+                plsFiles.put(Integer.parseInt(indexText), value.substring(equals + 1).trim());
+            } catch (NumberFormatException ignored) {}
         }
-        if (sawFile) return out;
-        for (String line : lines) {
-            String l = line.trim();
-            if (l.startsWith("http://") || l.startsWith("https://")) {
-                String abs = absolutize(l, base);
-                if (abs != null) out.add(abs);
+        if (!plsFiles.isEmpty()) {
+            for (String value : plsFiles.values()) {
+                String absolute = absolutize(value, base);
+                if (absolute != null) out.add(absolute);
             }
+            return out;
+        }
+
+        for (String line : lines) {
+            String value = line.trim();
+            if (value.isEmpty() || value.startsWith("#") || hasWhitespace(value)) continue;
+            int colon = value.indexOf(':');
+            boolean http = value.regionMatches(true, 0, "http://", 0, 7)
+                    || value.regionMatches(true, 0, "https://", 0, 8);
+            if (colon > 0 && !http) continue;
+            String absolute = absolutize(value, base);
+            if (absolute != null) out.add(absolute);
         }
         return out;
     }
 
-    private String absolutize(String u, String base) {
+    private static boolean hasWhitespace(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    static String absolutize(String value, String base) {
         try {
-            return new URL(new URL(base), u).toString();
-        } catch (Exception e) {
-            return u;
+            if (value == null || value.trim().isEmpty() || hasWhitespace(value)) return null;
+            URL resolved = new URL(new URL(base), value.trim());
+            String protocol = resolved.getProtocol();
+            if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) return null;
+            return resolved.toString();
+        } catch (Exception ignored) {
+            return null;
         }
     }
+
 }
