@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist");
 const files = [
   "index.html", "manifest.webmanifest", "sw.js",
-  "content-policy.js", "playlist-resolver.js", "station-model.js",
+  "content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js",
   "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js",
   "state-store.js", "station-state.js", "web-playback-engine.js",
   "playback-recovery.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"
