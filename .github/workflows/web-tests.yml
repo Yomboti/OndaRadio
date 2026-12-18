@@ -21,10 +21,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
       - name: Run web and policy tests
         run: npm test
       - name: Build static web package
         run: npm run build:web
+      - name: Run real-browser smoke tests
+        run: npm run test:browser
       - name: Upload web preview artifact
         uses: actions/upload-artifact@v4
         with:

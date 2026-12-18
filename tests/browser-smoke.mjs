@@ -1,0 +1,129 @@
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png"
+};
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+    const relative = pathname.replace(/^\/+/, "") || "index.html";
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) {
+      res.writeHead(403).end("Forbidden"); return;
+    }
+    const info = await stat(file);
+    if (!info.isFile()) throw new Error("Not a file");
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream" });
+    res.end(body);
+  } catch (_) {
+    res.writeHead(404).end("Not found");
+  }
+});
+await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
+
+let browser;
+try {
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    window.__mockAudioCalls = [];
+    window.Audio = class {
+      constructor() {
+        this.paused = true; this.ended = false; this.readyState = 0;
+        this.volume = 1; this.error = null; this.preload = "none";
+      }
+      set src(value) { this._src = value; }
+      get src() { return this._src || ""; }
+      play() {
+        window.__mockAudioCalls.push(this._src || "");
+        this.paused = false; this.readyState = 4;
+        if (typeof this.onplaying === "function") this.onplaying();
+        return Promise.resolve();
+      }
+      pause() {
+        const wasPlaying = !this.paused;
+        this.paused = true;
+        if (wasPlaying && typeof this.onpause === "function") this.onpause();
+      }
+      removeAttribute(name) { if (name === "src") this._src = ""; }
+      load() {}
+    };
+  });
+
+  const station = [{
+    stationuuid: "browser-smoke-jazz",
+    name: "Jazz FM Browser Test",
+    url: "https://stream.example.test/jazz.mp3",
+    url_resolved: "https://stream.example.test/jazz.mp3",
+    homepage: "https://radio.example.test/",
+    favicon: "https://radio.example.test/logo.png",
+    country: "United States", countrycode: "US",
+    tags: "jazz music", codec: "MP3", bitrate: 128,
+    hls: 0, lastcheckok: 1, votes: 100
+  }];
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+
+  await page.route("https://**/*.api.radio-browser.info/**", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/servers")) {
+      await route.fulfill({ json: [] }); return;
+    }
+    if (url.pathname.includes("/countries")) {
+      await route.fulfill({ json: [{ name: "United States", iso_3166_1: "US", stationcount: 100 }] }); return;
+    }
+    if (url.pathname.includes("/url/")) {
+      await route.fulfill({ json: { ok: false } }); return;
+    }
+    if (url.pathname.includes("/stations/")) {
+      await route.fulfill({ json: station }); return;
+    }
+    await route.fulfill({ json: [] });
+  });
+  await page.route("https://stream.example.test/**", async route => {
+    if (route.request().url().endsWith("/status-json.xsl")) {
+      await route.fulfill({ json: { icestats: { source: [] } } }); return;
+    }
+    await route.fulfill({ status: 200, contentType: "audio/mpeg", body: "" });
+  });
+  await page.route("https://itunes.apple.com/**", route => route.fulfill({ json: { results: [] } }));
+  await page.route("https://api.deezer.com/**", route => route.fulfill({ json: { data: [] } }));
+  await page.route("https://cdn.jsdelivr.net/**", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Hls={isSupported:function(){return false;}};"
+  }));
+
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".st", { timeout: 15000 });
+  if (await page.evaluate(() => typeof window.OndaPlaybackCoordinator?.nextVariant !== "function")) {
+    throw new Error("El coordinador de reproducción no se cargó en el navegador.");
+  }
+  await page.locator(".st").first().click();
+  await page.waitForFunction(() => window.__mockAudioCalls.length > 0, null, { timeout: 8000 });
+  if (!(await page.locator("#sheet").evaluate(el => el.classList.contains("open")))) {
+    throw new Error("Tocar una emisora no abrió el reproductor.");
+  }
+  if (await page.locator("#mini").evaluate(el => el.classList.contains("hide"))) {
+    throw new Error("El mini reproductor no apareció al iniciar la emisora.");
+  }
+  await page.locator('#sectionTabs [data-section="favorites"]').click();
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.locator('#sectionTabs [data-section="recent"]').click();
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  if (pageErrors.length) throw new Error("Errores JavaScript en navegador: " + pageErrors.join(" | "));
+  console.log("Browser smoke OK: carga, módulos, toque→reproducción, mini-player, Favoritos y Recientes.");
+} finally {
+  if (browser) await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
