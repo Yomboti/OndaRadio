@@ -1,0 +1,174 @@
+# OndaRadio — arquitectura de reconstrucción Web/PWA
+
+Fecha: 18 de diciembre de 2026  
+Estado: diseño e inventario; no desplegado.
+
+## 1. Auditoría de la web actual
+
+La rama de trabajo contiene una web funcional en un único index.html de aproximadamente 127.5 KB y 1,652 líneas. Se detectaron 132 funciones JavaScript dentro del documento, una hoja de estilos grande inline y dos scripts externos más el script principal. El manifiesto PWA existe, pero no se encontró registro de Service Worker ni archivo de Service Worker. Por tanto, existe manifest e iconos, pero la estrategia offline/PWA todavía no está completa.
+
+Funciones actuales que deben preservarse durante la reconstrucción:
+- Directorio Radio Browser, espejos, fallback a laut.fm y SomaFM.
+- Filtros de país, género, búsqueda, bitrate, codec y orden.
+- Política de admisión musical y exclusión religiosa / hablada.
+- Favoritos y listas guardadas.
+- Reproductor mini y pantalla completa, controles, volumen y Media Session.
+- Resolución de PLS/M3U anidadas, variantes de calidad y recuperación de errores.
+- Metadatos ICY, SomaFM, Radio Paradise, laut.fm, Icecast y SHOUTcast.
+- Búsqueda de carátulas, preview cuando existe, enlaces de búsqueda externos y flujo de Telegram.
+- Temporizador, ecualizador gráfico, visualizador, balance/controles de audio disponibles.
+- Exportación M3U, copiar enlaces y grabación cuando el navegador/servidor lo permite.
+- Ajustes y persistencia local.
+
+## 2. Estructura objetivo
+
+Mantener GitHub Pages sin un paso de compilación obligatorio y conservar /index.html como punto de entrada. Convertirlo en un shell pequeño que carga módulos ES:
+
+    /
+      index.html
+      manifest.webmanifest
+      sw.js
+      content-policy.js
+      assets/
+        icons/
+        fonts/
+      web/
+        css/
+          tokens.css
+          layout.css
+          components.css
+          player.css
+          equalizer.css
+        js/
+          app.js
+          core/
+            state.js
+            events.js
+            storage.js
+            generations.js
+            errors.js
+          catalog/
+            radio-browser.js
+            laut-fm.js
+            somafm.js
+            catalog-service.js
+            station-model.js
+            content-policy.js
+          playback/
+            playback-engine.js
+            playlist-resolver.js
+            stream-variants.js
+            recovery-policy.js
+            audio-focus.js
+            media-session.js
+          metadata/
+            icy-reader.js
+            now-playing.js
+            artwork-service.js
+          equalizer/
+            equalizer-engine.js
+            graphic-eq.js
+            parametric-eq.js
+            profiles-repository.js
+            opra-adapter.js
+          features/
+            favorites.js
+            history.js
+            sleep-timer.js
+            recorder.js
+            m3u-export.js
+            telegram.js
+          ui/
+            explore-view.js
+            station-card.js
+            mini-player.js
+            full-player.js
+            equalizer-view.js
+            settings-view.js
+            dialogs.js
+          utils/
+            url.js
+            format.js
+            dom.js
+      tests/
+        content-policy.test.js
+        playlist-resolver.test.js
+        stream-variants.test.js
+        metadata-races.test.js
+        storage.test.js
+
+## 3. Reglas de arquitectura
+
+- El catálogo no reproduce audio directamente; solo entrega estaciones normalizadas.
+- El motor de reproducción es la única pieza que controla Audio/HLS y conserva el estado de la señal activa.
+- Un solo resolver transforma PLS/M3U/M3U8 en URL de audio y variantes verificadas.
+- Los lectores ICY y los sondeos de API deben usar la URL directa real, nunca el archivo de playlist.
+- Cada cambio de emisora, calidad y canción usa generaciones monotónicas para descartar respuestas asíncronas obsoletas.
+- Media Session recibe título/artista/carátula actuales y los controles Play/Pause/Next/Previous deben reflejar acciones reales.
+- El filtro musical se aplica a cada fuente, resultados alternativos, favoritos importados y reproducción directa. El catálogo no puede admitir emisoras que el reproductor rechaza.
+- La persistencia se abstrae: IndexedDB para favoritos/historial/listas y caché de catálogo; localStorage solo para preferencias pequeñas.
+- El reproductor no debe almacenar streams completos ni cachear audio en el Service Worker.
+- La app debe ser usable con red lenta: timeouts, cancelación de peticiones, estados de carga y mensajes concretos.
+- No usar innerHTML con nombres/descripciones sin escapar. Los metadatos externos se consideran datos no confiables.
+- Mantener la compatibilidad con navegadores Android actuales y degradación explícita cuando HLS, Media Session o grabación no estén disponibles.
+
+## 4. PWA y modo sin conexión
+
+- Crear sw.js con versionado de caché y precache de shell: HTML, CSS, módulos JS, iconos y fuentes.
+- Estrategia cache-first para recursos estáticos versionados; network-first con timeout para manifiesto de datos y endpoints de catálogo; nunca cachear streams de radio.
+- La instalación debe funcionar desde HTTPS/GitHub Pages; mostrar un estado claro de actualización y permitir recarga segura cuando cambia el shell.
+- Offline: abrir la interfaz, consultar favoritos/historial y perfiles EQ ya descargados. No prometer reproducción de radio sin Internet.
+- Añadir un indicador de estado offline/online y reintento manual.
+- Revisar manifest, start_url, scope, iconos maskable y colores antes de publicar.
+
+## 5. Contratos de datos
+
+### Station
+id, source, name, streamUrl, resolvedUrl, homepage, favicon, tags, country, countryCode, language, codec, bitrate, hls, lastCheck, variants[].
+
+### NowPlaying
+stationId, streamUrl, title, artist, album?, artworkUrl?, source, updatedAt.
+
+### StreamVariant
+url, codec?, bitrate?, source, verifiedAt?, priority.
+
+Los nombres de propiedades serán únicos en todos los módulos. Se eliminarán campos ambiguos como url, url_resolved y streamUrl coexistiendo sin un contrato.
+
+## 6. Plan de migración sin romper la web
+
+1. Congelar inventario de funciones y comportamiento actual.
+2. Extraer pruebas de la política y del resolver de playlists.
+3. Crear shell, tokens CSS, módulos core y modelo Station.
+4. Migrar catálogo y filtros.
+5. Migrar reproductor y resolver con pruebas de carreras.
+6. Migrar metadatos, carátulas y Media Session.
+7. Migrar EQ, temporizador, grabación, M3U y Telegram.
+8. Implementar Service Worker y estrategia PWA.
+9. Comparar cada flujo con la web actual y ejecutar pruebas en navegador móvil.
+10. Sustituir el index.html monolítico solo después de pasar el checklist; conservar copia de reversión.
+
+No borrar ni reemplazar la web actual antes de completar los pasos de comparación y pruebas.
+
+## 7. Validación de aceptación
+
+- Tocar una emisora inicia reproducción sin un segundo toque en Play.
+- Cambiar emisora rápidamente nunca permite que una respuesta vieja cambie audio, canción o carátula.
+- PLS/M3U/M3U8 se resuelven; cada variante se identifica y se puede probar de forma aislada.
+- El sondeo de metadatos sigue el stream real después de resolver playlist o cambiar calidad.
+- Play/Pause funciona en UI, notificación, pantalla bloqueada y teclado multimedia cuando el navegador lo permite.
+- Los filtros musicales/religiosos son idénticos en web y Android.
+- Favoritos/historial sobreviven a reinicio y quedan disponibles offline.
+- El Service Worker actualiza recursos sin dejar módulos mezclados entre versiones.
+- Grabación y preview se declaran disponibles solo cuando el navegador y la emisora lo permiten.
+- No publicar hasta completar la validación de navegación, reproducción y PWA.
+
+## 8. Hallazgos abiertos del monolito
+
+- Se encontró una función somaIceUrl() de compatibilidad que aún construye un host ice1.somafm.com aunque el propio comentario indica que ya no se usa. No debe utilizarse ni generar servidores; debe eliminarse durante la migración.
+- La función de polling web obtiene la URL de metadatos desde current.url_resolved || current.url. En estaciones cuya URL inicial es una playlist, hay que asegurar que el resolver registre la URL directa real para el sondeo y para ICY.
+- La web mantiene varias responsabilidades dentro de playStation() y pollSong(); durante la migración se separarán y añadirán tokens de generación.
+- El manifest existe, pero la auditoría no encontró Service Worker ni registro navigator.serviceWorker.
+
+## Estado
+
+Este documento define la estructura objetivo. No se han creado todavía módulos web ni Service Worker, y no se ha desplegado nada.
