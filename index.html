@@ -386,8 +386,8 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
     <select id="qualitySel" data-zid="quality" aria-label="Calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">Excelente · 256 kbps+</option><option value="192">Alta · 192+</option><option value="128">Buena · 128+</option><option value="64">Media · 64+</option></select>
     <select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">🎵 MP3 / AAC / todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select>
     <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
-  </d  </div>
-iv>
+  </div>
+  </div>
   <div class="meta"><span id="count">Cargando emisoras…</span><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div>
   <!-- Paso34: sin pegar URL. Al tocar una emisora se resuelve sola por dentro (motor interno tipo AIMP) -->
   <div id="list" data-zid="stations"><div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
@@ -884,7 +884,7 @@ function setActiveSection(section,options){
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
-  if(!stations.length){list.innerHTML='<div class="empty">🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o baja la calidad mínima.</div>';return}
+  if(!stations.length){const emptyText=activeSection==="favorites"?"Todavía no has guardado emisoras favoritas. Toca el corazón de una radio para guardarla.":activeSection==="recent"?"Aquí aparecerán las emisoras que escuches.":"🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o baja la calidad mínima.";list.innerHTML='<div class="empty">'+emptyText+'</div>';return}
   list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}">
     <img src="${s.favicon||""}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
     <div class="fb">${(s.name||"R").trim().charAt(0).toUpperCase()}</div>
