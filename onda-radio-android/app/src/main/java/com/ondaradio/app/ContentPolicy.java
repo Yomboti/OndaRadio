@@ -48,7 +48,7 @@ public final class ContentPolicy {
     }
 
     public static boolean isAllowedMusicStation(String name, String tags, String description, String homepage) {
-        String fields = String.join(" ", safe(name), safe(tags), safe(description), safe(homepage));
+        String fields = safe(name) + " " + safe(tags) + " " + safe(description) + " " + safe(homepage);
         if (normalize(fields).isEmpty()) return false;
         return !containsTerm(fields, RELIGIOUS_TERMS) && !containsTerm(fields, NON_MUSIC_TERMS);
     }
