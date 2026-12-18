@@ -691,33 +691,25 @@ function ensureHlsVideo46(){
   return v;
 }
 function startHls46(st, mode, att, fail){
-  /* RB startHls: si !Hls.isSupported -> FORMAT; video obligatorio; on ERROR fatal (MEDIA_ERROR recupera hasta _g, NETWORK->red, resto FORMAT);
-     on MANIFEST_PARSED -> video.play(); on MEDIA_ATTACHED -> loadSource. */
-  if(!window.Hls || !window.Hls.isSupported()){ fail("formato no soportado"); return; }
+  if(!window.Hls||!window.Hls.isSupported()){fail("formato no soportado");return;}
   const v=ensureHlsVideo46();
-  if(!v){ fail("desconocido"); return; }
+  if(!v){fail("desconocido");return;}
   try{
-    const hls=new window.Hls({maxBufferLength:30,maxMaxBufferLength:600,maxBufferSize:6e7,maxBufferHole:.5,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:6,levelLoadingMaxRetry:6});
-    _rbHls=hls;
-    let mediaRetries=0;
-    hls.on(window.Hls.Events.ERROR,(ev,data)=>{
-      if(att!==_rbAttempt||!data||!data.fatal) return;
-      if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR && mediaRetries<RB_HLS_MEDIA_RETRY){ mediaRetries++; try{hls.recoverMediaError()}catch(e){ fail("formato no soportado"); } return; }
-      if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR) fail("red");
-      else fail("formato no soportado");
+    _rbHls=window.OndaWebPlaybackEngine.createHlsPlayback({
+      Hls:window.Hls,
+      video:v,
+      url:mode.url,
+      isCurrent:()=>att===_rbAttempt,
+      categorizeMediaError:categorize46,
+      maxMediaRetries:RB_HLS_MEDIA_RETRY,
+      onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
+      onPause:()=>{if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
+      onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
+      onError:detail=>{if(att===_rbAttempt)fail(detail);},
+      onPlayRejected:error=>{if(att===_rbAttempt){const kind=categorizePlay46(error);fail(kind==="autoplay"?kind:"formato no soportado");}}
     });
-    hls.on(window.Hls.Events.MANIFEST_PARSED,()=>{
-      if(att!==_rbAttempt) return;
-      const pr=v.play();
-      if(pr&&pr.catch) pr.catch(err=>{ if(att===_rbAttempt){ const c=categorizePlay46(err); fail(c==="autoplay"?c:"formato no soportado"); } });
-    });
-    hls.on(window.Hls.Events.MEDIA_ATTACHED,()=>{ if(att===_rbAttempt){ try{hls.loadSource(mode.url)}catch(e){ fail("formato no soportado"); } } });
-    v.onplaying=()=>{ if(att===_rbAttempt) onSound46(st); };
-    v.onpause=()=>{ if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);} }; /* Paso46 */
-    v.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!/♪|suena|no dice/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
-    v.onerror=()=>{ if(att===_rbAttempt) fail(categorize46(v.error?v.error.code:0)); };
-    hls.attachMedia(v);
-  }catch(e){ rbLog("startHls exception", e&&e.message); fail("desconocido"); }
+    _rbVideo=v;
+  }catch(e){rbLog("startHls exception",e&&e.message);fail("desconocido");}
 }
 function runStep46(st, modes, idx){
   /* RB runStep: releaseMedia(); r=++attempt; timeout bg; kind hls->startHls else startDirect; external->window.open */
