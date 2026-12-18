@@ -5,6 +5,8 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.media.AudioManager;
+import android.media.audiofx.DynamicsProcessing;
 import android.os.Build;
 import android.os.Bundle;
 
@@ -13,6 +15,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -27,10 +30,14 @@ import java.util.List;
  * en pantalla bloqueada y controles del sistema. Sin CORS, sin pestanas.
  * Los fallos saltan solos a la siguiente variante (failStep equivalente).
  */
+@UnstableApi
 public class PlaybackService extends MediaSessionService {
 
     public static final String ACTION_PLAY_STATION = "com.ondaradio.app.PLAY_STATION";
     public static final String ACTION_PLAY_URL = "com.ondaradio.app.PLAY_URL";
+    public static final String ACTION_SET_EQ = "com.ondaradio.app.SET_EQ";
+    public static final String EXTRA_EQ_ENABLED = "eq_enabled";
+    public static final String EXTRA_EQ_BANDS = "eq_bands";
     public static final String EXTRA_NAME = "name";
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_UUID = "uuid";
@@ -46,6 +53,11 @@ public class PlaybackService extends MediaSessionService {
     private MediaSession session;
     private ExoPlayer player;
     private Callback callback;
+    private DynamicsProcessing dynamicsProcessing;
+    private int audioSessionId = 0;
+    private boolean eqEnabled = false;
+    private float[] eqGains = new float[]{0,0,0,0,0,0,0,0,0,0};
+    private static final float[] EQ_FREQUENCIES = new float[]{31.25f,62.5f,125f,250f,500f,1000f,2000f,4000f,8000f,16000f};
 
     private Station currentStation;
     private List<Station> variants = new ArrayList<>();
@@ -134,8 +146,93 @@ public class PlaybackService extends MediaSessionService {
                 .setMediaSourceFactory(mediaFactory)
                 .build();
         player.addListener(playerListener);
+        initializeAudioEffects();
 
         session = new MediaSession.Builder(this, player).build();
+    }
+
+
+    private void initializeAudioEffects() {
+        if (Build.VERSION.SDK_INT < 28 || player == null) return;
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            audioSessionId = am.generateAudioSessionId();
+            if (audioSessionId <= 0) return;
+            player.setAudioSessionId(audioSessionId);
+
+            android.content.SharedPreferences p = getSharedPreferences("ondaradio", MODE_PRIVATE);
+            eqEnabled = p.getBoolean("eq_enabled", false);
+            String saved = p.getString("eq_bands", "0,0,0,0,0,0,0,0,0,0");
+            String[] parts = saved.split(",");
+            for (int i = 0; i < eqGains.length && i < parts.length; i++) {
+                try { eqGains[i] = Math.max(-12f, Math.min(12f, Float.parseFloat(parts[i]))); }
+                catch (Exception ignored) { eqGains[i] = 0f; }
+            }
+            createDynamicsProcessing();
+        } catch (Throwable e) {
+            android.util.Log.w("OndaRadio", "No se pudo inicializar el ecualizador", e);
+            dynamicsProcessing = null;
+        }
+    }
+
+    private void createDynamicsProcessing() {
+        if (Build.VERSION.SDK_INT < 28 || audioSessionId <= 0) return;
+        try {
+            DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(true, true, EQ_FREQUENCIES.length);
+            for (int i = 0; i < EQ_FREQUENCIES.length; i++) {
+                eq.setBand(i, new DynamicsProcessing.EqBand(true, EQ_FREQUENCIES[i], eqGains[i]));
+            }
+            DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    2, false, 0, false, 0, true, EQ_FREQUENCIES.length, false)
+                    .setPostEqByChannelIndex(0, eq)
+                    .setPostEqByChannelIndex(1, eq)
+                    .build();
+            if (dynamicsProcessing != null) {
+                dynamicsProcessing.release();
+                dynamicsProcessing = null;
+            }
+            dynamicsProcessing = new DynamicsProcessing(0, audioSessionId, cfg);
+            dynamicsProcessing.setEnabled(eqEnabled);
+        } catch (Throwable e) {
+            android.util.Log.w("OndaRadio", "DynamicsProcessing no disponible", e);
+            dynamicsProcessing = null;
+        }
+    }
+
+    private void applyEqualizerSettings(boolean enabled, float[] gains) {
+        eqEnabled = enabled;
+        if (gains != null && gains.length == EQ_FREQUENCIES.length) {
+            for (int i = 0; i < eqGains.length; i++) {
+                eqGains[i] = Math.max(-12f, Math.min(12f, gains[i]));
+            }
+        }
+        StringBuilder encoded = new StringBuilder();
+        for (int i = 0; i < eqGains.length; i++) {
+            if (i > 0) encoded.append(',');
+            encoded.append(eqGains[i]);
+        }
+        getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                .putBoolean("eq_enabled", eqEnabled)
+                .putString("eq_bands", encoded.toString())
+                .apply();
+
+        if (dynamicsProcessing == null) {
+            createDynamicsProcessing();
+            return;
+        }
+        try {
+            for (int ch = 0; ch < 2; ch++) {
+                for (int i = 0; i < EQ_FREQUENCIES.length; i++) {
+                    dynamicsProcessing.setPostEqBandByChannelIndex(
+                            ch, i, new DynamicsProcessing.EqBand(true, EQ_FREQUENCIES[i], eqGains[i]));
+                }
+            }
+            dynamicsProcessing.setEnabled(eqEnabled);
+        } catch (Throwable e) {
+            android.util.Log.w("OndaRadio", "No se pudo aplicar el ecualizador", e);
+        }
     }
 
     private void createChannel() {
@@ -167,6 +264,10 @@ public class PlaybackService extends MediaSessionService {
                     s.hls = intent.getIntExtra(EXTRA_HLS, 0);
                     playStation(s, null);
                 }
+            } else if (ACTION_SET_EQ.equals(action)) {
+                boolean enabled = intent.getBooleanExtra(EXTRA_EQ_ENABLED, false);
+                float[] gains = intent.getFloatArrayExtra(EXTRA_EQ_BANDS);
+                applyEqualizerSettings(enabled, gains);
             }
         }
         return super.onStartCommand(intent, flags, startId);
@@ -339,6 +440,10 @@ public class PlaybackService extends MediaSessionService {
         if (session != null) {
             session.release();
             session = null;
+        }
+        if (dynamicsProcessing != null) {
+            try { dynamicsProcessing.setEnabled(false); dynamicsProcessing.release(); } catch (Exception ignored) {}
+            dynamicsProcessing = null;
         }
         if (player != null) {
             player.removeListener(playerListener);
