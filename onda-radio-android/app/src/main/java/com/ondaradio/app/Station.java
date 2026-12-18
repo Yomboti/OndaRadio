@@ -31,8 +31,7 @@ public class Station {
     }
 
     public boolean isMusic() {
-        String t = ((tags == null ? "" : tags) + " " + (name == null ? "" : name)).toLowerCase();
-        return !t.matches(".*" + "\\b(talk|news|noticias|sport|deportes|podcast|comedy|comedia|spoken word)\\b" + ".*");
+        return ContentPolicy.isAllowedMusicStation(name, tags, "", homepage);
     }
 
     public static List<Station> fromJsonArray(JSONArray arr) {
