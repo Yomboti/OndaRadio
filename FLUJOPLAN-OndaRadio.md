@@ -370,3 +370,10 @@ Se añadió recuperación cuando vuelve la red predeterminada: si el usuario man
 ### Historial Android
 
 Se implementó un historial local de 50 emisoras recientes, deduplicado por UUID/URL, con botón en Explorar, pantalla de recientes, reproducción directa al tocar y acción para borrar. Commits `e85e7db`, `c8838f4`, `9687f69`. Pendiente validación en dispositivo.
+
+
+### DSP paramétrico y OPRA
+
+Se añadió un motor biquad PCM conectado a Media3 DefaultAudioSink, con filtros peak/shelf/pass/band-pass/band-stop y pendientes LP/HP de 6–36 dB/oct. Se creó pantalla de edición hasta 16 bandas, preamp y navegador OPRA con descarga manual/caché local, búsqueda por fabricante/modelo, autor y atribución. El modo gráfico y paramétrico se excluyen. Se añadieron tests JUnit para bypass, pico, preamp y low-pass. Commits `fe9ff9c`, `f93670d`, `2cdee08`, `5f9898a`, `b4d985a`, `69c209c`, `5771761`, `1531b52`.
+
+Pendiente: ejecutar Gradle/tests, verificar espejo HTTPS y parseo de base actual, probar perfiles reales y filtros, medir CPU/latencia/clipping, confirmar sonido real en altavoz/auriculares/Bluetooth. El DSP solo procesa PCM, no passthrough/offload. No está terminado hasta validar en dispositivo.
