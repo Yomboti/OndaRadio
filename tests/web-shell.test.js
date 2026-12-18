@@ -13,11 +13,11 @@ test("scripts inline de la web tienen sintaxis válida",()=>{
   scripts.forEach((m,i)=>assert.doesNotThrow(()=>new vm.Script(m[2],{filename:"index.inline-"+(i+1)+".js"})));
 });
 test("navegación web ofrece Explorar, Favoritos y Recientes",()=>{
-  for(const section of ["explore","favorites","recent"]) assert.match(html,new RegExp("data-section=[\\"']"+section+"[\\"']"));
+  for(const section of ["explore","favorites","recent"]) assert.ok(html.includes('data-section="'+section+'"'),section);
   assert.match(html,/function setActiveSection\(section,options\)/);
   assert.match(html,/stationState\.loadHistory\(\)/);
 });
 test("build y service worker incluyen los módulos web necesarios",()=>{
-  for(const file of ["index.html","manifest.webmanifest","station-state.js","playback-recovery.js","icon-192.png","icon-512.png"]) assert.ok(build.includes("\\""+file+"\\""),file);
+  for(const file of ["index.html","manifest.webmanifest","station-state.js","playback-recovery.js","icon-192.png","icon-512.png"]) assert.ok(build.includes('"'+file+'"'),file);
   assert.match(sw,/playback-recovery\.js/);
 });
