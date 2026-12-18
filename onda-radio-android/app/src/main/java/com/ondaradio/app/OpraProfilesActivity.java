@@ -183,8 +183,16 @@ public class OpraProfilesActivity extends Activity {
                 output.getFD().sync();
             }
             if (written < 10000) throw new Exception("La respuesta del servidor no parece una base OPRA válida.");
-            if (destination.exists() && !destination.delete()) throw new Exception("No se pudo sustituir la base anterior.");
-            if (!temp.renameTo(destination)) throw new Exception("No se pudo guardar la base descargada.");
+            File backup = new File(destination.getParentFile(),"database_v1.jsonl.bak");
+            if (backup.exists()) backup.delete();
+            boolean hadOld = destination.exists();
+            if (hadOld && !destination.renameTo(backup))
+                throw new Exception("No se pudo proteger la base OPRA anterior.");
+            if (!temp.renameTo(destination)) {
+                if (hadOld) backup.renameTo(destination);
+                throw new Exception("No se pudo guardar la base descargada.");
+            }
+            if (backup.exists()) backup.delete();
             getSharedPreferences("ondaradio",MODE_PRIVATE).edit()
                     .putLong("opra_catalog_updated",System.currentTimeMillis()).apply();
         } finally {
