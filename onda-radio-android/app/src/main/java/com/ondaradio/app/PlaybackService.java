@@ -299,6 +299,8 @@ public class PlaybackService extends MediaSessionService {
                                                boolean enableAudioTrackPlaybackParams) {
                 // El DSP paramétrico se aplica a PCM; no se modifica la ruta de streams codificados.
                 return new DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                         .setAudioProcessors(new AudioProcessor[]{parametricEqProcessor})
                         .build();
             }
