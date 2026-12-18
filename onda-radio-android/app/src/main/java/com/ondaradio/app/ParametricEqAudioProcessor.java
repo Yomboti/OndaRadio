@@ -312,6 +312,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         ArrayList<Coefficients[]> filters = new ArrayList<>();
         if (enabled && bands != null && sampleRate > 0) {
             for (Band band : bands) {
+                if (band == null) continue;
                 ArrayList<Coefficients> built = buildAll(band, sampleRate);
                 filters.add(built.toArray(new Coefficients[0]));
             }
