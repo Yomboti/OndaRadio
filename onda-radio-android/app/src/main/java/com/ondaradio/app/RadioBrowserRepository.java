@@ -264,10 +264,11 @@ public class RadioBrowserRepository {
                         String somaDescription = c.optString("description", "");
                         String somaHay = (title + " " + somaGenres + " " + somaDescription).toLowerCase();
                         if (!needle.isEmpty() && !somaHay.contains(needle)) continue;
-                        if (!genreNeedle.isEmpty() && !somaGenres.toLowerCase().contains(genreNeedle)) continue;
+                        String somaGenreHay = (somaGenres + " " + somaDescription).toLowerCase();
+                        if (!genreNeedle.isEmpty() && !somaGenreHay.contains(genreNeedle)) continue;
                         if (!countryNeedle.isEmpty() && !("us".equals(countryNeedle) || "usa".equals(countryNeedle)
-                                || "united states".equals(countryNeedle) || "estados unidos".equals(countryNeedle)
-                                || "eeuu".equals(countryNeedle) || "estados unidos de america".equals(countryNeedle))) continue;
+                                || "united states".equals(countryNeedle) || "united states of america".equals(countryNeedle)
+                                || "estados unidos".equals(countryNeedle) || "eeuu".equals(countryNeedle))) continue;
                         JSONArray pls = c.optJSONArray("playlists");
                         String plsUrl = "";
                         String fmt = "MP3";
