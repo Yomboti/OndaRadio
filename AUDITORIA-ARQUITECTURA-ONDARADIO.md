@@ -214,3 +214,10 @@ Se implementó una primera barrera de exclusión en la rama `work/ondaradio-audi
 - Android: el catálogo Radio Browser y fuentes alternativas pasan por `Station.isMusic()`; favoritos antiguos se vuelven a filtrar; MainActivity y PlaybackService bloquean la reproducción de estaciones que no pasan la política.
 
 **Validación pendiente:** los casos de prueba están escritos, pero no se ejecutó una suite automatizada ni una compilación (prohibida por la instrucción vigente). La política solo puede detectar lo que los metadatos de la emisora describen; una emisora mal etiquetada requiere una capa posterior de clasificación/revisión. Por tanto, no afirmar todavía que ningún contenido religioso puede filtrarse jamás.
+
+
+### Política de admisión estricta — actualización 18-12-2026
+
+La primera versión del filtro solo rechazaba palabras de exclusión y podía aceptar una emisora sin género identificable. Se endureció la admisión: ahora exige al menos una etiqueta/palabra musical reconocida y rechaza términos religiosos o hablados. Se amplió el vocabulario con géneros musicales y términos religiosos adicionales; la lista queda centralizada por plataforma y debe mantenerse sincronizada. Se amplió el archivo de casos a 19 ejemplos, incluyendo emisoras sin clasificar, Gospel, Bhajan, música secular y programas hablados.
+
+**Limitación:** la lista blanca reduce falsos positivos de contenido no musical, pero puede ocultar emisoras musicales con etiquetas raras o vacías. La clasificación semántica de señales mal etiquetadas sigue siendo un trabajo posterior. Los 19 casos están definidos, pero no se ha ejecutado Node/JUnit ni se ha compilado Android.
