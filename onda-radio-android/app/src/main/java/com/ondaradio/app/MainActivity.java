@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
     private String countryName = "";
     private boolean onlyFavs = false;
     private String query = "";
-    private Station current;
+    private volatile Station current;
     private String lastHistoryKey = "";
     private List<Station> siblingList = null;
     private String songTitle = "";
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
     private IcyReader icyReader;
     private Thread songPollThread;
     // Invalida respuestas HTTP de metadatos que terminan después de cambiar de emisora.
-    private long metadataPollGeneration = 0;
+    private volatile long metadataPollGeneration = 0;
 
     // vistas lista
     private EditText searchInput;
