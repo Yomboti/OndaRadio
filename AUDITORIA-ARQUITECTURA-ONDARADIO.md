@@ -562,3 +562,7 @@ Se añadió package.json (sin dependencias) y Node test runner. Ejecución local
 ## HLS y lector de metadatos web
 
 La web marcaba `.m3u8` como playlist pendiente, aunque el resolvedor ya lo conserva intacto para HLS. Eso podía dejar el lector/polling de metadatos esperando una resolución que nunca iba a cambiar la URL. Se corrigió el flag para reservarlo a PLS/M3U; HLS inicia el flujo de metadata sobre la URL del manifiesto. Commits 660899c y 74f2b1a. Falta validación en Chrome con emisoras HLS reales.
+
+## Resultado de CI web
+
+GitHub Actions `OndaRadio web tests` finalizó con `success` para el commit `9793806a` (run 8). El workflow ejecutó `npm test` con Node 22. Esto valida la suite JavaScript de política y playlists en ese commit; no valida el navegador real, el service worker, Android, Gradle ni reproducción de audio. Los cambios posteriores deben volver a pasar el workflow.
