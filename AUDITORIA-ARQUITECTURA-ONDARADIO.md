@@ -1,0 +1,203 @@
+# OndaRadio — auditoría técnica y reorganización
+
+Fecha: 2026-12-18
+Rama de trabajo: `work/ondaradio-audit-2026-12-18`
+Estado: auditoría inicial; no se ha compilado ni generado ningún APK durante esta revisión.
+
+## 1. Objetivo vigente del producto
+
+Construir OndaRadio como un mismo producto en dos plataformas coordinadas:
+
+- **Web/PWA:** reconstrucción desde cero, con la misma identidad visual y experiencia del reproductor Android.
+- **Android nativo:** aplicación de radio musical con motor Media3/ExoPlayer.
+
+La referencia principal de diseño y experiencia de audio es Poweramp. RadioDroid/Radio Browser se toma como referencia para descubrir, clasificar y organizar emisoras. No se copiará código protegido sin respetar su licencia.
+
+### Reglas obligatorias de contenido
+
+1. Mostrar exclusivamente emisoras musicales.
+2. Excluir por completo contenido religioso, incluyendo emisoras, géneros, música, programas, podcasts, categorías y recomendaciones religiosas.
+3. Excluir noticias, deportes, debates, programas hablados, podcasts y comedia.
+4. No basta con confiar en las etiquetas del catálogo: se necesita filtro de exclusión en el servidor y en el cliente, además de revisión de señales dudosas. El filtrado por palabras no puede garantizar por sí solo una clasificación semántica perfecta.
+
+### Regla de compilación
+
+**No ejecutar builds, no generar APK y no publicar APK intermedio hasta que el alcance completo esté definido, el código esté desarrollado e integrado y la auditoría previa esté aprobada.** Una compilación exitosa no demuestra que las funciones trabajen correctamente.
+
+## 2. Inventario real del repositorio (rama main revisada)
+
+Árbol de 35 rutas visibles:
+
+- Web actual en `index.html` (raíz), `manifest.webmanifest` e iconos.
+- Android en `onda-radio-android/`.
+- Documentación: `FLUJOPLAN-OndaRadio.md`, `GUIA.md`, `DISEÑO-ONDARADIO-POWERAMP-RADIODROID.md`, README.
+- Workflow: `.github/workflows/build-apk.yml`.
+
+### Web actual
+
+- `index.html`: aproximadamente 126.5 KB y 1,643 líneas; contiene estructura, estilos y JavaScript en un único archivo.
+- Incluye catálogo, filtros, reproducción, selección de calidad, metadatos, carátulas, favoritos, enlaces, EQ visual y PWA manifest.
+- El motor web tiene lógica acumulada en pasos sucesivos. Se conserva como referencia funcional y fuente de casos de prueba; no debe tomarse como arquitectura final de la nueva web.
+- En el árbol revisado no aparece un archivo de service worker. Por tanto, no se debe prometer todavía funcionamiento offline ni caché PWA completa.
+- El ecualizador web ya contiene una cadena Web Audio histórica, pero el flujo vigente documenta que fue desactivada para evitar silenciar streams sin CORS. La nueva web debe conservar reproducción directa como prioridad y tratar DSP web como capacidad opcional, no como garantía.
+
+### Android actual
+
+- Java + AndroidX Media3/ExoPlayer 1.4.1, compile/target SDK 35, min SDK 23.
+- `MainActivity.java`: aproximadamente 73 KB; concentra gran parte de la UI y la coordinación.
+- `PlaybackService.java`: servicio MediaSession/ExoPlayer y lógica de audio/EQ.
+- `RadioBrowserRepository.java`: espejos, catálogo y fuentes alternativas.
+- `Station.java`: modelo y filtro inicial de emisoras.
+- `IcyReader.java`: lectura de metadatos ICY.
+- `EqualizerActivity.java`: pantalla de EQ de 10 bandas.
+- No se observó un conjunto de pruebas unitarias/instrumentadas en el árbol inspeccionado.
+- El README de Android está desactualizado: todavía describe el EQ como pendiente aunque ya existen clases y código para él. Debe reconciliarse con el estado real y las pruebas pendientes.
+
+### Documentación y rutas inconsistentes
+
+- `FLUJOPLAN-OndaRadio.md` menciona `radio-app/index.html` y `radio-app/GUIA.md`, pero el árbol actual contiene `index.html` y `GUIA.md` en la raíz.
+- `GUIA.md` conserva decisiones históricas de la etapa web-first, algunas incompatibles con la decisión nueva de reconstruir la web desde cero y desarrollar ambas plataformas coordinadamente.
+- Se necesita una sola fuente de verdad de estado, con fecha, commit, pruebas y pendientes; la guía histórica no debe borrarse.
+
+## 3. Hallazgos que requieren corrección
+
+### Crítico: filtro religioso incompleto
+
+En el código inspeccionado:
+
+- Android `Station.isMusic()` excluye términos como talk/news/sport/podcast/comedy, pero no contiene una lista de exclusión religiosa.
+- La función web `isNonMusicStation()` también excluye contenido hablado/no musical, pero no cubre religión.
+- Esto contradice el requisito permanente del usuario. Es una corrección prioritaria para ambas plataformas antes de aceptar el catálogo como solo-musical.
+
+La solución deberá centralizar un vocabulario de exclusión multilingüe y normalizado (título, tags, género, descripción, nombre de programa y metadatos disponibles), aplicarlo a Radio Browser, laut.fm y SomaFM, y añadir pruebas de casos positivos/negativos. No debe eliminar música secular solo por coincidencias parciales de palabras ambiguas; las coincidencias dudosas se ponen en cuarentena/revisión.
+
+### Importante: código demasiado concentrado
+
+- Web: HTML/CSS/JS mezclados en un solo archivo.
+- Android: MainActivity concentra demasiadas responsabilidades.
+- Se recomienda separar por módulos y responsabilidades antes de añadir más características, manteniendo interfaces claras entre catálogo, reproducción, metadatos, DSP, favoritos y UI.
+
+### Importante: build automático
+
+El workflow actual se dispara con pushes a `onda-radio-android/**` y al propio workflow, además de `workflow_dispatch`. En los últimos commits del 18-12-2026 se observan varias ejecuciones APK exitosas muy seguidas. Esto no concuerda con la nueva regla de no compilar durante el desarrollo.
+
+En esta rama de trabajo se limitará el workflow a ejecución manual, como protección contra compilaciones accidentales. No se invocará manualmente hasta la fase final autorizada. Antes de integrar el cambio a main, revisar el workflow y confirmar que no hay otros workflows que generen APK.
+
+### Importante: seguridad y permisos
+
+- El manifiesto usa `android:usesCleartextTraffic="true"`. Revisar si se necesita para emisoras HTTP heredadas; preferir excepciones de dominio o una política de red más restrictiva si la compatibilidad lo permite.
+- Permisos de notificaciones, grabación, alarmas y almacenamiento deben pedirse solo cuando la función se active y con el nivel mínimo requerido.
+- No guardar tokens/secretos de bots en JavaScript público ni en el repositorio.
+
+## 4. Arquitectura objetivo propuesta
+
+### Capa compartida de producto (contratos, no motor común)
+
+Definir un contrato de datos compartido para:
+- Emisora: ID estable, nombre, país, etiquetas, género normalizado, logo, formatos, bitrate, URL de catálogo y estado de validación.
+- Variante: URL real resuelta, protocolo, codec, bitrate, origen y resultado de último test.
+- Metadatos: título, artista, álbum, carátula, fuente y timestamp.
+- Preferencias: favoritos, historial, calidad preferida, perfiles EQ y apariencia.
+
+La web y Android implementan adaptadores de reproducción separados:
+
+- Web: HTMLMediaElement/HLS compatible con el navegador; nunca sacrificar audio funcional por intentar DSP/CORS.
+- Android: ExoPlayer/Media3 en servicio nativo.
+
+No usar WebView como motor de la APK.
+
+### Web/PWA nueva
+
+Propuesta de estructura (se crea después de aprobar contratos y diseño):
+
+```
+web/
+  index.html
+  manifest.webmanifest
+  sw.js
+  src/
+    app/
+    components/
+    screens/
+    player/
+    catalog/
+    filters/
+    metadata/
+    equalizer/
+    storage/
+    services/
+    styles/
+    utils/
+  tests/
+```
+
+### Android
+
+Propuesta de separación gradual, sin reescritura ciega:
+
+```
+onda-radio-android/app/src/main/java/com/ondaradio/app/
+  app/
+  catalog/
+  data/
+  domain/
+  playback/
+  metadata/
+  audio/
+  equalizer/
+  favorites/
+  settings/
+  ui/
+  util/
+```
+
+Mantener Java inicialmente para reducir riesgo; migrar de lenguaje solo si existe una razón técnica y plan aprobado. MainActivity debe quedarse como coordinador de navegación, no contener lógica de catálogo/audio.
+
+## 5. Plan de trabajo sin compilar
+
+1. **Auditoría completa:** leer cada clase, función crítica, configuración y workflow; registrar dependencias y responsabilidades.
+2. **Especificación común:** pantallas, flujos, modelos de datos, filtros, reglas de música y exclusión religiosa.
+3. **Diseño UX compartido:** tokens visuales, componentes y estados para web y Android; Poweramp como referencia de experiencia, sin copiar recursos protegidos.
+4. **Catálogo fiable:** Radio Browser y fuentes complementarias; clasificación musical conservadora, validación de streams, resolución oficial de playlists y filtros combinables.
+5. **Motor de reproducción:** estados y contratos coherentes, pero adaptadores separados web/Android; reintentos, variantes, metadatos y recuperación de red.
+6. **Funciones Poweramp:** EQ gráfico/paramétrico, AutoEQ con fuente/licencia y mecanismo de actualización, preamp, tono, balance, protección de clipping, visualizador y perfiles por salida donde el hardware lo permita.
+7. **Funciones RadioDroid:** países/géneros, favoritos, recientes, temporizador, alarma, grabaciones y copias de seguridad.
+8. **Reconstrucción web desde cero** y desarrollo Android coordinado.
+9. **Pruebas automatizadas y manuales** por módulo, sin APK; validar JS, contratos, filtros, resolución de playlists y estados con pruebas reproducibles.
+10. **Auditoría final** de permisos, seguridad, accesibilidad, rendimiento, compatibilidad y documentación.
+11. Solo después, y con autorización, ejecutar la compilación final y probar el APK en Xiaomi Mi 10T Pro/Android 12.
+
+## 6. Criterios de calidad
+
+- Ninguna función se marca como terminada por existir un botón o una clase.
+- Cada función debe tener prueba reproducible y resultado registrado.
+- Cada emisora mostrada debe superar filtros de contenido; la clasificación dudosa no se presenta como musical verificada.
+- Ninguna playlist PLS/M3U se entrega directamente al reproductor sin resolver.
+- No inventar URLs/servidores alternativos.
+- Reproducción directa tiene prioridad sobre EQ web cuando CORS impida DSP.
+- El estado del player debe sobrevivir a cambios de pantalla y bloqueo del teléfono.
+- No se afirma prueba de sonido real sin prueba en dispositivo.
+- No compilar ni generar APK hasta el hito final autorizado.
+
+## 7. Fuentes técnicas consultadas
+
+- Radio Browser API: https://docs.radio-browser.info/
+- Android Media3: https://developer.android.com/media3
+- MediaSessionService y reproducción en segundo plano: https://developer.android.com/media/media3/session/background-playback
+- Poweramp Music Player: https://play.google.com/store/apps/details?id=com.maxmpz.audioplayer
+- Poweramp Equalizer: https://play.google.com/store/apps/details?id=com.maxmpz.equalizer
+- AutoEq: https://github.com/jaakkopasanen/AutoEq
+
+## 8. Estado de esta auditoría
+
+- [x] Inventario inicial del árbol y archivos principales.
+- [x] Lectura inicial de flujo, guía, diseño, manifest, Gradle y workflow.
+- [x] Confirmado que la exclusión religiosa no está implementada en los dos filtros principales.
+- [x] Confirmado que el workflow actual se dispara en pushes Android.
+- [x] Confirmado que README y flujo tienen datos/rutas históricos que requieren reconciliación.
+- [ ] Auditoría línea por línea de todas las clases y de las funciones críticas de la web.
+- [ ] Diseñar e implementar filtro de exclusión religiosa con pruebas.
+- [ ] Especificación de UX común web/Android.
+- [ ] Plan detallado de módulos y migración sin pérdida de funciones.
+- [ ] Pruebas automatizadas.
+- [ ] Auditoría final y autorización de compilación.
