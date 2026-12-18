@@ -20,6 +20,8 @@ public final class EqCurveView extends View {
     private float preampDb = 0f;
     private boolean enabled = false;
     private int sampleRate = 48000;
+    private ParametricEqAudioProcessor.ResponseModel responseModel =
+            ParametricEqAudioProcessor.createResponseModel(bands,0f,false,sampleRate);
 
     public EqCurveView(Context context) { super(context); init(); }
     public EqCurveView(Context context, AttributeSet attrs) { super(context, attrs); init(); }
@@ -35,12 +37,14 @@ public final class EqCurveView extends View {
         bands = nextBands == null ? new ParametricEqAudioProcessor.Band[0] : nextBands.clone();
         preampDb = nextPreampDb;
         enabled = nextEnabled;
+        responseModel = ParametricEqAudioProcessor.createResponseModel(bands,preampDb,enabled,sampleRate);
         invalidate();
     }
 
     public void setSampleRate(int value) {
         if (value > 0 && value != sampleRate) {
             sampleRate = value;
+            responseModel = ParametricEqAudioProcessor.createResponseModel(bands,preampDb,enabled,sampleRate);
             invalidate();
         }
     }
@@ -87,8 +91,7 @@ public final class EqCurveView extends View {
         for(int i=0;i<points;i++) {
             double fraction=i/(double)(points-1);
             double frequency=20.0*Math.pow(1000.0,fraction);
-            double response=ParametricEqAudioProcessor.frequencyResponseDb(
-                    bands,preampDb,enabled,sampleRate,frequency);
+            double response=responseModel.responseDb(frequency);
             float x=left+(right-left)*(float)fraction;
             float y=yForDb((float)response,top,bottom);
             if(i==0) curve.moveTo(x,y); else curve.lineTo(x,y);
@@ -104,8 +107,7 @@ public final class EqCurveView extends View {
             for(ParametricEqAudioProcessor.Band band:bands) {
                 if(band==null) continue;
                 float x=xForFrequency(band.frequencyHz,left,right);
-                double response=ParametricEqAudioProcessor.frequencyResponseDb(
-                        bands,preampDb,true,sampleRate,band.frequencyHz);
+                double response=responseModel.responseDb(band.frequencyHz);
                 float y=yForDb((float)response,top,bottom);
                 canvas.drawCircle(x,y,dp(3.5f),paint);
             }
