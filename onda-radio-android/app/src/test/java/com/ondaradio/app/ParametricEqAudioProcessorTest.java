@@ -5,12 +5,14 @@ import static org.junit.Assert.assertTrue;
 
 import androidx.media3.common.C;
 import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.common.util.UnstableApi;
 
 import org.junit.Test;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+@UnstableApi
 public class ParametricEqAudioProcessorTest {
     private static final int RATE = 48000;
 
