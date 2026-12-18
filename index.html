@@ -600,7 +600,8 @@ function rbModesFor46(st){
     : [{kind:"direct",url:url,cors:true,https:!!https},{kind:"direct",url:url,cors:false,https:!!https}];
   const modes=mkPair(u0,false);
   if(httpsPage && /^http:/i.test(u0)) modes.push.apply(modes, mkPair(u0.replace(/^http:/i,"https:"), true));
-  modes.push({kind:"external",url:u0});
+  /* Paso47: SIN modo external automatico. RB abre la señal en pestaña nueva al agotar modos y eso secuestro la web del usuario
+     (captura: ice4.somafm.com 403). Aqui al agotar modos se salta a la siguiente variante (failStep46) o se deja el boton manual de Enlaces. */
   rbLog("ways:", modes.map(m=>m.kind+(m.cors?" CORS":"")+(m.https?" https":"")).join(" -> "));
   return modes;
 }
@@ -625,7 +626,27 @@ function failStep46(att, st, modes, idx, detail){
     return;
   }
   _rbNetRetry=0;
-  runStep46(st, modes, idx+1);
+  if(idx+1 < modes.length){ runStep46(st, modes, idx+1); return; }
+  /* Paso47: esta URL agoto todos sus modos -> siguiente variante de la misma emisora (siblingList), si existe */
+  runStep46NextVariant47(st);
+}
+function runStep46NextVariant47(st){
+  try{
+    const pool=siblingList||[]; if(!pool.length||!current) return false;
+    const curKey=streamKey(st.url_resolved||st.url||"");
+    const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===curKey);
+    const nxt=pool[idx+1]||null;
+    if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){
+      rbLog("next variant:", nxt.url_resolved||nxt.url);
+      current=Object.assign({},current,nxt);
+      renderQuality();
+      _rbModes=[]; _rbModeIdx=0; _rbNetRetry=0;
+      const att=++_rbAttempt; clearTimeout(_rbNextTimer);
+      _rbNextTimer=setTimeout(()=>{ if(att===_rbAttempt) playStationRB46(current); },350);
+      return true;
+    }
+  }catch(e){}
+  return false;
 }
 function rbActiveEl(){ return _rbVideo||_rbAudio||audio; } /* Paso46: elemento que suena de verdad (directo o HLS) */
 function rbIsPlaying(){ const a=rbActiveEl(); return a&&!a.paused&&!a.ended&&a.readyState>=2; }
@@ -668,7 +689,7 @@ function ensureHlsVideo46(){
     v=document.createElement("video");
     v.id="rbHlsVideo";
     v.setAttribute("playsinline","");
-    v.muted=true; /* autoplay policy: RB reproduce en <video> tras gesto; muted evita el bloqueo, el audio real en Android Chrome con gesto ya paso */
+    v.muted=false; /* Paso47: HLS debe sonar. El toque en la emisora es el gesto que autoriza audio; muted=true dejaba Groove Salad HLS mudo. */
     v.style.display="none";
     document.body.appendChild(v);
   }
@@ -711,22 +732,13 @@ function runStep46(st, modes, idx){
   const mode=modes[idx];
   if(!mode){
     _rbModes=[];
-    _rbE("Error de señal (sin detalle) — esta emisora no respondió en ningún modo");
+    _rbE("Error de señal (sin detalle) — esta emisora no respondió en ningún modo. En ⋮ → Enlaces puedes abrirla a mano ↗");
     toast("Ninguna señal respondió — ábrela en ⋮ → Enlaces ↗");
     return;
   }
   _rbModes=modes; _rbModeIdx=idx;
   _rbE(idx===0 ? "Conectando con la emisora…" : ("Probando otro modo… ("+(idx+1)+"/"+modes.length+")"));
-  if(mode.kind==="external"){
-    _rbE("Abriendo en reproductor externo…");
-    const url=(st&&(st.url_resolved||st.url))||mode.url;
-    let opened=false;
-    try{ const w=window.open(url,"_blank"); opened=!!w && !w.closed && typeof w.closed!=="undefined"; }catch(e){ opened=false; }
-    if(opened){ _rbE("Señal abierta en pestaña nueva ↗"); toast("Señal abierta en pestaña nueva ↗"); }
-    else { _rbE("El navegador bloqueó la pestaña — toca de nuevo en Enlaces ↗"); toast("El navegador bloqueó la pestaña"); }
-    _rbModes=[];
-    return;
-  }
+  if(mode.kind==="external"){ /* Paso47: inalcanzable (nadie empuja este kind); no se abre nada automaticamente */ _rbModes=[]; return; }
   const fail=(detail)=>failStep46(att, st, modes, idx, detail);
   clearTimeout(_rbTimer);
   _rbTimer=setTimeout(()=>fail("timeout 15s"), RB_CONNECT_TIMEOUT);
@@ -908,7 +920,7 @@ async function playStation(st,idx){
       if(_res&&_res.url) _want=_res.url;
       if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>{const _m=/-(\d+)-(mp3|aac)/i.exec(u||"");return Object.assign({},current,{url_resolved:u,url:u,bitrate:_m?parseInt(_m[1],10):current.bitrate}) })); renderQuality(); }
     }
-    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _mb=/-(\d+)-(mp3|aac)/i.exec(_want||""); const _nb=_mb?parseInt(_mb[1],10):(effBitrate(current)||0); const _nc=wantCodec(_want)||current.codec; current=Object.assign({},current,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc}); if(!rbIsPlaying()){ playWithModes39(Object.assign({},st,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc})); } renderQuality(); startIcyReader(_want); }
+    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _mb=/-(\d+)-(mp3|aac)\b/i.exec(_want||""); const _nb=_mb?parseInt(_mb[1],10):(effBitrate(current)||0); const _nc=wantCodec(_want)||current.codec; /* Paso47: si algo de esta emisora ya suena, NO se toca la fuente (el resolvedor no reinicia lo que suena) */ if(!rbIsPlaying()){ current=Object.assign({},current,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc}); playWithModes39(Object.assign({},st,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc})); } renderQuality(); startIcyReader(_want); }
   }catch(e){} })();
   playWithModes39(st); /* Paso46: estacion completa — respeta hls===1 del directorio (como Dg en RB) */
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(((st.codec||"AAC")+" "+(((st.bitrate||0)>0?st.bitrate:"—")+" kbps"))); /* Paso42: sin "MP3 0 kbps" inicial */
