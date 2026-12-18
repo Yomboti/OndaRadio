@@ -692,3 +692,15 @@ Validación: CI web run 50372371663 terminó success para 74174d9f; run 50372416
 - `package.json` valida la sintaxis del nuevo módulo y `sw.js` lo precachea.
 
 Estado: extracción parcial revisada por código; pendiente resultado CI del último commit y pruebas reales en navegador. La interfaz Poweramp/RadioDroid todavía no se ha reconstruido y la web no está lista para compilar/publicar como versión final.
+
+
+## Revisión de interfaz y compilación web — 18-12-2026
+
+- Se añadió navegación web Explorar/Favoritos/Recientes y se conectó con catálogo, favoritos persistentes e historial local.
+- Se mantuvo el reproductor compacto y completo separado de las secciones de catálogo.
+- Se corrigió el bloque de recarga de calidades, que tenía una llave de cierre ausente en el script inline.
+- El empaquetador `build:web` valida sintaxis de scripts inline y recursos locales antes de copiar a `dist/`.
+- Pruebas añadidas en `tests/web-shell.test.js`; resultado CI pendiente sobre el HEAD de esta actualización.
+- No se publicó GitHub Pages y no se modificó `main`.
+
+Pendiente: verificar CI final, completar extracción del coordinador HLS/Direct, mejorar pantallas y detalles visuales, probar catálogo/streams reales y service worker en Chrome Android.
