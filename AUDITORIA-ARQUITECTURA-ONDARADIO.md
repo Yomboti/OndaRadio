@@ -489,3 +489,18 @@ setArt() tenía una descarga en segundo plano que podía completar después de c
 Se creó sw.js y se registró desde index.html. La caché tiene versión, precachea shell (./, index.html, manifest), usa network-first para navegación y cache-first solo para recursos estáticos del mismo origen. No intercepta solicitudes de audio/medios, streams ni JSON/API. Commits c7f3451 y 7ed4a98.
 
 Esta es una primera capa de shell offline, no la PWA completa: todavía faltan probar instalación/actualización/offline en Chrome, asegurar compatibilidad de scope en GitHub Pages, migrar módulos y comprobar que los datos locales/favoritos funcionan sin red. No se ha desplegado.
+
+
+## Revisión adicional de playlists y metadata pública MediaSession
+
+### PLS/M3U y HLS
+Se encontró una contradicción importante: aunque el flujo de reproducción decía no enviar PLS/M3U a ExoPlayer, el resolvedor devolvía la propia URL de playlist cuando fallaba la descarga o el parseo. MainActivity podía terminar enviándola al reproductor. Se corrigió: fallos de descarga, lista vacía o playlist anidada sin resolver ahora devuelven null y la UI informa el fallo sin reproducir la playlist. También se cierra HttpURLConnection al leer listas. Commits bd60589 y 715f037.
+
+Se detectó además que el resolvedor Android incluía .m3u8 en el patrón de playlist; eso podía convertir un manifiesto HLS en una URL de segmento. Ahora solo PLS/M3U se aplanan; .m3u8 queda intacto para Media3. Commit 445a438. La web aplica la misma regla y rechaza PLS/M3U sin resolver en vez de intentar reproducirlos. Commit a5acc24.
+
+### Metadata pública de MediaSession
+Se corrigió la diferencia entre el texto de la notificación y los metadatos consultados por Bluetooth/controles externos: PlaybackService ahora actualiza title, displayTitle, artist y artworkUri del MediaItem actual con replaceMediaItem en el mismo índice y conservando la URI. Media3 documenta que reemplazar el elemento actual con el mismo URL y solo cambiar metadata puede continuar sin interrumpir el audio y conservar el MediaSource. No se usa setMediaItem ni se solicita prepare() de nuevo. Commit bc10fcd.
+
+Referencia técnica: documentación oficial ExoPlayer/Player de replaceMediaItem y MediaItem/MediaMetadata buildUpon. La documentación indica que el reemplazo compatible del item actual no interrumpe la reproducción cuando solo cambia metadata. Esto sustenta el diseño, pero no sustituye prueba real.
+
+Estado: cambios guardados; no compilados ni ejecutados. Pendiente confirmar en Android 12 que el stream no se reinicia, que la sesión externa recibe la canción/artista y que el artwork llega correctamente.
