@@ -1084,15 +1084,16 @@ public class MainActivity extends Activity {
         if (st == null) return;
         icyReader = new IcyReader(st.effectiveUrl(), st.name, new IcyReader.Listener() {
             @Override public void onSong(String streamTitle, String source) {
-                applySong(streamTitle, source);
+                applySong(streamTitle, source, st);
             }
 
             @Override public void onStreamInfo(String name, String genre, int bitrate) {
                 ui.post(() -> {
-                    if (genre != null && !genre.isEmpty() && current != null) {
+                    if (!sameStation(current, st)) return;
+                    if (genre != null && !genre.isEmpty()) {
                         stNameView.setText("📻 " + current.name + " · " + genre);
                     }
-                    if (bitrate > 0 && current != null) {
+                    if (bitrate > 0) {
                         current.bitrate = bitrate;
                         renderQuality();
                     }
@@ -1112,9 +1113,9 @@ public class MainActivity extends Activity {
     private void startSongPoll(Station st) {
         if (songPollThread != null) songPollThread.interrupt();
         songPollThread = new Thread(() -> {
-            // primera pasada inmediata + cada 20s (API de la emisora / status-json / currentsong)
-            while (!Thread.currentThread().isInterrupted() && current != null) {
-                pollSongOnce(current);
+            // Primera pasada inmediata + cada 20s. El hilo pertenece a una estación.
+            while (!Thread.currentThread().isInterrupted() && sameStation(current, st)) {
+                pollSongOnce(st);
                 try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
             }
         }, "song-poll");
@@ -1128,14 +1129,14 @@ public class MainActivity extends Activity {
         if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
             final String song = hit[0].trim();
             final String src = hit.length > 1 ? hit[1] : "api";
-            ui.post(() -> applySong(song, src));
+            applySong(song, src, st);
             return;
         }
         // status-json.xsl / currentsong como respaldo
         String viaStatus = pollSongViaStatus(st);
         if (viaStatus != null && !isJunkTitle(viaStatus)) {
             final String song = viaStatus;
-            ui.post(() -> applySong(song, "status"));
+            applySong(song, "status", st);
         }
     }
 
@@ -1251,18 +1252,22 @@ public class MainActivity extends Activity {
     }
 
     private void applySong(String raw, String source) {
+        applySong(raw, source, current);
+    }
+
+    private void applySong(String raw, String source, Station expectedStation) {
         if (raw == null || raw.trim().isEmpty() || isJunkTitle(raw)) return;
-        String[] parts = splitArtistTitle(raw.trim());
-        songArtist = parts[0];
-        songTitle = parts[1];
-        songSource = source;
+        final String[] parts = splitArtistTitle(raw.trim());
+        final String src = source != null ? source : "";
         ui.post(() -> {
+            if (expectedStation != null && !sameStation(current, expectedStation)) return;
+            songArtist = parts[0];
+            songTitle = parts[1];
+            songSource = src;
             if (songTitleView != null) songTitleView.setText(songTitle.isEmpty() ? "En vivo" : songTitle);
-            if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist + (songSource.isEmpty() ? "" : ""));
+            if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist);
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
-            // El título en vivo se refleja en la interfaz; la metadata de MediaSession
-        // se sincronizará mediante el contrato de sesión en la siguiente fase.
-            // caratula iTunes (sin CORS aqui, directo)
+            // El título se refleja en la UI; la sincronización con MediaSession queda pendiente.
             String q = (songArtist + " " + songTitle).trim();
             if (!q.isEmpty()) fetchArtwork(q);
         });
