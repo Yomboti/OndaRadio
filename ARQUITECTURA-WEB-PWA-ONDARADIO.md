@@ -224,3 +224,10 @@ Los tres archivos están integrados en la página, incluidos en el precache del 
 ## Adaptadores de proveedores
 
 La capa web dispone ahora de `radio-browser-adapter.js` para espejos, consultas JSON y resolución de enlaces reales de Radio Browser; `station-adapters.js` para laut.fm/SomaFM; `station-model.js` para normalización y política; y `catalog-service.js` para reintentos/fallback y presentación de resultados a la UI. La integración del adaptador Radio Browser está en la rama de trabajo y requiere validación en navegador con endpoints reales. La consulta de parámetros de búsqueda y filtros aún pertenece a `index.html` y debe extraerse después sin cambiar el comportamiento actual.
+
+
+## Módulo de política de recuperación de reproducción — 18-12-2026
+
+Se extrajeron a `playback-recovery.js` las reglas puras de clasificación de errores Media/Play, detección de fallos de red, generación de modos Direct/HLS y decisión de recuperación (reintentar, probar siguiente modo o pasar a la siguiente variante). El coordinador del HTML ahora delega esas decisiones al módulo; conserva la ejecución real de Audio/HLS, los temporizadores, el estado de la emisora y la resolución PLS/M3U. Se añadieron pruebas en `tests/playback-recovery.test.js` y el módulo quedó incluido en el chequeo de sintaxis y en el precache del Service Worker.
+
+Esto es una extracción incremental, no una reescritura completa del coordinador. No modifica la prioridad de reproducción ni valida streams reales. Pendiente: comprobar el resultado CI del último commit, extraer el resto de la orquestación con pruebas de regresión, reconstruir la UI, validar Chrome Android y comprobar actualización PWA.
