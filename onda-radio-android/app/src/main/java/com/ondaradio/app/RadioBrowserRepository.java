@@ -156,7 +156,7 @@ public class RadioBrowserRepository {
         Thread t = new Thread(() -> {
             List<Station> result = searchRadioBrowser(query, tag, country, limit);
             if (result == null || result.isEmpty()) {
-                List<Station> alt = searchAlt(query);
+                List<Station> alt = searchAlt(query, tag, country);
                 if (alt != null && !alt.isEmpty()) result = alt;
             }
             if (result == null) result = new ArrayList<>();
@@ -207,8 +207,10 @@ public class RadioBrowserRepository {
         return null;
     }
 
-    private List<Station> searchAlt(String query) {
+    private List<Station> searchAlt(String query, String tag, String country) {
         String needle = query == null ? "" : query.trim().toLowerCase();
+        String genreNeedle = tag == null ? "" : tag.trim().toLowerCase();
+        String countryNeedle = country == null ? "" : country.trim().toLowerCase();
         List<Station> out = new ArrayList<>();
         // 2) laut.fm (17.162 estaciones)
         try {
@@ -225,11 +227,13 @@ public class RadioBrowserRepository {
                     String loc = o.optString("location", "");
                     String hay = (name + " " + genres + " " + loc).toLowerCase();
                     if (!needle.isEmpty() && !hay.contains(needle)) continue;
+                    if (!genreNeedle.isEmpty() && !genres.toLowerCase().contains(genreNeedle)) continue;
+                    if (!countryNeedle.isEmpty() && !loc.toLowerCase().contains(countryNeedle)) continue;
                     Station s = new Station();
                     s.uuid = "laut-" + o.optString("name", "");
                     s.name = name;
                     s.url = stream;
-                    s.tags = (genres + " music " + loc).toLowerCase();
+                    s.tags = genres.toLowerCase();
                     s.country = loc;
                     JSONObject imgs = o.optJSONObject("images");
                     s.favicon = imgs != null ? imgs.optString("station_120x120", "") : "";
@@ -256,7 +260,14 @@ public class RadioBrowserRepository {
                         String id = c.optString("id", "");
                         if (id.isEmpty()) continue;
                         String title = c.optString("title", id);
-                        if (!needle.isEmpty() && !title.toLowerCase().contains(needle)) continue;
+                        String somaGenres = c.optString("genre", "");
+                        String somaDescription = c.optString("description", "");
+                        String somaHay = (title + " " + somaGenres + " " + somaDescription).toLowerCase();
+                        if (!needle.isEmpty() && !somaHay.contains(needle)) continue;
+                        if (!genreNeedle.isEmpty() && !somaGenres.toLowerCase().contains(genreNeedle)) continue;
+                        if (!countryNeedle.isEmpty() && !("us".equals(countryNeedle) || "usa".equals(countryNeedle)
+                                || "united states".equals(countryNeedle) || "estados unidos".equals(countryNeedle)
+                                || "eeuu".equals(countryNeedle) || "estados unidos de america".equals(countryNeedle))) continue;
                         JSONArray pls = c.optJSONArray("playlists");
                         String plsUrl = "";
                         String fmt = "MP3";
