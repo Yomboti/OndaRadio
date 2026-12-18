@@ -555,3 +555,12 @@ El usuario autorizó expresamente compilar durante el desarrollo, sin esperar al
 
 ### Validación real
 La aplicación Android fue reportada por el usuario como funcionando bien hasta el momento, sin los fallos de reproducción observados en la web. Es una observación favorable del usuario, no una certificación de todos los casos ni de estos cambios de auditoría. No atribuir al dispositivo pruebas que no se hayan realizado.
+
+
+## Android — metadata ICY centralizada en el servicio (18-12-2026)
+
+- `PlaybackService` ahora posee el `IcyReader` de la URL efectiva; lo detiene al cambiar estación/variante y al destruirse el servicio. Los callbacks se validan por generación, identidad de estación y URL.
+- `MainActivity` ya no crea lectores ICY. Recibe el título desde `MediaController.onMediaMetadataChanged`, evitando duplicar conexiones y manteniendo ICY independiente del ciclo de vida de la pantalla.
+- Commits: `816ff4f`, `a051b51`, `88cf4b8`.
+- El polling HTTP API/status continúa en `MainActivity` y sigue pendiente de migración. No se ha compilado, ejecutado JUnit ni probado en el Xiaomi tras estos cambios.
+- Siguiente: extraer el polling a un monitor sin referencias a Activity, validar failover/cambio rápido/cancelación y después compilar en GitHub Actions.
