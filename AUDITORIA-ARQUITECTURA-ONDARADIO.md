@@ -338,3 +338,28 @@ Se configuró el `ExoPlayer.Builder` de `PlaybackService` con:
 - `setWakeMode(C.WAKE_MODE_LOCAL)` para mantener el CPU disponible durante reproducción con pantalla apagada, junto al servicio foreground y el permiso `WAKE_LOCK` ya declarado.
 
 La API oficial de ExoPlayer documenta estas opciones en su Builder. El cambio está guardado, pero no compilado ni probado en el Xiaomi; falta verificar ducking/interrupciones, llamadas, Bluetooth y consumo de batería en dispositivo.
+
+## 2026-12-18 — Cancelación de lector ICY y metadatos obsoletos
+
+Se detectaron dos problemas concretos en `IcyReader` y su integración:
+
+1. `stop()` solo interrumpía el hilo. Si estaba bloqueado en `InputStream.read()`, podía seguir vivo hasta el timeout de lectura (15 s), mientras una nueva selección iniciaba otro lector.
+2. El lector transformaba automáticamente URL `http://` a `https://`, aunque no todos los servidores de radio ofrecen TLS en el mismo host/puerto.
+3. Los callbacks ICY se validaban solo por UUID mediante `sameStation()`. Al cambiar la calidad de una misma emisora, un evento ya encolado podía superar esa validación y mostrar el título de la señal anterior.
+
+Cambios guardados:
+- `IcyReader` conserva la `HttpURLConnection` activa y `stop()` la desconecta además de interrumpir el hilo.
+- El lector usa la URL exacta del reproductor, sin forzar HTTP a HTTPS.
+- Se añadió una guarda para el caso en que `stop()` ocurra durante la apertura de la conexión.
+- `MainActivity` usa un contador `icyGeneration` y verifica también la URL exacta antes de aceptar eventos de canción/información de señal.
+- `applySong()` vuelve a comprobar UUID y URL dentro del callback de UI, para cubrir el intervalo entre recibir el evento y ejecutar la actualización visual.
+
+Verificación: archivos releídos en GitHub tras las escrituras; no se compiló ni ejecutaron pruebas instrumentadas. Pendiente probar cambios rápidos entre emisoras/calidades, streams HTTP-only, ICY sin metadatos y desconexión de red.
+
+## 2026-12-18 — Arquitectura de metadatos y notificación MediaSession (pendiente de decisión)
+
+`MainActivity.applySong()` actualiza únicamente la interfaz y carátulas; no envía el título a `PlaybackService.notifySong()`. Ese método sí conserva `lastMetaTitle/Subtitle`, pero no actualiza `Player` ni `MediaSession`. Además `startForegroundNotification()` crea manualmente una notificación fija con nombre de emisora, mientras `MediaSessionService` dispone de su propio ciclo de notificación y `MediaNotification.Provider`.
+
+La documentación de Media3 confirma que `Player.getMediaMetadata()` combina metadata del `MediaItem`, formato y metadata temporizada recibida por `onMetadata`; por tanto ICY que el extractor de Media3 reconozca puede reflejarse en la sesión. Para metadatos externos (polling SomaFM/status/API) hace falta un mecanismo de notificación propio o un proveedor personalizado; no usar `Player.setMediaMetadata`, que no está disponible en la versión fijada 1.4.1.
+
+No se ha modificado todavía la notificación: antes hay que diseñar una sola fuente de verdad y evitar que la notificación manual compita con la notificación administrada por `MediaSessionService`. Revisar `MediaNotification.Provider` / `onUpdateNotification` de Media3 1.4.1 y confirmar el ID/acciones/foreground handling antes de tocarlo.
