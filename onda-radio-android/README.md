@@ -1,47 +1,42 @@
-# OndaRadio — App Android (APK)
+# OndaRadio — Aplicación Android nativa
 
-Proyecto nativo Android (Java + Media3/ExoPlayer) de OndaRadio. Misma interfaz
-probada en la web (carátula cuadrada, fila solo-números de calidad, ⋮/Ajustes,
-favoritos, solo-música) pero con motor nativo:
+Proyecto Android Java + AndroidX Media3/ExoPlayer, ubicado en onda-radio-android/.
 
-- **ExoPlayer + lector ICY propio** — sin CORS, sin pestañas: el título de la
-  canción se lee del flujo (`StreamTitle`, `icy-name/genre/br/metaint`).
-- **MPDServersRepository** — espejos dinámicos de Radio Browser con caché,
-  clon del de RadioDroid. Cascada por cantidad: Radio Browser → laut.fm → SomaFM.
-- **Motor interno al tocar cada emisora** — GetRealLink (`/json/url/<uuid>`) +
-  resolvedor de playlists `.pls/.m3u` por dentro (sin pegar URL), reproducción
-  inmediata y salto automático a la siguiente variante si una señal falla.
-- **MediaSessionService** — notificación y controles en pantalla bloqueada.
+## Objetivo vigente
 
-## Compilar
+OndaRadio se desarrollará en dos plataformas coordinadas: aplicación Android nativa y web/PWA reconstruida desde cero con la misma identidad visual y experiencia.
+Poweramp es la referencia principal de diseño y audio; RadioDroid/Radio Browser es la referencia para catálogo y descubrimiento.
+La aplicación será exclusivamente musical. Se excluye totalmente contenido religioso y también noticias, deportes, debates, podcasts, comedia y programación hablada.
 
-Requiere JDK 17 y Android SDK (platform 35, build-tools 35).
+## Componentes existentes
 
-```bash
-gradle wrapper --gradle-version 8.7
-./gradlew :app:assembleDebug
-# APK en app/build/outputs/apk/debug/app-debug.apk
-```
-
-En este entorno (Zapia) no se pudo compilar por el límite de memoria
-direccionable del sandbox (2 GB); el proyecto está completo y verificado
-en estructura. La ruta recomendada es compilarlo en tu máquina o en
-GitHub Actions (workflow incluido en `.github/workflows/build-apk.yml`
-si lo añades al repo).
-
-## Estructura
-
-```
+~~~
 app/src/main/java/com/ondaradio/app/
-  MainActivity.java            lista + reproductor a pantalla completa
-  PlaybackService.java         MediaSession + ExoPlayer, reintentos y salto de variante
-  RadioBrowserRepository.java  espejos dinámicos, búsqueda, assets alt. y resolvedor de playlists
-  IcyReader.java               lector ICY continuo (equivalente a IcyDataSource)
-  Station.java                 modelo de emisora + GetRealLink
-```
+  MainActivity.java
+  PlaybackService.java
+  RadioBrowserRepository.java
+  IcyReader.java
+  Station.java
+  EqualizerActivity.java
+~~~
 
-## Pendiente (siguientes pasos)
+- Media3/ExoPlayer y servicio MediaSession.
+- Catálogo Radio Browser con fuentes complementarias.
+- Resolución interna de playlists PLS/M3U.
+- Lector ICY para metadatos.
+- EQ gráfico nativo de 10 bandas implementado en código; falta validar el procesamiento audible en el teléfono.
 
-- EQ de 10 bandas nativo (la curva guardada en la web se restaura en la APK).
-- Bot de Telegram que devuelva el audio de la canción que suena.
-- Grabación de la señal en vivo.
+## Estado y regla de compilación
+
+El repositorio tiene builds de depuración exitosos anteriores, pero eso solo confirma que el código de esos commits compiló. No demuestra que todas las funciones estén completas ni que hayan sido probadas en el dispositivo.
+
+**No compilar ni generar APK durante el desarrollo.** La compilación queda reservada para cuando web y Android estén completos, integrados, auditados y el usuario autorice expresamente el hito final.
+El workflow está protegido para requerir ejecución manual y confirmación explícita. No ejecutarlo antes de ese momento.
+
+## Documentación
+
+- ../FLUJOPLAN-OndaRadio.md: continuidad general.
+- ../DISEÑO-ONDARADIO-POWERAMP-RADIODROID.md: diseño de producto.
+- ../AUDITORIA-ARQUITECTURA-ONDARADIO.md: auditoría y reorganización.
+
+No declarar terminado un módulo solo porque existe una clase o una pantalla. Cada función necesita pruebas reproducibles y validación real.
