@@ -489,6 +489,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <div id="toast"></div>
 <noscript><p style="text-align:center;padding:20px">OndaRadio necesita JavaScript para reproducir las emisoras. Ábrela en tu navegador.</p></noscript>
 
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -546,7 +547,91 @@ mpdRestore36(); refreshMirrors36(); setInterval(()=>refreshMirrors36(),15*60*100
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
-const audio=$("#player"); /* sin crossOrigin: la reproducción manda; el EQ es opcional */
+const audio=$("#player");
+/* ===== Paso39: motor de reproduccion estilo web de Radio Browser (verificado en su main.js) =====
+   Su web NO reproduce con un elemento <audio> reutilizado: crea un Audio NUEVO por cada intento
+   (releaseMedia limpia el anterior), con timeout de conexion 15 s, y prueba en orden:
+   1) directo sin CORS, 2) directo con CORS, 3) https si la pagina es https, 4) HLS via hls.js.
+   El nuestro ya lo hace en ese orden usando el <audio> de la pagina, pero:
+   - cada intento limpia el src/errores del anterior (release39),
+   - si un intento falla (error/timeout 15 s), pasa al siguiente MODO de la misma URL,
+   - solo al agotar los modos prueba la SIGUIENTE variante de la emisora (siblingList).
+   Para HLS usamos hls.js por CDN (igual que RB) con chequeo nativo canPlayType primero. */
+let _rbAttempt=0, _rbTimer=null, _rbHls=null, _rbModes=[], _rbModeIdx=0;
+function _rbE(tag){ const el=$("#songArtist"); if(el) el.textContent=tag; }
+function release39(){
+  clearTimeout(_rbTimer); _rbTimer=null;
+  try{ audio.onerror=null; audio.onplaying=null; audio.onwaiting=null; audio.pause(); audio.removeAttribute("src"); audio.load(); }catch(e){}
+  if(_rbHls){ try{ _rbHls.destroy(); }catch(e){} _rbHls=null; }
+}
+function rbModesFor(u){
+  const _u=u||""; if(!_u) return [];
+  const isHls = /\.m3u8($|[?#])/i.test(_u);
+  const httpsPage = (typeof location!=="undefined" && location.protocol==="https:");
+  const mk=(url,cors)=>({kind:isHls?"hls":"direct",url:url,cors:!!cors});
+  const modes=[];
+  if(isHls){
+    modes.push({kind:"hls",url:_u,cors:false});
+    if(audio.canPlayType("application/vnd.apple.mpegurl")) modes.push({kind:"native",url:_u,cors:false});
+  } else {
+    modes.push(mk(_u,false), mk(_u,true));
+  }
+  if(httpsPage && /^http:/i.test(_u)){ const hu=_u.replace(/^http:/i,"https:");
+    if(isHls){ modes.push({kind:"hls",url:hu,cors:false}); if(audio.canPlayType("application/vnd.apple.mpegurl")) modes.push({kind:"native",url:hu,cors:false}); }
+    else modes.push(mk(hu,false), mk(hu,true));
+  }
+  return modes;
+}
+function categorizeMediaError39(code){
+  return ({1:"desconocido",2:"red",3:"formato no soportado",4:"formato no soportado"})[code]||"desconocido";
+}
+function failMode39(detail){
+  _rbModeIdx++;
+  if(_rbModeIdx < _rbModes.length){ startMode39(); return; }
+  const pool=siblingList||[];
+  const curKey=current?streamKey(current.url_resolved||current.url):"";
+  const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===curKey);
+  const nxt=pool[idx+1]||null;
+  if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){ setTimeout(()=>switchQuality(nxt),300); }
+  else { _rbE("Error de señal ("+(detail||"sin detalle")+") — esta emisora no respondió en ningún modo"); toast("Ninguna señal de esta emisora respondió."); }
+}
+function startMode39(){
+  const m=_rbModes[_rbModeIdx]; if(!m){ failMode39("sin modos"); return; }
+  const att=++_rbAttempt;
+  release39();
+  try{ audio.crossOrigin = m.cors ? "anonymous" : null; }catch(e){}
+  _rbE(_rbModeIdx===0 ? "Conectando con la emisora…" : ("Probando otro modo… ("+(_rbModeIdx+1)+"/"+_rbModes.length+")"));
+  clearTimeout(_rbTimer);
+  _rbTimer=setTimeout(()=>{ if(att===_rbAttempt){ _rbE("Tiempo agotado conectando — probando otro modo…"); failMode39("timeout 15s"); } },15000);
+  if(m.kind==="hls"){
+    if(!window.Hls || !window.Hls.isSupported()){ failMode39("hls.js no disponible"); return; }
+    try{
+      _rbHls=new window.Hls({enableWorker:true,maxBufferLength:30});
+      _rbHls.on(window.Hls.Events.ERROR,(ev,data)=>{ if(att===_rbAttempt && data&&data.fatal){ failMode39("hls "+(data.type||"")); } });
+      _rbHls.on(window.Hls.Events.MANIFEST_PARSED,()=>{ if(att===_rbAttempt){ const pr=audio.play(); if(pr&&pr.catch) pr.catch(err=>{ if(att===_rbAttempt) failMode39((err&&err.name)||"play"); }); } });
+      _rbHls.attachMedia(audio); _rbHls.loadSource(m.url);
+      audio.onplaying=()=>{ if(att===_rbAttempt){ clearTimeout(_rbTimer); _rbModes=[]; } };
+      audio.onerror=()=>{ if(att===_rbAttempt){ failMode39(categorizeMediaError39(audio.error?audio.error.code:0)); } };
+      return;
+    }catch(e){ failMode39("hls error"); return; }
+  }
+  audio.onplaying=()=>{ if(att===_rbAttempt){ clearTimeout(_rbTimer); clearTimeout(rescueTimer); rescueTriedSrc=""; _rbModes=[]; } };
+  audio.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!songInfo&&!/suena|no dice|buscando|Error/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
+  audio.onerror=()=>{ if(att===_rbAttempt){ failMode39(categorizeMediaError39(audio.error?audio.error.code:0)); } };
+  audio.src=m.url;
+  const pr=audio.play();
+  if(pr&&pr.catch) pr.catch(err=>{
+    if(att!==_rbAttempt) return;
+    if(err&&err.name==="NotAllowedError"){ clearTimeout(_rbTimer); _rbE("Toca ▶ para escuchar"); toast("Toca ▶ para escuchar esta señal"); return; }
+    failMode39((err&&err.name)||"play");
+  });
+}
+function playWithModes39(url){
+  _rbModes=rbModesFor(url); _rbModeIdx=0;
+  if(!_rbModes.length){ _rbE("Sin señal para reproducir"); return; }
+  startMode39();
+}
+ /* sin crossOrigin: la reproducción manda; el EQ es opcional */
 try{audio.removeAttribute("crossorigin");audio.crossOrigin=null}catch(e){} /* Paso38 limpieza de arranque */
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 async function api(path,timeoutMs){timeoutMs=timeoutMs||7000;let last;const tries=2;
@@ -675,14 +760,13 @@ async function playStation(st,idx){
       if(_res&&_res.url) _want=_res.url;
       if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>Object.assign({},current,{url_resolved:u,url:u}))); renderQuality(); }
     }
-    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _was=!audio.paused; current=Object.assign({},current,{url_resolved:_want,url:_want}); audio.src=icyHttpsUrl(_want); audio.load(); if(_was){const _p=audio.play(); if(_p&&_p.catch)_p.catch(()=>{});} startIcyReader(_want); }
+    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _was=!audio.paused; current=Object.assign({},current,{url_resolved:_want,url:_want}); playWithModes39(_want); startIcyReader(_want); }
   }catch(e){} })();
-  audio.src=icyHttpsUrl(st.url_resolved||st.url);
+  playWithModes39(st.url_resolved||st.url); /* Paso39: modos RB (https como intento extra, no forzado) */
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
   setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
   openSheet();qpAlways();renderLinks();
-  try{await audio.play()}catch(e){toast("Toca ▶ para escuchar esta señal")}
-  playRescue();
+  /* Paso39b: reproduce playWithModes39 (timeout 15s + modos). playRescue ya no se llama: interrumpia a los 4s. */
   document.title="▶ "+st.name+" · OndaRadio";
   if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause())}
   startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel(); /* Paso34: lector sobre la senal ya resuelta */
@@ -1015,7 +1099,7 @@ async function switchQuality(s){
   if(!s||!s.url_resolved)return;const wasPlaying=!audio.paused;
   s=applyPreferredStream(s);
   try{ const _r=await resolveStreamUrl(s.url_resolved||s.url); if(_r&&_r.url) s=Object.assign({},s,{url_resolved:_r.url,url:_r.url}); }catch(e){}
-  current=Object.assign({},current,s);audio.src=icyHttpsUrl(s.url_resolved||s.url);audio.load();
+  current=Object.assign({},current,s);playWithModes39(s.url_resolved||s.url);
   if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
   if(wasPlaying)audio.play().catch(()=>{});
   renderQuality();buildLinksPanel();pollSong();
@@ -1097,7 +1181,7 @@ audio.addEventListener("playing",()=>{ clearTimeout(rescueTimer); rescueTriedSrc
 function togglePlay(){if(!audio.src)return;if(audio.paused){const pr=audio.play();if(pr&&pr.catch)pr.catch(err=>{const msg=(err&&err.name==="NotAllowedError")?"Toca ▶ otra vez para dar permiso de sonido 🔊":("No pude reproducir esta señal"+(err&&err.name?(" ("+err.name+")"):""));toast(msg);const el=$("#songArtist");if(el&&current)el.textContent="No suena esta señal — prueba otra calidad en ⋮ → Ajustes 🔊"}) }else audio.pause()}
 audio.addEventListener("play",()=>{$("#playBtn").textContent="⏸";$("#miniPlay").textContent="⏸";document.body.classList.add("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.add("playing-eq")});
 audio.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#miniPlay").textContent="▶";document.body.classList.remove("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.remove("playing-eq")});
-audio.addEventListener("error",()=>{const _ae=audio.error; const _el2=$("#songArtist"); if(_el2)_el2.textContent="Error de señal ("+(_ae?(_ae.code+" "+(_ae.message||"")):"sin detalle")+") — probando otra…"; toast("Esta señal falló, probando la siguiente… ⏭");if(siblingList&&current){const pool=siblingList;const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url));const nxt=pool[idx+1]||pool[0];if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){setTimeout(()=>{if(!audio.paused||audio.readyState<3)switchQuality(nxt)},400);return}toast("Ninguna señal de esta emisora respondió.")}});
+audio.addEventListener("error",()=>{ if(_rbModes&&_rbModes.length) return; /* Paso39b: durante los modos manda failMode39 */ const _ae=audio.error; const _el2=$("#songArtist"); if(_el2)_el2.textContent="Error de señal ("+(_ae?(_ae.code+" "+(_ae.message||"")):"sin detalle")+") — probando otra…"; toast("Esta señal falló, probando la siguiente… ⏭");if(siblingList&&current){const pool=siblingList;const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url));const nxt=pool[idx+1]||pool[0];if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){setTimeout(()=>{if(!audio.paused||audio.readyState<3)switchQuality(nxt)},400);return}toast("Ninguna señal de esta emisora respondió.")}});
 audio.addEventListener("waiting",()=>{const el=$("#songArtist");if(el&&!songInfo&&!/suena|no dice|buscando|Error/i.test(el.textContent))el.textContent="Conectando con la emisora…"});
 $("#nextBtn").onclick=()=>{if(stations.length){const n=(currentIdx+1)%stations.length;playStation(stations[n],n)}};
 $("#prevBtn").onclick=()=>{if(stations.length){const n=(currentIdx-1+stations.length)%stations.length;playStation(stations[n],n)}};
