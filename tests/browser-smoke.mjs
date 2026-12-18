@@ -37,10 +37,12 @@ try {
   const context = await browser.newContext();
   await context.addInitScript(() => {
     window.__mockAudioCalls = [];
+    window.__mockAudioInstances = [];
     window.Audio = class {
       constructor() {
         this.paused = true; this.ended = false; this.readyState = 0;
         this.volume = 1; this.error = null; this.preload = "none";
+        window.__mockAudioInstances.push(this);
       }
       set src(value) { this._src = value; }
       get src() { return this._src || ""; }
@@ -60,17 +62,17 @@ try {
     };
   });
 
-  const station = [{
-    stationuuid: "browser-smoke-jazz",
-    name: "Jazz FM Browser Test",
-    url: "https://stream.example.test/jazz.mp3",
-    url_resolved: "https://stream.example.test/jazz.mp3",
-    homepage: "https://radio.example.test/",
-    favicon: "https://radio.example.test/logo.png",
-    country: "United States", countrycode: "US",
-    tags: "jazz music", codec: "MP3", bitrate: 128,
-    hls: 0, lastcheckok: 1, votes: 100
-  }];
+  const station = ["one","two","three","four","five"].map((name,index)=>({
+    stationuuid:"browser-smoke-"+name,
+    name:"Jazz FM "+name,
+    url:"https://stream.example.test/"+name+".mp3",
+    url_resolved:"https://stream.example.test/"+name+".mp3",
+    homepage:"https://radio.example.test/",
+    favicon:"https://radio.example.test/logo.png",
+    country:"United States",countrycode:"US",
+    tags:"jazz music",codec:"MP3",bitrate:128,
+    hls:0,lastcheckok:1,votes:100-index
+  }));
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -121,6 +123,30 @@ try {
   if (await page.locator("#mini").evaluate(el => el.classList.contains("hide"))) {
     throw new Error("El mini reproductor no apareció al iniciar la emisora.");
   }
+  // Regresión: una emisora que falla después de sonar no debe contaminar las siguientes.
+  const failCurrentStream = async () => {
+    const before = await page.evaluate(() => window.__mockAudioInstances.length);
+    await page.evaluate(() => {
+      const a=window.__mockAudioInstances[window.__mockAudioInstances.length-1];
+      a.error={code:4}; if(typeof a.onerror==="function")a.onerror();
+    });
+    await page.waitForFunction(n=>window.__mockAudioInstances.length>n,null,before,{timeout:5000});
+    await page.evaluate(() => {
+      const a=window.__mockAudioInstances[window.__mockAudioInstances.length-1];
+      a.error={code:4}; if(typeof a.onerror==="function")a.onerror();
+    });
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="▶",{timeout:5000});
+  };
+  await page.locator(".st").nth(1).click();
+  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
+  await failCurrentStream();
+  await page.locator(".st").nth(2).click();
+  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
+  await page.locator(".st").nth(3).click();
+  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
+  await failCurrentStream();
+  await page.locator(".st").nth(4).click();
+  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸");
   await page.locator("#closeSheet").click();
   await page.locator('#sectionTabs [data-section="favorites"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
