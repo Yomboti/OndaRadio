@@ -366,3 +366,7 @@ Los commits anteriores se guardaron en la rama y se revisaron estáticamente. No
 ### Recuperación de red Android
 
 Se añadió recuperación cuando vuelve la red predeterminada: si el usuario mantenía la reproducción solicitada y ExoPlayer quedó en error, el servicio reinicia la primera variante. Las reproducciones pausadas manualmente no se reactivan. Se registra y libera el callback según el ciclo de vida del servicio. Commits `2e6fe28`, `13bb1cf`. Pendiente prueba en Android 12 con Wi-Fi, datos móviles y pérdida/restauración de red.
+
+### Historial Android
+
+Se implementó un historial local de 50 emisoras recientes, deduplicado por UUID/URL, con botón en Explorar, pantalla de recientes, reproducción directa al tocar y acción para borrar. Commits `e85e7db`, `c8838f4`, `9687f69`. Pendiente validación en dispositivo.
