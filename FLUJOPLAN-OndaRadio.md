@@ -362,3 +362,7 @@ Los commits anteriores se guardaron en la rama y se revisaron estáticamente. No
 - La web también conserva `.m3u8` y rechaza PLS/M3U fallidos sin enviarlos a la etiqueta de audio. Commit `a5acc24`.
 - MediaSession: el servicio actualiza metadata pública del MediaItem actual mediante `replaceMediaItem` con misma URL y metadatos actualizados, sin volver a cargar deliberadamente el stream. Commit `bc10fcd`. La API de Media3 indica que un reemplazo compatible solo de metadata puede continuar sin interrupción; debe probarse en teléfono.
 - Validación de todos los cambios: lectura estática y contraste de firmas API. No build, no tests, no reproducción en el Xiaomi ni prueba web.
+
+### Recuperación de red Android
+
+Se añadió recuperación cuando vuelve la red predeterminada: si el usuario mantenía la reproducción solicitada y ExoPlayer quedó en error, el servicio reinicia la primera variante. Las reproducciones pausadas manualmente no se reactivan. Se registra y libera el callback según el ciclo de vida del servicio. Commits `2e6fe28`, `13bb1cf`. Pendiente prueba en Android 12 con Wi-Fi, datos móviles y pérdida/restauración de red.
