@@ -28,7 +28,7 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(4174, "127.0.0.1", resolve));
 let browser;
 try {
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:4174/probe.html", { waitUntil: "domcontentloaded" });
@@ -36,31 +36,57 @@ try {
     const response = await fetch("https://somafm.com/groovesalad.pls", { cache: "no-store" });
     if (!response.ok) throw new Error("PLS HTTP " + response.status);
     const body = await response.text();
-    const match = body.match(/^File\d+=(https?:\/\/[^\r\n]+)$/mi);
-    if (!match) throw new Error("La PLS no contiene una URL FileN HTTP(S) reconocible.");
-    return { url: match[1].trim(), entries: (body.match(/^File\d+=/gmi) || []).length };
+    const urls = [...body.matchAll(/^File\d+=(https?:\/\/[^\r\n]+)$/gmi)].map(match => match[1].trim());
+    if (!urls.length) throw new Error("La PLS no contiene una URL FileN HTTP(S) reconocible.");
+    return urls;
   });
-  console.log("SomaFM PLS CORS OK; entradas:", playlist.entries, "; primer servidor:", playlist.url);
-  await page.evaluate(url => {
+  console.log("SomaFM PLS CORS OK; servidores oficiales:", playlist.join(" | "));
+  const mp3Support = await page.evaluate(() => new Audio().canPlayType("audio/mpeg"));
+  console.log("Compatibilidad MP3 del Chromium de prueba:", mp3Support || "no declarada");
+  await page.evaluate(urls => {
     window.__liveStatus = "ready";
-    const audio = new Audio();
-    audio.preload = "none";
-    audio.addEventListener("playing", () => { window.__liveStatus = "playing"; });
-    audio.addEventListener("error", () => { window.__liveStatus = "error:" + (audio.error ? audio.error.code : "unknown"); });
+    window.__liveAttempts = [];
     const button = document.createElement("button");
     button.id = "start-live";
     button.textContent = "Start real stream";
-    button.addEventListener("click", () => {
-      audio.src = url;
-      audio.play().catch(error => { window.__liveStatus = "play-rejected:" + error.name; });
+    button.addEventListener("click", async () => {
+      const candidates = urls.concat("https://ice.somafm.com/groovesalad");
+      for (const url of candidates) {
+        const audio = new Audio();
+        audio.preload = "none";
+        const result = await new Promise(resolve => {
+          let timer;
+          let finished = false;
+          const finish = value => {
+            if (finished) return;
+            finished = true;
+            if (timer) clearTimeout(timer);
+            resolve(value);
+          };
+          audio.addEventListener("playing", () => finish("playing"), { once: true });
+          audio.addEventListener("error", () => finish("error:" + (audio.error ? audio.error.code : "unknown")), { once: true });
+          audio.src = url;
+          timer = setTimeout(() => finish("timeout"), 7000);
+          try { audio.play().catch(error => finish("reject:" + error.name)); }
+          catch (error) { finish("throw:" + error.name); }
+        });
+        window.__liveAttempts.push({ url, result });
+        if (result === "playing") {
+          window.__liveStatus = "playing";
+          window.__liveUrl = url;
+          return;
+        }
+        audio.pause();
+      }
+      window.__liveStatus = "failed";
     });
     document.body.appendChild(button);
-  }, playlist.url);
+  }, playlist);
   await page.locator("#start-live").click();
-  await page.waitForFunction(() => window.__liveStatus === "playing" || String(window.__liveStatus).startsWith("error:") || String(window.__liveStatus).startsWith("play-rejected:"), null, { timeout: 25000 });
-  const status = await page.evaluate(() => window.__liveStatus);
-  if (status !== "playing") throw new Error("SomaFM no llegó a estado playing: " + status);
-  console.log("SomaFM live playback OK: el navegador recibió el evento playing.");
+  await page.waitForFunction(() => window.__liveStatus === "playing" || window.__liveStatus === "failed", null, { timeout: 45000 });
+  const result = await page.evaluate(() => ({ status: window.__liveStatus, url: window.__liveUrl || "", attempts: window.__liveAttempts }));
+  if (result.status !== "playing") throw new Error("Ningún servidor oficial de SomaFM llegó a playing: " + JSON.stringify(result.attempts));
+  console.log("SomaFM live playback OK:", result.url);
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
