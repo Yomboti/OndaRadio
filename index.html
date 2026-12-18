@@ -590,6 +590,9 @@ function failMode39(detail){
   /* Paso40 = RB: si el error es de RED, reintenta el MISMO modo hasta 3 veces (2s, 4s, 8s)
      antes de pasar al siguiente modo. Red = timeout 15s, mensaje con "red"/"network"/NetworkError. */
   const _d=String(detail||"");
+  /* Paso41: AbortError llega cuando release39() corta el intento anterior. No es fallo de la
+     emisora ni de red: se ignora y se sigue con el intento vigente (sin _rbE visible). */
+  if(_d==="AbortError"){ return; }
   const _isNet = /timeout|red|network|NetworkError/i.test(_d);
   if(_isNet && _rbNetRetry<3){
     _rbNetRetry++; const wait=Math.pow(2,_rbNetRetry)*1000;
@@ -641,6 +644,20 @@ function startMode39(){
   });
 }
 function playWithModes39(url){
+  /* Paso41: una .pls/.m3u NO se puede meter en <audio> (el navegador la aborta: AbortError).
+     Si llega una playlist, se resuelve primero (timeout 4s) y se reproduce la senal real. */
+  if(/\.(pls|m3u8?)([?#]|$)/i.test(url||"") && !/\.m3u8($|[?#])/i.test(url||"")){
+    _rbE("Resolviendo la señal…");
+    resolveStreamUrl(url).then(r=>{
+      const u2=(r&&r.url)||url;
+      if(r&&r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){ siblingList=[current].concat(r.alternates.map(x=>Object.assign({},current,{url_resolved:x,url:x}))); renderQuality(); }
+      _playDirect39(u2);
+    }).catch(()=>_playDirect39(url));
+    return;
+  }
+  _playDirect39(url);
+}
+function _playDirect39(url){
   _rbNetRetry=0;
   _rbModes=rbModesFor(url); _rbModeIdx=0;
   if(!_rbModes.length){ _rbE("Sin señal para reproducir"); return; }
@@ -678,7 +695,12 @@ async function fetchJSON(url,ms){
   try{const r=await fetch(url,ctl?{signal:ctl.signal}:undefined); if(h)clearTimeout(h); if(!r.ok)throw new Error(r.status); return await r.json()}
   catch(e){if(h)clearTimeout(h); throw e}
 }
-function somaIceUrl(id,fmt){
+/* Paso41: SomaFM ya no inventa ice1 URLs (404 real). Cada canal trae su playlist oficial
+   (https://api.somafm.com/<canal><calidad>.pls) con File1..N reales (ice2/ice4/ice5/ice6).
+   Guardamos esa playlist como url_resolved: el resolver interno la abre al tocar la emisora
+   y elige la senal real; las alternativas (otros ice) quedan como variantes de calidad. */
+function somaPlsUrl(pl){ return (pl&&pl.url)||""; }
+function somaIceUrl(id,fmt){ /* compat: ya no se usa para construir senales; queda por si algun guardado viejo la trae */
   const m={"mp3":"128-mp3","aac":"256-aac","aacp":"64-aac"}; const suf=m[(fmt||"").toLowerCase()]||"128-mp3";
   return "https://ice1.somafm.com/"+id+"-"+suf;
 }
@@ -716,7 +738,8 @@ async function loadAltStations(q,genreSel){
       const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
       const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
       const br=/128/.test(pl.url||"")?128:(/256/.test(pl.url||"")?256:128);
-      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:somaIceUrl(c.id,pl.format),url_resolved:somaIceUrl(c.id,pl.format),homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
+      const _pls=somaPlsUrl(pl);
+      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:_pls,url_resolved:_pls,homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
     });
   }catch(e){}
   return out;
@@ -776,7 +799,7 @@ async function playStation(st,idx){
       if(_res&&_res.url) _want=_res.url;
       if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>Object.assign({},current,{url_resolved:u,url:u}))); renderQuality(); }
     }
-    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _was=!audio.paused; current=Object.assign({},current,{url_resolved:_want,url:_want}); playWithModes39(_want); startIcyReader(_want); }
+    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ current=Object.assign({},current,{url_resolved:_want,url:_want}); if(audio.paused||audio.readyState<2){ playWithModes39(_want); } startIcyReader(_want); }
   }catch(e){} })();
   playWithModes39(st.url_resolved||st.url); /* Paso39: modos RB (https como intento extra, no forzado) */
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
@@ -1196,7 +1219,20 @@ function playRescue(){
   },4000);
 }
 audio.addEventListener("playing",()=>{ clearTimeout(rescueTimer); rescueTriedSrc=""; });
-function togglePlay(){if(!audio.src)return;if(audio.paused){const pr=audio.play();if(pr&&pr.catch)pr.catch(err=>{const msg=(err&&err.name==="NotAllowedError")?"Toca ▶ otra vez para dar permiso de sonido 🔊":("No pude reproducir esta señal"+(err&&err.name?(" ("+err.name+")"):""));toast(msg);const el=$("#songArtist");if(el&&current)el.textContent="No suena esta señal — prueba otra calidad en ⋮ → Ajustes 🔊"}) }else audio.pause()}
+function togglePlay(){
+  if(audio.paused){
+    /* Paso41: si hay modos RB activos (reintentando/conectando), el ▶ re-dispara el intento
+       vigente en vez de un play() pelado sobre un src ya cortado. */
+    if(_rbModes&&_rbModes.length){ _rbE("Reconectando…"); startMode39(); return; }
+    if(!audio.src){ if(current) playWithModes39(current.url_resolved||current.url); return; }
+    const pr=audio.play();
+    if(pr&&pr.catch) pr.catch(err=>{
+      if(err&&err.name==="AbortError"){ return; } /* Paso41: corte nuestro, no mostrar error */
+      const msg=(err&&err.name==="NotAllowedError")?"Toca ▶ otra vez para dar permiso de sonido 🔊":("No pude reproducir esta señal"+(err&&err.name?(" ("+err.name+")"):""));
+      toast(msg); const el=$("#songArtist"); if(el&&current) el.textContent="No suena esta señal — prueba otra calidad en ⋮ → Ajustes 🔊";
+    });
+  }else audio.pause();
+}
 audio.addEventListener("play",()=>{$("#playBtn").textContent="⏸";$("#miniPlay").textContent="⏸";document.body.classList.add("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.add("playing-eq")});
 audio.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#miniPlay").textContent="▶";document.body.classList.remove("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.remove("playing-eq")});
 audio.addEventListener("error",()=>{ if(_rbModes&&_rbModes.length) return; /* Paso39b: durante los modos manda failMode39 */ const _ae=audio.error; const _el2=$("#songArtist"); if(_el2)_el2.textContent="Error de señal ("+(_ae?(_ae.code+" "+(_ae.message||"")):"sin detalle")+") — probando otra…"; toast("Esta señal falló, probando la siguiente… ⏭");if(siblingList&&current){const pool=siblingList;const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url));const nxt=pool[idx+1]||pool[0];if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){setTimeout(()=>{if(!audio.paused||audio.readyState<3)switchQuality(nxt)},400);return}toast("Ninguna señal de esta emisora respondió.")}});
