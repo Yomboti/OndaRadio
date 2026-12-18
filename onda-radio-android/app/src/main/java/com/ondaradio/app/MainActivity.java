@@ -1206,6 +1206,8 @@ public class MainActivity extends Activity {
             String host = u.getHost().toLowerCase(Locale.ROOT);
             if (host.contains("somafm.com")) {
                 String id = stationSlugFromUrl(u);
+                // Los flujos directos añaden -<bitrate>-<codec> al ID del canal.
+                id = id.replaceFirst("(?i)-(?:32|64|128|256)-(?:mp3|aac)$", "");
                 String text = repo.getText("https://somafm.com/channels.json");
                 if (text != null) {
                     JSONArray chans = new JSONObject(text).optJSONArray("channels");
