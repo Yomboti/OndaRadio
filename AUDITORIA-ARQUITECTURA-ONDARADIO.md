@@ -455,3 +455,18 @@ Se implementó una primera arquitectura unificada compatible con la etiqueta exa
 Importante: esta implementación usa las firmas de MediaNotification.Provider de Media3 1.4.1, no la interfaz de versiones posteriores. La notificación propia usa los metadatos ICY/polling; todavía falta verificar si la metadata que reciben Android Auto, dispositivos Bluetooth y otros controladores externos refleja también canción/artista, porque esos clientes consultan los metadatos del Player/MediaSession y no necesariamente el texto personalizado del proveedor.
 
 Estado: código guardado y releído; no se compiló, no se ejecutó en Android 12 y no se comprobó notificación, pantalla bloqueada ni foreground handling. No declarar terminado hasta validarlo.
+
+
+## Web: limpieza y corrección de metadatos para playlists SomaFM
+
+Se retiró la función de compatibilidad somaIceUrl() que todavía fabricaba un host ice1.somafm.com, aunque no se utilizaba. La web ahora conserva las URLs exactas que llegan desde channels.json y no construye hosts SomaFM.
+
+Se corrigió el seguimiento de metadatos en el monolito web:
+- La estación guarda una URL específica de metadatos y un estado pending mientras se resuelve una playlist.
+- El polling no consulta una URL .pls/.m3u como si fuera la señal de audio.
+- Al resolver la playlist se asocia el polling con el stream directo; si el reproductor ya está sonando desde esa playlist, se actualizan los lectores sin reiniciar el audio.
+- El lector ICY solo se cambia a la URL resuelta cuando esa URL corresponde al stream realmente elegido; no se conecta a una variante alternativa de un stream directo que ya estaba sonando.
+- El ID SomaFM se normaliza para eliminar extensiones PLS/M3U y sufijos de bitrate/formato de los streams directos.
+- El cambio de calidad reinicia el lector ICY y resuelve playlists antes de volver a sondear la canción.
+
+Commits de web de esta tanda: 122ede8, 4f779c3 y b78567c. Estado: código guardado y revisado estáticamente. No se ejecutó navegador, no se probó CORS ni reproducción y no se desplegó.
