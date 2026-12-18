@@ -43,6 +43,8 @@ public class PlaybackService extends MediaSessionService {
     public static final String EXTRA_UUID = "uuid";
     public static final String EXTRA_HLS = "hls";
     public static final String EXTRA_VARIANTS = "variants";
+    public static final String EXTRA_TAGS = "tags";
+    public static final String EXTRA_HOMEPAGE = "homepage";
 
     public interface Callback {
         void onStateChanged(boolean playing, String title);
@@ -65,6 +67,7 @@ public class PlaybackService extends MediaSessionService {
     private String lastMetaSubtitle = "";
     private int variantIndex = -1;
     private int netRetries = 0;
+    private long playbackGeneration = 0;
     private static final int MAX_NET_RETRY = 3;
 
     private final Player.Listener playerListener = new Player.Listener() {
@@ -88,15 +91,27 @@ public class PlaybackService extends MediaSessionService {
             boolean isNet = code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
                     || code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
                     || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED;
+            // Un error solo puede recuperar la señal que lo produjo. Una selección
+            // nueva invalida todos los callbacks de recuperación pendientes.
+            handler.removeCallbacksAndMessages(null);
+            final long generation = playbackGeneration;
+            final Station failedStation = currentStation;
+            final String failedUrl = failedStation != null ? failedStation.effectiveUrl() : "";
             if (isNet && netRetries < MAX_NET_RETRY) {
                 netRetries++;
                 long wait = (long) (Math.pow(2, netRetries) * 1000);
                 handler.postDelayed(() -> {
-                    if (player != null && currentStation != null) playUrl(currentStation.effectiveUrl(), currentStation);
+                    if (generation == playbackGeneration
+                            && player != null
+                            && currentStation == failedStation
+                            && failedStation != null
+                            && failedUrl.equals(failedStation.effectiveUrl())) {
+                        playUrl(failedUrl, failedStation);
+                    }
                 }, wait);
                 return;
             }
-            playNextVariant();
+            if (generation == playbackGeneration) playNextVariant();
         }
 
         @Override
@@ -261,6 +276,8 @@ public class PlaybackService extends MediaSessionService {
                     Station s = new Station();
                     s.name = name != null ? name : "Radio";
                     s.url = url;
+                    s.tags = intent.getStringExtra(EXTRA_TAGS);
+                    s.homepage = intent.getStringExtra(EXTRA_HOMEPAGE);
                     s.hls = intent.getIntExtra(EXTRA_HLS, 0);
                     playStation(s, null);
                 }
@@ -278,6 +295,8 @@ public class PlaybackService extends MediaSessionService {
         s.name = intent.getStringExtra(EXTRA_NAME);
         s.url = intent.getStringExtra(EXTRA_URL);
         s.uuid = intent.getStringExtra(EXTRA_UUID);
+        s.tags = intent.getStringExtra(EXTRA_TAGS);
+        s.homepage = intent.getStringExtra(EXTRA_HOMEPAGE);
         s.hls = intent.getIntExtra(EXTRA_HLS, 0);
         ArrayList<String> vars = intent.getStringArrayListExtra(EXTRA_VARIANTS);
         List<Station> varList = null;
@@ -289,6 +308,8 @@ public class PlaybackService extends MediaSessionService {
                 v.name = s.name;
                 v.url = u;
                 v.uuid = s.uuid;
+                v.tags = s.tags;
+                v.homepage = s.homepage;
                 varList.add(v);
             }
         }
@@ -312,16 +333,38 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void playStation(Station station, List<Station> variantList) {
-        if (station == null || !station.isMusic() || station.effectiveUrl() == null || station.effectiveUrl().isEmpty()) return;
+        if (station == null || !station.isMusic() || station.effectiveUrl().isEmpty()) return;
+
+        // Invalida reintentos/saltos demorados de la emisora anterior.
+        playbackGeneration++;
+        handler.removeCallbacksAndMessages(null);
+
         currentStation = station;
-        variants = variantList != null ? new ArrayList<>(variantList) : new ArrayList<>();
-        if (!variants.contains(station)) {
-            // asegurar que la estacion actual esta en la lista de variantes
-            boolean found = false;
-            String cur = station.effectiveUrl();
-            for (Station v : variants) if (cur.equals(v.effectiveUrl())) { found = true; break; }
-            if (!found) variants.add(0, station);
+        variants = new ArrayList<>();
+        if (variantList != null) {
+            for (Station candidate : variantList) {
+                if (candidate == null || !candidate.isMusic()
+                        || candidate.effectiveUrl().isEmpty()) continue;
+                boolean duplicate = false;
+                for (Station existing : variants) {
+                    if (candidate.effectiveUrl().equals(existing.effectiveUrl())) {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                if (!duplicate) variants.add(candidate);
+            }
         }
+
+        boolean found = false;
+        for (Station candidate : variants) {
+            if (station.effectiveUrl().equals(candidate.effectiveUrl())) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) variants.add(0, station);
+
         variantIndex = indexOfUrl(station.effectiveUrl());
         netRetries = 0;
         playUrl(station.effectiveUrl(), station);
@@ -363,7 +406,13 @@ public class PlaybackService extends MediaSessionService {
             }
             currentStation = nxt;
             netRetries = 0;
-            handler.postDelayed(() -> playUrl(nxt.effectiveUrl(), nxt), 350);
+            final long generation = playbackGeneration;
+            handler.postDelayed(() -> {
+                if (generation == playbackGeneration && currentStation == nxt
+                        && player != null) {
+                    playUrl(nxt.effectiveUrl(), nxt);
+                }
+            }, 350);
         } else if (callback != null) {
             callback.onError("Ninguna señal respondió");
         }
