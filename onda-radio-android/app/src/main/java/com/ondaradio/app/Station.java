@@ -67,15 +67,17 @@ public class Station {
     /** Pide /json/url/<uuid> : el enlace real resuelto por el servidor (GetRealLink de RadioDroid). */
     public static String fetchRealLink(String base, String uuid) {
         if (uuid == null || uuid.isEmpty() || uuid.startsWith("laut-") || uuid.startsWith("soma-")) return null;
+        HttpURLConnection connection = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(base + "/url/" + uuid).openConnection();
-            c.setConnectTimeout(6000);
-            c.setReadTimeout(6000);
-            c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-            int code = c.getResponseCode();
+            connection = (HttpURLConnection) new URL(base + "/url/" + uuid).openConnection();
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(6000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            int code = connection.getResponseCode();
             if (code < 200 || code >= 300) return null;
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = r.readLine()) != null) sb.append(line);
             }
@@ -84,6 +86,8 @@ public class Station {
             return u.isEmpty() ? null : u;
         } catch (Exception e) {
             return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 }
