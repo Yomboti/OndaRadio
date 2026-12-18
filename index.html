@@ -431,6 +431,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
     <h3>🔗 Enlaces de esta radio</h3>
     <p>Extrae y copia la señal de la emisora para usarla en Poweramp, VLC u otro reproductor.</p>
     <div id="linkRows"></div>
+    <div class="dlgrid"><button type="button" id="extPlayerBtn" style="flex:1">↗ Abrir señal en reproductor externo</button></div>
     <div class="dlgrid"><button id="copyAllSeq" type="button">📋 Copiar enlace de señal</button><button id="recBtn" type="button">⏺ Grabar señal</button></div>
     <p id="recInfo"></p>
   </section>
@@ -557,7 +558,7 @@ const audio=$("#player");
    - si un intento falla (error/timeout 15 s), pasa al siguiente MODO de la misma URL,
    - solo al agotar los modos prueba la SIGUIENTE variante de la emisora (siblingList).
    Para HLS usamos hls.js por CDN (igual que RB) con chequeo nativo canPlayType primero. */
-let _rbAttempt=0, _rbTimer=null, _rbHls=null, _rbModes=[], _rbModeIdx=0;
+let _rbAttempt=0, _rbTimer=null, _rbHls=null, _rbModes=[], _rbModeIdx=0, _rbNetRetry=0; /* Paso40: reintentos de red como RB (bc=3) */
 function _rbE(tag){ const el=$("#songArtist"); if(el) el.textContent=tag; }
 function release39(){
   clearTimeout(_rbTimer); _rbTimer=null;
@@ -586,6 +587,19 @@ function categorizeMediaError39(code){
   return ({1:"desconocido",2:"red",3:"formato no soportado",4:"formato no soportado"})[code]||"desconocido";
 }
 function failMode39(detail){
+  /* Paso40 = RB: si el error es de RED, reintenta el MISMO modo hasta 3 veces (2s, 4s, 8s)
+     antes de pasar al siguiente modo. Red = timeout 15s, mensaje con "red"/"network"/NetworkError. */
+  const _d=String(detail||"");
+  const _isNet = /timeout|red|network|NetworkError/i.test(_d);
+  if(_isNet && _rbNetRetry<3){
+    _rbNetRetry++; const wait=Math.pow(2,_rbNetRetry)*1000;
+    _rbE("Red ocupada — reintentando en "+(wait/1000)+"s ("+_rbNetRetry+"/3)…");
+    release39();
+    const att=++_rbAttempt;
+    setTimeout(()=>{ if(att===_rbAttempt) startMode39(); }, wait);
+    return;
+  }
+  _rbNetRetry=0;
   _rbModeIdx++;
   if(_rbModeIdx < _rbModes.length){ startMode39(); return; }
   const pool=siblingList||[];
@@ -593,7 +607,7 @@ function failMode39(detail){
   const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===curKey);
   const nxt=pool[idx+1]||null;
   if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){ setTimeout(()=>switchQuality(nxt),300); }
-  else { _rbE("Error de señal ("+(detail||"sin detalle")+") — esta emisora no respondió en ningún modo"); toast("Ninguna señal de esta emisora respondió."); }
+  else { _rbE("Error de señal ("+(detail||"sin detalle")+") — esta emisora no respondió. Abre la señal en ⋮ → Enlaces ↗"); toast("Ninguna señal respondió — ábrela en Enlaces ↗"); }
 }
 function startMode39(){
   const m=_rbModes[_rbModeIdx]; if(!m){ failMode39("sin modos"); return; }
@@ -610,12 +624,12 @@ function startMode39(){
       _rbHls.on(window.Hls.Events.ERROR,(ev,data)=>{ if(att===_rbAttempt && data&&data.fatal){ failMode39("hls "+(data.type||"")); } });
       _rbHls.on(window.Hls.Events.MANIFEST_PARSED,()=>{ if(att===_rbAttempt){ const pr=audio.play(); if(pr&&pr.catch) pr.catch(err=>{ if(att===_rbAttempt) failMode39((err&&err.name)||"play"); }); } });
       _rbHls.attachMedia(audio); _rbHls.loadSource(m.url);
-      audio.onplaying=()=>{ if(att===_rbAttempt){ clearTimeout(_rbTimer); _rbModes=[]; } };
+      audio.onplaying=()=>{ if(att===_rbAttempt){ clearTimeout(_rbTimer); _rbModes=[]; _rbNetRetry=0; } };
       audio.onerror=()=>{ if(att===_rbAttempt){ failMode39(categorizeMediaError39(audio.error?audio.error.code:0)); } };
       return;
     }catch(e){ failMode39("hls error"); return; }
   }
-  audio.onplaying=()=>{ if(att===_rbAttempt){ clearTimeout(_rbTimer); clearTimeout(rescueTimer); rescueTriedSrc=""; _rbModes=[]; } };
+  audio.onplaying=()=>{ if(att===_rbAttempt){ clearTimeout(_rbTimer); clearTimeout(rescueTimer); rescueTriedSrc=""; _rbModes=[]; _rbNetRetry=0; } };
   audio.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!songInfo&&!/suena|no dice|buscando|Error/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
   audio.onerror=()=>{ if(att===_rbAttempt){ failMode39(categorizeMediaError39(audio.error?audio.error.code:0)); } };
   audio.src=m.url;
@@ -627,6 +641,7 @@ function startMode39(){
   });
 }
 function playWithModes39(url){
+  _rbNetRetry=0;
   _rbModes=rbModesFor(url); _rbModeIdx=0;
   if(!_rbModes.length){ _rbE("Sin señal para reproducir"); return; }
   startMode39();
@@ -744,6 +759,7 @@ function render(){
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
+function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
 const _resolvedCache={};
 async function playStation(st,idx){
   st=applyPreferredStream(st);current=st;currentIdx=idx;
@@ -1101,7 +1117,7 @@ async function switchQuality(s){
   try{ const _r=await resolveStreamUrl(s.url_resolved||s.url); if(_r&&_r.url) s=Object.assign({},s,{url_resolved:_r.url,url:_r.url}); }catch(e){}
   current=Object.assign({},current,s);playWithModes39(s.url_resolved||s.url);
   if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
-  if(wasPlaying)audio.play().catch(()=>{});
+  /* Paso40: sin play duplicado — playWithModes39 ya reproduce si venia sonando */
   renderQuality();buildLinksPanel();pollSong();
   toast("Señal: "+qualityLabel(s)+" 🔊");
 }
@@ -1138,6 +1154,8 @@ function updateDownloadLinks(){
 function buildLinksPanel(){if(!current)return;const s=current;const rows=[["Señal (stream)",s.url_resolved||s.url],["Enlace de la emisora",s.url],["Página web",s.homepage],["Logo",s.favicon]];
   $("#linkRows").innerHTML=rows.filter(r=>r[1]).map(r=>`<div class="linkrow"><code title="${escapeHtml(r[1])}">${escapeHtml(r[0])}: ${escapeHtml(r[1])}</code><button type="button" data-copy="${escapeHtml(r[1])}">Copiar</button></div>`).join("");
   document.querySelectorAll("#linkRows [data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+  /* Paso40: reproductor externo (RB openInExternalPlayer) — ultimas opciones al agotar los modos */
+  const _ext=$("#extPlayerBtn"); if(_ext&&!_ext._40){_ext._40=1;_ext.onclick=()=>{ const u=(current&&(current.url_resolved||current.url))||""; if(!u){toast("Abre una emisora primero");return;} const w=window.open(u,"_blank"); if(!w||w.closed||typeof w.closed==="undefined"){ toast("El navegador bloqueó la pestaña — toca de nuevo"); } else toast("Señal abierta en pestaña nueva ↗"); };}
 }
 function renderLinks(){buildLinksPanel();syncFavBtn()}
 async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(t);toast("Copiado 📋")}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copiado 📋")}catch(_){toast(t)}ta.remove()}}
