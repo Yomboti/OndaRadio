@@ -491,3 +491,6 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - **Web OndaRadio, navegación v1**: la página incorpora pestañas Explorar, Favoritos y Recientes. Explorar mantiene búsqueda y filtros; Favoritos consulta el almacenamiento local y Recientes usa el historial de emisoras. El reproductor permanece independiente de estas vistas.
 - **PWA shell v4**: Service Worker versionado como `ondaradio-shell-v4`, con módulos de recuperación y Apple touch icon en precache. El build comprueba sintaxis de scripts inline y referencias locales antes de empaquetar.
 - **Compilación web CI**: run `50376136325` success en commit `5a7577fa`; 34 tests Node/HTML y empaquetado estático correctos. Artefacto `ondaradio-web-preview-5a7577fa7a318fa0dc42165050917f5ea87605d5` (58,441 bytes; artifact ID `17260964869`). Esto no valida sonido ni interfaz en Chrome Android.
+
+
+- **Catálogo web**: la construcción de parámetros Radio Browser se separó a `catalog-query.js`, con pruebas de orden, búsqueda, país, género y codificación. La UI conserva el mismo contrato topvote/search. Módulo incluido en el build y en PWA shell v5.
