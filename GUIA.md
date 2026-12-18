@@ -412,3 +412,12 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Carátulas Android: setArt() ahora captura artworkGeneration y verifica estación/URL antes de pintar una descarga asíncrona. downloadBitmap() desconecta HttpURLConnection en finally y reduce la imagen con inSampleSize=2. Commit: 45a7729.
 - PWA: se añadió sw.js con caché versionada del shell, navegación network-first y caché limitada a recursos estáticos del mismo origen. La ruta de fetch excluye expresamente medios, audio, streams y respuestas JSON/API. index.html registra el SW solo bajo HTTPS. Commits: c7f3451 y 7ed4a98.
 - No se ejecutó Node, navegador, Gradle ni pruebas en teléfono. El Service Worker está escrito pero no instalado/probado en Chrome. El EQ no está validado audiblemente. No se compiló APK ni se desplegó la web.
+
+
+## Reproducción y MediaSession — revisión adicional
+
+- Android: las playlists PLS/M3U que no se pueden descargar, que no contienen entradas o cuya playlist anidada falla ahora se rechazan. No se entrega la URL .pls/.m3u al ExoPlayer. El lector HTTP de playlists cierra siempre la conexión. Commit: bd60589 (repository) y 715f037 (MainActivity).
+- Android: .m3u8 se conserva como manifiesto HLS y no se aplana a segmentos; Media3 debe recibir la playlist HLS completa. Commit: 445a438.
+- Web: misma regla; .m3u8 queda intacto para HLS y PLS/M3U sin resolución no se pasan al motor de audio. Commit: a5acc24.
+- MediaSession: se publica título/artista/carátula en metadata del MediaItem actual mediante replaceMediaItem con la misma URL; se conserva el MediaSource según comportamiento documentado de Media3. Commit: bc10fcd.
+- Validación: solo revisión estática. No se compiló ni se probó audio, MediaSession o HLS/PLS en dispositivo/navegador.
