@@ -14,10 +14,16 @@ const cases = [
   [{name:"Sports Talk",tags:"music"}, false],
   [{name:"Podcast de Rock",tags:"rock"}, false],
   [{name:"Radio de Oración",tags:"musica latina"}, false],
-  [{name:"Rock clásico",tags:"rock"}, true]
+  [{name:"Rock clásico",tags:"rock"}, true],
+  [{name:"Radio sin clasificar",tags:""}, false],
+  [{name:"Station X",tags:"top 40 hits"}, true],
+  [{name:"Station X",tags:"soul church choir"}, false],
+  [{name:"Radio de música",tags:"musica instrumental"}, true],
+  [{name:"Bhajan Radio",tags:"classical"}, false],
+  [{name:"Radio de actualidad",tags:"pop"}, false]
 ];
 
 for (const [station, expected] of cases) {
   assert.equal(isAllowedMusicStation(station), expected, station.name);
 }
-process.stdout.write("Content policy: " + cases.length + " cases passed\\n");
+process.stdout.write("Content policy: " + cases.length + " cases passed\n");
