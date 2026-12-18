@@ -495,6 +495,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="playlist-resolver.js"></script>
 <script src="station-model.js"></script>
 <script src="catalog-service.js"></script>
+<script src="radio-browser-adapter.js"></script>
 <script src="station-adapters.js"></script>
 <script src="state-store.js"></script>
 <script src="station-state.js"></script>
@@ -511,48 +512,13 @@ const $=s=>document.querySelector(s);
    TrackMetadataSearcher: API de la emisora -> ICY -> status-json -> currentsong -> caratula
    iTunes/Deezer (en Android: Last.fm). Todo esto es la BASE de la APK pendiente: la misma
    maquina, cambiando en Android el lector web por ExoPlayer+IcyDataSource nativo. */
-let mpdAlive36=[], mpdDead36=[];
-const MPD_FALLBACK36=["https://de1.api.radio-browser.info/json","https://de2.api.radio-browser.info/json","https://all.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json"];
-let bases=MPD_FALLBACK36.slice();
-function mpdApply36(){
-  const prio=mpdAlive36.map(n=>"https://"+n+"/json");
-  const extra=MPD_FALLBACK36.filter(b=>!prio.includes(b));
-  bases=prio.concat(extra).slice(0,6);
-  try{localStorage.setItem("or_mpd36",JSON.stringify({alive:mpdAlive36,dead:mpdDead36,at:Date.now()}))}catch(e){}
-}
-function mpdRestore36(){
-  try{ const v=JSON.parse(localStorage.getItem("or_mpd36")||"null"); if(v&&Array.isArray(v.alive)&&v.alive.length){ mpdAlive36=v.alive; mpdDead36=v.dead||[]; mpdApply36(); } }catch(e){}
-}
-async function mpdProbe36(name){
-  try{ const c=("AbortController"in window)?new AbortController():null; const h=c?setTimeout(()=>c.abort(),3500):null;
-    const r=await fetch("https://"+name+"/json/stations/topvote/1?hidebroken=true",c?{signal:c.signal}:undefined); if(h)clearTimeout(h); return !!(r&&r.ok);
-  }catch(e){ return false; }
-}
-async function refreshMirrors36(force){
-  try{
-    const c=("AbortController"in window)?new AbortController():null; const h=c?setTimeout(()=>c.abort(),6000):null;
-    const r=await fetch("https://de1.api.radio-browser.info/json/servers",c?{signal:c.signal}:undefined); if(h)clearTimeout(h);
-    if(!r.ok) return;
-    const list=await r.json();
-    const names=[...new Set((Array.isArray(list)?list:[]).map(x=>x&&x.name).filter(Boolean))];
-    if(!names.length) return;
-    const probe=names.slice(0,6);
-    const res=await Promise.all(probe.map(async n=>[n,await mpdProbe36(n)]));
-    mpdAlive36=res.filter(x=>x[1]).map(x=>x[0]);
-    mpdDead36=res.filter(x=>!x[1]).map(x=>x[0]);
-    if(!mpdAlive36.length&&names.length) mpdAlive36=[names[0]];
-    mpdApply36();
-  }catch(e){ /* fallback de1: bases ya contiene los conocidos */ }
-}
-const _realLinkCache36={};
-async function getRealLink36(st){
-  const id=st&&(st.stationuuid||"");
-  if(!id||/^(laut|soma|url)-/.test(id)) return null;
-  if(_realLinkCache36[id]) return _realLinkCache36[id];
-  try{ const j=await api("/url/"+encodeURIComponent(id),6000); if(j&&j.ok&&j.url){ _realLinkCache36[id]=j.url; return j.url; } }catch(e){}
-  return null;
-}
-mpdRestore36(); refreshMirrors36(); setInterval(()=>refreshMirrors36(),15*60*1000);
+const radioBrowser=window.OndaRadioBrowser.createRadioBrowserAdapter({
+  fetch:window.fetch.bind(window),
+  storage:window.localStorage
+});
+radioBrowser.refreshMirrors();
+window.setInterval(()=>radioBrowser.refreshMirrors(),15*60*1000);
+async function getRealLink36(st){return radioBrowser.getRealLink(st);}
 const store=window.OndaStateStore.createJsonStore(window.localStorage);
 const stationState=window.OndaStationState.createStationState(store);
 
@@ -807,17 +773,7 @@ function playWithModes39(urlOrSt){
 /* sin crossOrigin: la reproducción manda; el EQ es opcional */
 try{audio.removeAttribute("crossorigin");audio.crossOrigin=null}catch(e){} /* Paso38 limpieza de arranque */
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
-async function api(path,timeoutMs){timeoutMs=timeoutMs||7000;let last;const tries=2;
-  for(let k=0;k<tries;k++){
-    for(const b of bases){
-      const ctl=("AbortController"in window)?new AbortController():null;let handle=null;
-      if(ctl){try{handle=setTimeout(()=>ctl.abort(),timeoutMs)}catch(e){}}
-      try{const r=await fetch(b+path,ctl?{signal:ctl.signal}:undefined);if(handle)clearTimeout(handle);if(r.ok)return await r.json();last=new Error(r.status)}
-      catch(e){if(handle)clearTimeout(handle);last=e}
-    }
-    if(k<tries-1) await new Promise(r=>setTimeout(r,1500));
-  }
-  throw last||new Error("sin conexión")}
+async function api(path,timeoutMs){return radioBrowser.request(path,timeoutMs||7000)}
 function flag(cc){if(!cc||cc.length!==2)return"🌐";return cc.toUpperCase().split("").map(c=>String.fromCodePoint(127397+c.charCodeAt(0))).join("")}
 function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "+b+" kbps","q2"];if(b>=192)return["Alta · "+b+" kbps","q1"];if(b>=128)return["Buena · "+b+" kbps",""];if(b>=64)return["Media · "+b+" kbps","q3"];return["Baja · "+b+" kbps","q4"]}
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
