@@ -17,6 +17,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
@@ -84,21 +85,36 @@ public class PlaybackService extends MediaSessionService {
 
         @Override
         public void onPlayerError(PlaybackException error) {
-            if (callback != null) callback.onError("Error de señal (" + errorTypeName(error) + ")");
-            // salto automatico: reintento de red (RB failStep) y luego siguiente variante
-            int code = error.errorCode;
-            boolean isNet = code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
-                    || code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-                    || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED;
+            int httpStatus = findHttpStatusCode(error);
+            String detail = httpStatus > 0 ? "HTTP " + httpStatus : errorTypeName(error);
+            if (callback != null) callback.onError("Error de señal (" + detail + ")");
+
             // Un error solo puede recuperar la señal que lo produjo. Una selección
             // nueva invalida todos los callbacks de recuperación pendientes.
             handler.removeCallbacksAndMessages(null);
             final long generation = playbackGeneration;
             final Station failedStation = currentStation;
             final String failedUrl = failedStation != null ? failedStation.effectiveUrl() : "";
-            if (isNet && netRetries < MAX_NET_RETRY) {
+
+            // 401/403/404 y otros rechazos permanentes no mejoran repitiendo la
+            // misma URL: se salta directamente a la siguiente variante.
+            boolean permanentHttpFailure = httpStatus == 401 || httpStatus == 403
+                    || httpStatus == 404 || httpStatus == 410 || httpStatus == 415
+                    || httpStatus == 416 || httpStatus == 451;
+            boolean retryableHttpFailure = httpStatus == 408 || httpStatus == 425
+                    || httpStatus == 429 || (httpStatus >= 500 && httpStatus <= 599);
+            int code = error.errorCode;
+            boolean retryableNetworkFailure = httpStatus < 0
+                    && (code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+                    || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED);
+            boolean shouldRetry = !permanentHttpFailure
+                    && (retryableHttpFailure || retryableNetworkFailure);
+
+            if (shouldRetry && netRetries < MAX_NET_RETRY) {
                 netRetries++;
                 long wait = (long) (Math.pow(2, netRetries) * 1000);
+                android.util.Log.w("OndaRadio", "Reintento " + netRetries + "/" + MAX_NET_RETRY
+                        + " en " + wait + " ms; HTTP=" + httpStatus + ", error=" + code);
                 handler.postDelayed(() -> {
                     if (generation == playbackGeneration
                             && player != null
@@ -110,7 +126,14 @@ public class PlaybackService extends MediaSessionService {
                 }, wait);
                 return;
             }
-            if (generation == playbackGeneration) playNextVariant();
+
+            if (generation == playbackGeneration) {
+                if (permanentHttpFailure) {
+                    android.util.Log.w("OndaRadio", "Señal rechazada permanentemente (HTTP "
+                            + httpStatus + "); se prueba otra variante.");
+                }
+                playNextVariant();
+            }
         }
 
         @Override
@@ -123,6 +146,22 @@ public class PlaybackService extends MediaSessionService {
     };
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /**
+     * Extrae el código HTTP real de la cadena de causas de Media3.
+     * Devuelve -1 cuando el fallo no procede de una respuesta HTTP.
+     */
+    private int findHttpStatusCode(Throwable error) {
+        Throwable current = error;
+        int depth = 0;
+        while (current != null && depth++ < 12) {
+            if (current instanceof HttpDataSource.InvalidResponseCodeException) {
+                return ((HttpDataSource.InvalidResponseCodeException) current).responseCode;
+            }
+            current = current.getCause();
+        }
+        return -1;
+    }
 
     private String errorTypeName(PlaybackException e) {
         switch (e.errorCode) {
