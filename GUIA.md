@@ -423,3 +423,7 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Validación: solo revisión estática. No se compiló ni se probó audio, MediaSession o HLS/PLS en dispositivo/navegador.
 
 - Android red: PlaybackService registra un callback de red predeterminada; si vuelve la conectividad y la reproducción seguía solicitada pero el Player quedó en error, reinicia el intento desde la primera variante. No reanuda reproducciones pausadas por el usuario. Se desregistra en onDestroy. Se declaró ACCESS_NETWORK_STATE. Commits 2e6fe28 y 13bb1cf. Falta probar cambios Wi-Fi/datos y reconexión real.
+
+## Historial Android
+
+- Se añadió un historial local de hasta 50 emisoras, guardando nombre, URL, UUID, tags, país, formato, bitrate, HLS, favicon y fecha de escucha. La pantalla principal abre Recientes; tocar una entrada vuelve a la emisora y Borrar limpia el historial. Commits e85e7db, c8838f4 y 9687f69. Pendiente probar navegación, persistencia tras cierre y reproducción desde historial en Android 12.
