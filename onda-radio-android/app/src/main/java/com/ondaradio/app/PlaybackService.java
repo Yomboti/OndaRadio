@@ -530,7 +530,7 @@ public class PlaybackService extends MediaSessionService {
         player.prepare();
         player.setPlayWhenReady(true);
         updateMediaMetadata(station != null ? station.name : "", "En vivo",
-                station != null ? station.favicon : null);
+                station != null && station.favicon != null ? station.favicon : "");
         updateNotificationArtwork(station != null ? station.favicon : "");
     }
 
@@ -603,9 +603,12 @@ public class PlaybackService extends MediaSessionService {
             MediaMetadata.Builder metadata = currentItem.mediaMetadata.buildUpon()
                     .setTitle(lastMetaTitle.isEmpty() ? null : lastMetaTitle)
                     .setDisplayTitle(lastMetaTitle.isEmpty() ? null : lastMetaTitle);
-            if (!lastMetaSubtitle.isEmpty()) metadata.setArtist(lastMetaSubtitle);
-            if (artworkUrl != null && !artworkUrl.trim().isEmpty()) {
-                metadata.setArtworkUri(Uri.parse(artworkUrl.trim()));
+            metadata.setArtist(lastMetaSubtitle.isEmpty() ? null : lastMetaSubtitle);
+            // null = conservar carátula existente (p. ej. mientras se busca la canción);
+            // cadena vacía = limpiar la carátula anterior al cambiar de emisora.
+            if (artworkUrl != null) {
+                String art = artworkUrl.trim();
+                metadata.setArtworkUri(art.isEmpty() ? null : Uri.parse(art));
             }
             MediaItem updated = currentItem.buildUpon()
                     .setMediaMetadata(metadata.build())
