@@ -219,3 +219,8 @@ La web ahora delega tres responsabilidades a módulos independientes:
 - `web-playback-engine.js`: ciclo de vida del audio directo y sus callbacks; el coordinador de modos/HLS sigue en `index.html` y se extraerá cuando las pruebas de regresión lo permitan.
 
 Los tres archivos están integrados en la página, incluidos en el precache del Service Worker y en los chequeos de sintaxis. Se añadieron pruebas unitarias específicas. La compatibilidad con servicios externos y el sonido real requieren pruebas de navegador/dispositivo y no quedan certificados por Node.
+
+
+## Adaptadores de proveedores
+
+La capa web dispone ahora de `radio-browser-adapter.js` para espejos, consultas JSON y resolución de enlaces reales de Radio Browser; `station-adapters.js` para laut.fm/SomaFM; `station-model.js` para normalización y política; y `catalog-service.js` para reintentos/fallback y presentación de resultados a la UI. La integración del adaptador Radio Browser está en la rama de trabajo y requiere validación en navegador con endpoints reales. La consulta de parámetros de búsqueda y filtros aún pertenece a `index.html` y debe extraerse después sin cambiar el comportamiento actual.
