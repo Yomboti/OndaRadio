@@ -542,3 +542,9 @@ Se añadieron tests JUnit de bypass, peak gain, preamp sin bandas y low-pass 24 
 Se añadió un temporizador con opciones 15/30/45/60/90/120 minutos y desactivación desde el panel del reproductor. PlaybackService persiste un deadline en SharedPreferences, programa un callback en su Handler, restaura el tiempo restante al crearse y pausa ExoPlayer al vencer. La UI muestra el tiempo seleccionado/restante. Commits c74a2fe, 1eef47d y 7d2f229.
 
 Limitación conocida: el callback depende de que el servicio/proceso permanezca activo; no se implementó AlarmManager/alarma exacta independiente ni fade-out. Pendiente probar con pantalla apagada, servicio foreground, app cerrada y reinicio del servicio.
+
+## Canciones guardadas Android
+
+El corazón del reproductor dejó de ser un toast y ahora alterna guardar/quitar una canción identificada por artista+título. Persiste hasta 200 elementos en SharedPreferences, con nombre de emisora y datos suficientes para volver a sintonizar la señal en directo. SavedSongsActivity muestra la biblioteca, permite quitar individualmente o borrar todo; Historial enlaza a esa pantalla. No se descarga el archivo musical ni se promete reproducción bajo demanda: la acción abre la emisora en directo. Commits 0e32cf2, aca736d, 958468a, 44bff87, 28072c7 y 665fbac.
+
+Pendiente validar persistencia, duplicados, metadatos incompletos y volver a sintonizar tras reinicio.
