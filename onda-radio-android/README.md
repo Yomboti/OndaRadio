@@ -40,3 +40,10 @@ El workflow está protegido para requerir ejecución manual y confirmación expl
 - ../AUDITORIA-ARQUITECTURA-ONDARADIO.md: auditoría y reorganización.
 
 No declarar terminado un módulo solo porque existe una clase o una pantalla. Cada función necesita pruebas reproducibles y validación real.
+
+## Auditoría Android en curso (2026-12-18)
+
+- Las respuestas tardías del sondeo de metadatos se invalidan mediante generación + emisora + URL activa; hay pruebas JUnit para el guard.
+- El lector ICY ya no abandona la lectura por un intervalo de silencio de 15 segundos; se desconecta explícitamente al cambiar de señal.
+- Se corrigió el workflow final para usar el SDK Android preinstalado del runner y evitar la acción de setup que ya había dado problemas. Sigue siendo manual y exige aprobación final.
+- Estas modificaciones no se han compilado ni ejecutado en el dispositivo. La presencia de pruebas no significa que ya hayan pasado.
