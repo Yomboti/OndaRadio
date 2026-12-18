@@ -449,3 +449,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 
 - Se extrajo el parser PLS/M3U a playlist-resolver.js, compartido por la web y Node mediante CommonJS/Browser global. Soporta FileN ordenado, títulos PLS, EXTINF de M3U, rutas relativas y rechazo de protocolos no HTTP/HTTPS o entradas con espacios. index.html carga el módulo antes del reproductor. Commits 4fbd6b6 y efb9643.
 - Se añadió package.json con Node test runner y tests/playlist-resolver.test.js. Prueba local ejecutada: 4/4 casos pasaron (PLS orden/títulos, M3U EXTINF/rutas relativas, entradas malformadas y distinción HLS). No se probó aún la página completa en Chrome.
+
+- Web HLS: se corrigió el flag de metadata pendiente para que `.m3u8` no se trate como playlist PLS/M3U. Los manifiestos HLS se mantienen directos y no retrasan el inicio del lector/polling de metadatos. Commits 660899c y 74f2b1a. Pendiente prueba de streaming HLS en navegador.
