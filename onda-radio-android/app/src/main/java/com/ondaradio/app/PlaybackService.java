@@ -108,6 +108,7 @@ public class PlaybackService extends MediaSessionService {
     private long notificationArtworkGeneration = 0;
     private int variantIndex = -1;
     private int netRetries = 0;
+    private boolean lastFailurePermanentHttp = false;
     private long playbackGeneration = 0;
     private static final int MAX_NET_RETRY = 3;
 
@@ -141,6 +142,7 @@ public class PlaybackService extends MediaSessionService {
             boolean permanentHttpFailure = httpStatus == 401 || httpStatus == 403
                     || httpStatus == 404 || httpStatus == 410 || httpStatus == 415
                     || httpStatus == 416 || httpStatus == 451;
+            lastFailurePermanentHttp = permanentHttpFailure;
             boolean retryableHttpFailure = httpStatus == 408 || httpStatus == 425
                     || httpStatus == 429 || (httpStatus >= 500 && httpStatus <= 599);
             int code = error.errorCode;
@@ -201,7 +203,8 @@ public class PlaybackService extends MediaSessionService {
                     // Solo recuperar una reproducción que el usuario quería mantener
                     // y que terminó en error. No arrancar radios pausadas manualmente.
                     if (player == null || currentStation == null
-                            || !player.getPlayWhenReady() || player.getPlayerError() == null) return;
+                            || !player.getPlayWhenReady() || player.getPlayerError() == null
+                            || lastFailurePermanentHttp) return;
                     android.util.Log.i("OndaRadio", "Red disponible: reintentando la señal activa");
                     playbackGeneration++;
                     handler.removeCallbacksAndMessages(null);
@@ -667,6 +670,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void playUrl(String url, Station station) {
         if (player == null || url == null || url.isEmpty()) return;
+        lastFailurePermanentHttp = false;
         try { player.stop(); } catch (Exception ignored) {}
         MediaItem item = new MediaItem.Builder()
                 .setUri(url)
