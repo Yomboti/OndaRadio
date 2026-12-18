@@ -41,6 +41,8 @@ public class ParametricEqActivity extends Activity {
     private LinearLayout rows;
     private Switch enabled;
     private EditText preamp;
+    private TextView profileInfo;
+    private boolean uiReady = false;
 
     private static final class BandRow {
         final LinearLayout card;
@@ -96,6 +98,9 @@ public class ParametricEqActivity extends Activity {
         preamp.setText(String.valueOf(config.optDouble("preampDb", 0)));
         preampRow.addView(preamp, new LinearLayout.LayoutParams(dp(100), dp(46)));
         root.addView(preampRow);
+        profileInfo = text("", 12, false);
+        profileInfo.setTextColor(Color.rgb(165,165,185));
+        root.addView(profileInfo);
 
         ScrollView scroll = new ScrollView(this);
         rows = new LinearLayout(this);
@@ -121,6 +126,10 @@ public class ParametricEqActivity extends Activity {
             addBand(ParametricEqAudioProcessor.PEAK, 1000, 0, 1, 1);
             addBand(ParametricEqAudioProcessor.PEAK, 6000, 0, 1, 1);
         }
+
+        Button opra = button("Buscar perfiles de auriculares · OPRA");
+        opra.setOnClickListener(v -> startActivity(new Intent(this, OpraProfilesActivity.class)));
+        root.addView(opra, new LinearLayout.LayoutParams(-1, dp(46)));
 
         Button add = button("+ Añadir banda");
         add.setOnClickListener(v -> {
@@ -149,6 +158,51 @@ public class ParametricEqActivity extends Activity {
         root.addView(save, saveLp);
 
         setContentView(root);
+        uiReady = true;
+        updateProfileInfo(config);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!uiReady) return;
+        reloadSavedProfile();
+    }
+
+    private void reloadSavedProfile() {
+        try {
+            JSONObject config = new JSONObject(getSharedPreferences("ondaradio", MODE_PRIVATE)
+                    .getString("eq_parametric", "{}"));
+            enabled.setChecked(config.optBoolean("enabled", false));
+            preamp.setText(String.valueOf(config.optDouble("preampDb", 0)));
+            rows.removeAllViews();
+            bandRows.clear();
+            JSONArray bands = config.optJSONArray("bands");
+            if (bands != null) {
+                for (int i=0; i<bands.length() && i<16; i++) {
+                    JSONObject b = bands.optJSONObject(i);
+                    if (b != null) addBand(b.optString("type", ParametricEqAudioProcessor.PEAK),
+                            b.optDouble("frequencyHz",1000), b.optDouble("gainDb",0),
+                            b.optDouble("q",1), b.optDouble("slope",12));
+                }
+            }
+            if (bandRows.isEmpty()) {
+                addBand(ParametricEqAudioProcessor.PEAK,80,0,1,12);
+                addBand(ParametricEqAudioProcessor.PEAK,250,0,1,12);
+                addBand(ParametricEqAudioProcessor.PEAK,1000,0,1,12);
+                addBand(ParametricEqAudioProcessor.PEAK,6000,0,1,12);
+            }
+            updateProfileInfo(config);
+        } catch (Exception ignored) {}
+    }
+
+    private void updateProfileInfo(JSONObject config) {
+        String author = config.optString("author", "");
+        String details = config.optString("details", "");
+        String product = config.optString("vendorName", "") + " " + config.optString("productName", "");
+        String value = (product.trim().isEmpty() ? "" : product.trim() + " · ")
+                + (author.isEmpty() ? "Perfil personalizado" : author)
+                + (details.isEmpty() ? "" : " · " + details);
+        profileInfo.setText(value);
     }
 
     private void addBand(String typeValue, double hz, double db, double qValue, double slopeValue) {
@@ -194,6 +248,16 @@ public class ParametricEqActivity extends Activity {
             JSONObject config = new JSONObject();
             config.put("enabled", enabled.isChecked());
             config.put("preampDb", parse(preamp, -24, 12));
+            // Mantener la atribución OPRA al editar un perfil importado.
+            try {
+                JSONObject previous = new JSONObject(getSharedPreferences("ondaradio", MODE_PRIVATE)
+                        .getString("eq_parametric", "{}"));
+                String[] attributionKeys = {"author","details","sourceLink","productId",
+                        "productName","vendorName","opraProfileId"};
+                for (String key : attributionKeys) {
+                    if (previous.has(key)) config.put(key, previous.get(key));
+                }
+            } catch (Exception ignored) {}
             JSONArray bands = new JSONArray();
             for (BandRow row : bandRows) {
                 JSONObject b = new JSONObject();
@@ -201,7 +265,7 @@ public class ParametricEqActivity extends Activity {
                 b.put("frequencyHz", parse(row.frequency, 10, 24000));
                 b.put("gainDb", parse(row.gain, -24, 24));
                 b.put("q", parse(row.q, 0.1, 18));
-                b.put("slope", parse(row.slope, 0.1, 2));
+                b.put("slope", parse(row.slope, 6, 36));
                 bands.put(b);
             }
             String json = config.toString();
