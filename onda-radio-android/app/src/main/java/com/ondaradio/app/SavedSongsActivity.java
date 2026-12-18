@@ -1,6 +1,7 @@
 package com.ondaradio.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -35,10 +36,15 @@ public class SavedSongsActivity extends Activity {
         titleLp.leftMargin=dp(8);
         header.addView(title,titleLp);
         Button clear=button("Borrar");
-        clear.setOnClickListener(v -> {
-            getSharedPreferences("ondaradio",MODE_PRIVATE).edit().remove("or_song_favs").apply();
-            render();
-        });
+        clear.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Borrar canciones guardadas")
+                .setMessage("¿Quieres borrar toda la biblioteca de canciones?")
+                .setPositiveButton("Borrar", (dialog, which) -> {
+                    getSharedPreferences("ondaradio",MODE_PRIVATE).edit().remove("or_song_favs").apply();
+                    render();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show());
         header.addView(clear,new LinearLayout.LayoutParams(dp(82),dp(46)));
         root.addView(header);
 
