@@ -872,16 +872,17 @@ public class MainActivity extends Activity {
         svc.putExtra(PlaybackService.EXTRA_UUID, st.uuid);
         svc.putExtra(PlaybackService.EXTRA_TAGS, st.tags);
         svc.putExtra(PlaybackService.EXTRA_HOMEPAGE, st.homepage);
+        svc.putExtra(PlaybackService.EXTRA_FAVICON, st.favicon);
         svc.putExtra(PlaybackService.EXTRA_HLS, st.hls);
         if (vars != null && !vars.isEmpty()) {
             ArrayList<String> urls = new ArrayList<>();
             for (Station v : vars) urls.add(v.effectiveUrl());
             svc.putExtra(PlaybackService.EXTRA_VARIANTS, urls);
         }
-        // st ya contiene la URL final (stream directo), nunca la URL .pls/.m3u.
-        startMetadataReaders(st);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
+        // st ya contiene la URL final (stream directo), nunca la URL .pls/.m3u.
+        startMetadataReaders(st);
 
         if (playBtn != null) playBtn.setText("⏸");
         playStartAt = System.currentTimeMillis();
@@ -1332,6 +1333,7 @@ public class MainActivity extends Activity {
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
             // El título se refleja en la UI; la sincronización con MediaSession queda pendiente.
             String q = (songArtist + " " + songTitle).trim();
+            sendNowPlayingMetadata(songTitle, songArtist, null);
             if (!q.isEmpty()) {
                 final long artGeneration = ++artworkGeneration;
                 fetchArtwork(q, expectedStation, artGeneration);
@@ -1384,6 +1386,22 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void sendNowPlayingMetadata(String title, String artist, String artworkUrl) {
+        if (current == null) return;
+        Intent update = new Intent(this, PlaybackService.class);
+        update.setAction(PlaybackService.ACTION_UPDATE_METADATA);
+        update.putExtra(PlaybackService.EXTRA_META_TITLE, title);
+        update.putExtra(PlaybackService.EXTRA_META_SUBTITLE,
+                artist == null || artist.trim().isEmpty() ? current.name : artist);
+        update.putExtra(PlaybackService.EXTRA_META_ARTWORK, artworkUrl);
+        try {
+            // PlaybackService ya está activo como servicio de reproducción foreground.
+            startService(update);
+        } catch (IllegalStateException e) {
+            android.util.Log.w("OndaRadio", "No se pudo enviar metadata a MediaSession", e);
+        }
+    }
+
     private void fetchArtwork(String query, Station expectedStation, long generation) {
         new Thread(() -> {
             String art = null;
@@ -1416,6 +1434,7 @@ public class MainActivity extends Activity {
                             && sameStation(current, expectedStation) && current != null
                             && expectedStation.effectiveUrl().equals(current.effectiveUrl())) {
                         setArt(fin);
+                        sendNowPlayingMetadata(songTitle, songArtist, fin);
                     }
                 });
             }
