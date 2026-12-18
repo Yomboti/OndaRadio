@@ -143,7 +143,10 @@ public class PlaybackService extends MediaSessionService {
                 bufferingRetries = 0;
                 if (player != null && player.getPlayWhenReady()) {
                     netRetries = 0;
-                    updateMediaMetadata(title, "");
+                    // No reemplazar aquí la metadata: el lector ICY puede haber
+                    // publicado ya título/artista de la canción antes de STATE_READY.
+                    // La metadata inicial de emisora se establece en playUrl(); la
+                    // metadata musical solo debe cambiar desde notifySong().
                 }
             } else if (state == Player.STATE_IDLE) {
                 cancelBufferingWatchdog();
