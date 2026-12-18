@@ -712,7 +712,7 @@ public class MainActivity extends Activity {
     }
 
     private Runnable asyncBackground(final Station st, final String orig) {
-        return () -> Executors.newSingleThreadExecutor().submit(() -> {
+        return () -> {
             String want = null;
             try {
                 String real = Station.fetchRealLink(repo.base(), st.uuid);
@@ -735,9 +735,9 @@ public class MainActivity extends Activity {
                     }
                     if (res != null && res.url != null) want = res.url;
                     if (res != null && res.alternates != null && !res.alternates.isEmpty()
-                            && current != null && (siblingList == null || siblingList.size() <= 1)) {
+                            && (siblingList == null || siblingList.size() <= 1)) {
                         List<Station> alts = new ArrayList<>();
-                        alts.add(current);
+                        alts.add(copyStation(st));
                         for (String u : res.alternates) {
                             Station v = copyStation(current);
                             v.url = u;
@@ -746,16 +746,19 @@ public class MainActivity extends Activity {
                             alts.add(v);
                         }
                         final List<Station> finAlts = alts;
-                        ui.post(() -> { siblingList = finAlts; renderQuality(); });
+                        ui.post(() -> {
+                            if (!sameStation(current, st)) return;
+                            siblingList = finAlts;
+                            renderQuality();
+                        });
                     }
                 }
             } catch (Exception ignored) {
             }
-            if (want != null && !want.equals(orig) && current != null && st.effectiveUrl().equals(orig)
-                    && !rbIsPlaying()) {
+            if (want != null && !want.equals(orig)) {
                 final String w = want;
                 ui.post(() -> {
-                    if (current == null) return;
+                    if (!sameStation(current, st) || rbIsPlaying()) return;
                     Station ns = copyStation(current);
                     ns.url = w;
                     ns.bitrate = bitrateFromUrl(w, current.bitrate);
@@ -765,7 +768,7 @@ public class MainActivity extends Activity {
                     startIcy(ns);
                 });
             }
-        });
+        };
     }
 
     private void playInternal(Station st, String url) {
@@ -775,6 +778,7 @@ public class MainActivity extends Activity {
                 RadioBrowserRepository.Resolved r = repo.resolveStreamUrl(url);
                 String u2 = (r != null && r.url != null) ? r.url : url;
                 ui.post(() -> {
+                    if (!sameStation(current, st)) return;
                     Station ns = copyStation(st);
                     ns.url = u2;
                     ns.bitrate = bitrateFromUrl(u2, st.bitrate);
@@ -891,6 +895,7 @@ public class MainActivity extends Activity {
             final List<Station> fin = dedupByKey(sibs);
             // asegurar que la actual esta
             ui.post(() -> {
+                if (!sameStation(current, st)) return;
                 siblingList = fin;
                 variantsLoading = false;
                 renderQuality();
@@ -1336,6 +1341,14 @@ public class MainActivity extends Activity {
     }
 
     // ======================= helpers de dominio =======================
+
+    private boolean sameStation(Station a, Station b) {
+        if (a == null || b == null) return false;
+        String aId = a.uuid == null ? "" : a.uuid.trim();
+        String bId = b.uuid == null ? "" : b.uuid.trim();
+        if (!aId.isEmpty() && !bId.isEmpty()) return aId.equals(bId);
+        return a.effectiveUrl().equals(b.effectiveUrl());
+    }
 
     private Station copyStation(Station s) {
         Station n = new Station();
