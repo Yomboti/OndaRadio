@@ -566,3 +566,5 @@ La web marcaba `.m3u8` como playlist pendiente, aunque el resolvedor ya lo conse
 ## Resultado de CI web
 
 GitHub Actions `OndaRadio web tests` finalizó con `success` para el commit `9793806a` (run 8). El workflow ejecutó `npm test` con Node 22. Esto valida la suite JavaScript de política y playlists en ese commit; no valida el navegador real, el service worker, Android, Gradle ni reproducción de audio. Los cambios posteriores deben volver a pasar el workflow.
+
+- OPRA downloader: el espejo HTTPS es la fuente primaria; si no responde, usa GitHub raw solo como respaldo excepcional. Antes de reemplazar caché valida que la primera línea sea un registro JSONL con `type` y `data`; el cambio de archivo conserva la base anterior si falla la sustitución. Commit `465be8b1`, `a2814e68`. La URL HTTPS debe confirmarse en dispositivo.
