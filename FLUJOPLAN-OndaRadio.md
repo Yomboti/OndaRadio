@@ -393,3 +393,7 @@ Se añadió acceso a Ajustes de reproducción y control para elegir automáticam
 ### Web: extracción de parser y tests
 
 Se extrajo PLS/M3U a `playlist-resolver.js`, cargado por index.html. El módulo ordena PLS, conserva títulos PLS/EXTINF, resuelve rutas relativas y rechaza entradas malformadas; HLS .m3u8 queda separado. Se añadió package.json y cuatro tests Node. Prueba local del parser: 4/4 aprobados. Commits `4fbd6b6`, `efb9643`, `6f58082`, `e8de6d5`. Falta ejecutar npm test completo y Chrome.
+
+### Web HLS metadata
+
+Se corrigió el estado pendiente de metadata: `.m3u8` ya no se marca como playlist PLS/M3U y no bloquea el inicio del lector/polling. HLS sigue intacto para el motor. Commits `660899c`, `74f2b1a`. Pendiente prueba de HLS real en Chrome.
