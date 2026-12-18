@@ -338,9 +338,9 @@ public class RadioBrowserRepository {
 
     private Resolved resolveStreamUrl(String raw, int depth) {
         if (raw == null || depth > 3) return null;
-        boolean looksPl = raw.matches("(?i).*\\.(pls|m3u8?)([?#].*)?$");
+        boolean looksPl = raw.matches("(?i).*\\.(pls|m3u)([?#].*)?$");
         String text = null;
-        if (looksPl || raw.contains(".pls") || raw.contains(".m3u")) {
+        if (looksPl) {
             text = getTextFromStream(safeUrl(raw));
             if (text == null) return null;
         } else {
@@ -351,7 +351,7 @@ public class RadioBrowserRepository {
         List<String> items = parsePlaylistText(text, raw);
         if (items.isEmpty()) return null;
         String first = items.get(0);
-        if (first.matches("(?i).*\\.(pls|m3u8?)([?#].*)?$")) {
+        if (first.matches("(?i).*\\.(pls|m3u)([?#].*)?$")) {
             Resolved sub = resolveStreamUrl(first, depth + 1);
             if (sub == null) return null;
             if (items.size() > 1) sub.alternates.addAll(items.subList(1, items.size()));
