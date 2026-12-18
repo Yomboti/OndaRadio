@@ -409,3 +409,5 @@ GitHub Actions `OndaRadio web tests` pasó (`success`, run 8, commit `9793806a`)
 Añadido watchdog de 30 s con hasta dos recuperaciones por variante o URL y detención/aviso si no vuelve el audio. Se cancela al volver a READY/IDLE. Commit `380ddbd`. Pendiente probar HLS, redes lentas y pantalla apagada para ajustar timeout.
 
 - Recuperación manual: si una señal queda en error o el watchdog la detiene (Player IDLE/ENDED), el botón Play vuelve a enviar la emisora completa en vez de llamar `play()` sobre una sesión detenida. Commit `89ee516`. Pendiente prueba en teléfono.
+
+- Notificaciones Android 13+: se declaró POST_NOTIFICATIONS y MainActivity solicita permiso al abrirse; si se deniega, informa que los controles de radio pueden no aparecer en la bandeja. En Android 12 no solicita permiso. Commits `0dcd9ff`, `87da97f`. Pendiente probar permisos concedidos/denegados en API 33+.
