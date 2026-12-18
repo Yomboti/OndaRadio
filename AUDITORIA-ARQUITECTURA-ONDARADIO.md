@@ -716,3 +716,12 @@ Pendiente: verificar CI final, completar extracción del coordinador HLS/Direct,
 - Rama de trabajo sigue separada de `main`; comparación actual: ahead 354, behind 0. No se publicó Pages.
 
 Pendiente: pruebas visuales/funcionales en Chrome Android, audio real MP3/AAC/HLS, actualización/offline del Service Worker y terminar extracción del coordinador HLS/Direct.
+
+
+## Extracción de consultas de catálogo — 18-12-2026
+
+- Nuevo `catalog-query.js` con construcción pura de consultas Radio Browser.
+- Integrado en `index.html`; se conserva el contrato de parámetros y modo topvote/search anterior.
+- Tests `tests/catalog-query.test.js` para orden, país, género, búsqueda y codificación.
+- Añadido al chequeo de sintaxis, al paquete estático y al precache PWA; caché actualizado a v5.
+- Pendiente CI del HEAD y prueba de consulta real en Chrome Android.
