@@ -125,6 +125,25 @@ try {
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
   await page.locator('#sectionTabs [data-section="recent"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.locator('#sectionTabs [data-section="explore"]').click();
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await context.setOffline(true);
+  await page.waitForFunction(() => document.querySelector("#networkStatus").textContent.includes("Sin conexión") && !document.querySelector("#retryBtn").hidden);
+  await context.setOffline(false);
+  await page.waitForFunction(() => document.querySelector("#networkStatus").textContent.includes("En línea") && !document.querySelector("#retryBtn").hidden);
+  await page.locator("#retryBtn").click();
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = () => Promise.resolve();
+    event.userChoice = Promise.resolve({ outcome: "accepted" });
+    window.dispatchEvent(event);
+  });
+  if (!(await page.locator("#pwaInstallBtn").evaluate(el => !el.hidden))) {
+    throw new Error("No se mostró el botón de instalación PWA al recibir beforeinstallprompt.");
+  }
+  await page.locator("#pwaInstallBtn").evaluate(el => el.click());
+  await page.waitForFunction(() => document.querySelector("#pwaInstallBtn").hidden);
   if (pageErrors.length) throw new Error("Errores JavaScript en navegador: " + pageErrors.join(" | "));
   console.log("Browser smoke OK: carga, módulos, toque→reproducción, mini-player, Favoritos y Recientes.");
 } finally {

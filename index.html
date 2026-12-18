@@ -1770,7 +1770,8 @@ if(pwaInstallBtn)pwaInstallBtn.onclick=async()=>{
 };
 window.addEventListener("appinstalled",()=>{
   deferredInstallPrompt=null;
-  updatePwaInstallState();
+  if(pwaInstallInfo)pwaInstallInfo.textContent="OndaRadio ya está instalada. Tus listas quedan en este dispositivo; la radio necesita Internet.";
+  if(pwaInstallBtn)pwaInstallBtn.hidden=true;
   toast("OndaRadio quedó instalada.");
 });
 updatePwaInstallState();
