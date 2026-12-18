@@ -1356,9 +1356,9 @@ public class MainActivity extends Activity {
     }
 
     private boolean isMetadataPollCurrent(Station st, long generation) {
-        return generation == metadataPollGeneration && st != null && current != null
-                && sameStation(current, st)
-                && st.effectiveUrl().equals(current.effectiveUrl());
+        return st != null && current != null && MetadataRequestGuard.isCurrent(
+                generation, metadataPollGeneration, sameStation(current, st),
+                st.effectiveUrl(), current.effectiveUrl());
     }
 
     private void pollSongOnce(Station st, long generation) {
