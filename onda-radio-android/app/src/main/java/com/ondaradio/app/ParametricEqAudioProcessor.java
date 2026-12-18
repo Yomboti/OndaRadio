@@ -228,24 +228,24 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
     private static void writeSample(ByteBuffer output, int encoding, double sample) {
         switch (encoding) {
             case C.ENCODING_PCM_8BIT: {
-                int pcm=(int)Math.round(sample*127.5+128.0);
+                int pcm=sample<=-1.0?0:(sample>=1.0?255:(int)Math.round(sample*127.5+127.5));
                 output.put((byte)Math.max(0,Math.min(255,pcm)));
                 break;
             }
             case C.ENCODING_PCM_16BIT: {
-                int pcm=(int)Math.round(sample*32767.0);
+                int pcm=sample<=-1.0?Short.MIN_VALUE:(int)Math.round(sample*32767.0);
                 output.putShort((short)Math.max(Short.MIN_VALUE,Math.min(Short.MAX_VALUE,pcm)));
                 break;
             }
             case C.ENCODING_PCM_16BIT_BIG_ENDIAN: {
-                int pcm=(int)Math.round(sample*32767.0);
+                int pcm=sample<=-1.0?Short.MIN_VALUE:(int)Math.round(sample*32767.0);
                 pcm=Math.max(Short.MIN_VALUE,Math.min(Short.MAX_VALUE,pcm));
                 output.put((byte)(pcm>>8)); output.put((byte)pcm);
                 break;
             }
             case C.ENCODING_PCM_24BIT:
             case C.ENCODING_PCM_24BIT_BIG_ENDIAN: {
-                int pcm=(int)Math.round(sample*8388607.0);
+                int pcm=sample<=-1.0?-8388608:(int)Math.round(sample*8388607.0);
                 pcm=Math.max(-8388608,Math.min(8388607,pcm));
                 if (isBigEndian(encoding)) {
                     output.put((byte)(pcm>>16)); output.put((byte)(pcm>>8)); output.put((byte)pcm);
@@ -255,12 +255,12 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
                 break;
             }
             case C.ENCODING_PCM_32BIT: {
-                long pcm=Math.round(sample*2147483647.0);
+                long pcm=sample<=-1.0?Integer.MIN_VALUE:Math.round(sample*2147483647.0);
                 output.putInt((int)Math.max(Integer.MIN_VALUE,Math.min(Integer.MAX_VALUE,pcm)));
                 break;
             }
             case C.ENCODING_PCM_32BIT_BIG_ENDIAN: {
-                long pcm=Math.round(sample*2147483647.0);
+                long pcm=sample<=-1.0?Integer.MIN_VALUE:Math.round(sample*2147483647.0);
                 int value=(int)Math.max(Integer.MIN_VALUE,Math.min(Integer.MAX_VALUE,pcm));
                 output.put((byte)(value>>24)); output.put((byte)(value>>16));
                 output.put((byte)(value>>8)); output.put((byte)value);
