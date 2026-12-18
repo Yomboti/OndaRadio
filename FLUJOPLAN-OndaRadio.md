@@ -206,3 +206,16 @@ La primera versión del filtro solo rechazaba palabras de exclusión y podía ac
 ### Estado de la instrucción de compilación
 
 No se ejecutó Gradle, no se generó APK y no se publicó web. El workflow APK en esta rama permanece protegido con activación manual y confirmación explícita. Los builds históricos en `main` son anteriores a esta regla y no forman parte de esta continuación.
+
+
+## Auditoría de reproducción Android — actualización 18-12-2026
+
+Segunda pasada de PlaybackService y la ruta de reproducción desde MainActivity.
+
+**Problema importante encontrado:** la actividad no enviaba tags ni homepage al servicio, aunque el servicio volvía a ejecutar la política Station.isMusic(). Las variantes también llegaban como URLs desnudas. Esto podía bloquear una estación ya admitida por el catálogo. Se corrigió la transferencia de metadatos.
+
+**Concurrencia:** los reintentos de red podían usar currentStation cuando vencía el temporizador, incluso si el usuario había elegido otra emisora. El salto demorado a una variante tampoco comprobaba una selección nueva. Se añadió un contador de generación de reproducción; cada nueva selección invalida los callbacks antiguos. Los reintentos verifican generación, objeto de estación y URL; el salto verifica generación y estación actual.
+
+**Variantes:** el servicio ahora rechaza variantes sin metadatos musicales, URL vacía o duplicadas. El contador de reintentos se restablece en estado READY incluso si la UI no está conectada.
+
+**Estado de validación:** revisión estática del flujo y de las guardas. No se compiló ni se ejecutó en teléfono. No se ha confirmado que SomaFM ni otras emisoras reproduzcan todavía. Pendiente: clasificar errores HTTP (no repetir 403/404 innecesariamente), timeout de flujo congelado, audio focus, pérdida/recuperación de red, ciclo de vida y controles MediaSession.
