@@ -209,3 +209,13 @@ Pendiente: prueba real con endpoints Radio Browser/laut.fm/SomaFM, comprobar equ
 ### Resultado posterior de CI
 
 La ejecución GitHub Actions **run 100** para el commit `532b3c40` terminó `success`. El job `node-tests` y su paso `Run web and policy tests` terminaron correctamente. Esto valida los chequeos de sintaxis configurados y los tests Node, incluidos los cinco casos de `catalog-service.test.js` y los cuatro de `station-model.test.js`. No valida todavía el navegador, las APIs externas ni la reproducción real.
+
+
+## Módulos web extraídos — 2026-12-18
+
+La web ahora delega tres responsabilidades a módulos independientes:
+- `station-adapters.js`: conversión de fuentes alternativas laut.fm y SomaFM a estaciones normalizadas, manteniendo la playlist PLS oficial y los filtros.
+- `state-store.js`: almacenamiento JSON seguro sobre el almacenamiento local del navegador.
+- `web-playback-engine.js`: ciclo de vida del audio directo y sus callbacks; el coordinador de modos/HLS sigue en `index.html` y se extraerá cuando las pruebas de regresión lo permitan.
+
+Los tres archivos están integrados en la página, incluidos en el precache del Service Worker y en los chequeos de sintaxis. Se añadieron pruebas unitarias específicas. La compatibilidad con servicios externos y el sonido real requieren pruebas de navegador/dispositivo y no quedan certificados por Node.
