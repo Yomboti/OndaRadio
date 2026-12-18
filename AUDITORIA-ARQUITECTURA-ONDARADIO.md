@@ -320,3 +320,11 @@ Cambio aplicado:
 - Una búsqueda de variantes antigua puede completar la lista, pero ya no ejecuta selección automática de calidad si el usuario cambió la señal mientras se buscaba.
 
 Verificación: revisión del texto actualizado en GitHub; no se compiló ni se ejecutaron pruebas Android. Falta cubrir la carrera con pruebas automatizadas y validarla en el teléfono.
+
+## 2026-12-18 — Metadatos de canción y MediaSession: hallazgo pendiente
+
+La auditoría de `PlaybackService.notifySong()` confirma que actualmente actualiza `lastMetaTitle` y `lastMetaSubtitle`, pero esos campos no se publican en el `Player` ni en la `MediaSession`. En consecuencia, el título puede actualizarse en la pantalla propia y no reflejarse necesariamente en la notificación/pantalla bloqueada.
+
+La API de Media3 documenta `Player.Listener.onMetadata(Metadata)` y `onMediaMetadataChanged(MediaMetadata)` como eventos de metadatos del reproductor; `MediaSession` se integra con el `Player` asociado. La ruta correcta debe investigarse con la versión fijada 1.4.1 y probarse con una emisora que entregue ICY, además de las fuentes externas que consulta `IcyReader`. No modificar el MediaItem actual sin confirmar que no reinicia la reproducción.
+
+Fuente técnica consultada: AndroidX Media3 `Player.Listener` y `MediaSession` API reference. Estado: pendiente de diseño/implementación; no se afirma que la notificación muestre ahora la canción actual.
