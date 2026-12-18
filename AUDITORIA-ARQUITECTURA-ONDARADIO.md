@@ -516,3 +516,23 @@ Limitaciones: no detecta por sí mismo un stream congelado mientras el Player in
 Se añadió persistencia de las últimas 50 emisoras en SharedPreferences y una HistoryActivity con reproducción al tocar y opción para borrar. La entrada se registra al seleccionar una emisora admitida, conserva URL/UUID/metadatos necesarios y se deduplica por UUID o URL. La MainActivity recibe una acción interna para reanudar desde Historial. Commits e85e7db, c8838f4 y 9687f69.
 
 Estado: código revisado estáticamente, no compilado ni probado. Falta validar recreación de MainActivity, navegación CLEAR_TOP/SINGLE_TOP, datos antiguos o incompletos y persistencia tras reinicio.
+
+
+## DSP paramétrico y navegador OPRA: implementación en la rama
+
+Se implementó un procesador de audio `ParametricEqAudioProcessor` basado en `BaseAudioProcessor` de Media3 y se inyectó en el AudioSink personalizado de PlaybackService mediante DefaultRenderersFactory. La configuración se puede actualizar mientras la radio sigue en reproducción; el procesador reconstruye coeficientes cuando cambia el perfil o el formato PCM.
+
+Filtros:
+- peak_dip
+- low_shelf / high_shelf (Q de OPRA)
+- low_pass / high_pass con pendientes OPRA de 6, 12, 18, 24, 30 y 36 dB/oct mediante secciones Butterworth
+- band_pass / band_stop
+
+El motor admite PCM lineal 8/16/24/32 bits y float, endianess little/big. Los valores de entrada se limitan a rangos seguros y la salida se limita a [-1,1]; el preamp debe reducirse cuando hay boosts para evitar clipping. El procesamiento de Media3 aplica a PCM, no a passthrough/offload. El modo paramétrico y DynamicsProcessing gráfico se excluyen para evitar procesar dos veces el audio. El EQ gráfico se mantiene en API 28+; el paramétrico no depende de DynamicsProcessing.
+
+UI:
+- ParametricEqActivity permite hasta 16 bandas editables, preamp y guardado.
+- OpraProfilesActivity descarga manualmente JSONL desde el espejo OPRA, guarda una copia privada, crea índices de marcas/modelos y busca perfiles por texto. Cada perfil conserva autor, detalles, fuente, producto y referencia OPRA. Se muestra el logo/atribución y enlace al proyecto. No se descarga la base al iniciar la app.
+- Los datos de OPRA son CC BY-SA 4.0; código OPRA MIT. El navegador muestra autor y enlace al repositorio y mantiene atribución del perfil. Las modificaciones/redistribuciones de datos deben respetar ShareAlike.
+
+Se añadieron tests JUnit de bypass, peak gain, preamp sin bandas y low-pass 24 dB/oct. No ejecutados aún. Pendiente verificar que el espejo HTTPS responde en Android, schema completo de perfiles, filtros reales, CPU/latencia, clipping y respuesta audible. No se ha compilado ni probado en el dispositivo. No declarar DSP listo hasta pruebas.
