@@ -40,7 +40,7 @@
 
   function toEntry(rawUrl, title, baseUrl) {
     try {
-      if (!rawUrl || /\\s/.test(rawUrl)) return null;
+      if (!rawUrl || /\s/.test(rawUrl)) return null;
       const url = new URL(rawUrl, baseUrl).href;
       if (!/^https?:/i.test(url)) return null;
       return { url, title: title || "" };
