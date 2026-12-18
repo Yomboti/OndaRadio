@@ -558,3 +558,7 @@ La preferencia `or_bestq` se leía y afectaba la selección inicial, pero no exi
 Se extrajo el parser puro a `playlist-resolver.js`, con API para parsear PLS/M3U y distinguir HLS `.m3u8`. La web lo carga antes del script principal y delega en él desde `parsePlaylistText`. El parser ordena FileN, conserva TitleN y EXTINF, resuelve rutas relativas, y rechaza entradas vacías, con espacios o protocolos distintos de HTTP/HTTPS. Commits 4fbd6b6 y efb9643.
 
 Se añadió package.json (sin dependencias) y Node test runner. Ejecución local del módulo/parser: 4/4 tests pasaron. Los tests cubren PLS, M3U, entradas inválidas y HLS. No se ejecutó aún la suite completa npm test ni navegador/Chrome; el test local se hizo sobre una copia de trabajo del módulo de la rama.
+
+## HLS y lector de metadatos web
+
+La web marcaba `.m3u8` como playlist pendiente, aunque el resolvedor ya lo conserva intacto para HLS. Eso podía dejar el lector/polling de metadatos esperando una resolución que nunca iba a cambiar la URL. Se corrigió el flag para reservarlo a PLS/M3U; HLS inicia el flujo de metadata sobre la URL del manifiesto. Commits 660899c y 74f2b1a. Falta validación en Chrome con emisoras HLS reales.
