@@ -164,6 +164,27 @@ public class MainActivity extends Activity {
             if (songArtistView != null) songArtistView.setText(message);
             toast(message);
         }
+
+        @Override
+        public void onMediaItemTransition(androidx.media3.common.MediaItem item, int reason) {
+            if (item == null || item.localConfiguration == null || current == null) return;
+            String actualUrl = item.localConfiguration.uri.toString();
+            if (actualUrl == null || actualUrl.isEmpty()
+                    || actualUrl.equals(current.effectiveUrl())) return;
+
+            // PlaybackService puede saltar a una variante cuando una señal falla.
+            // Mantener la UI, ICY y polling asociados a la URL que realmente reproduce.
+            Station active = copyStation(current);
+            active.url = actualUrl;
+            active.bitrate = bitrateFromUrl(actualUrl, active.bitrate);
+            active.codec = codecFromUrl(actualUrl, active.codec);
+            current = active;
+            selectionGeneration++;
+            if (stNameView != null) stNameView.setText("📻 " + active.name);
+            renderQuality();
+            startIcy(active);
+            startSongPoll(active);
+        }
     };
 
     // ======================= lifecycle =======================
