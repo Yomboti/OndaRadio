@@ -26,3 +26,16 @@ test("query parameters are safely encoded",()=>{
   assert.match(result.qs,/name=rock\+%26\+roll/);
   assert.match(result.qs,/tag=classic\+rock/);
 });
+
+test("adds inclusive Radio Browser bitrate bounds for the selected quality",()=>{
+  const q=buildCatalogQuery({qualityTarget:128});
+  const p=new URLSearchParams(q.qs);
+  assert.equal(p.get("bitrateMin"),"118");
+  assert.equal(p.get("bitrateMax"),"138");
+});
+test("does not add bitrate bounds for any quality",()=>{
+  const q=buildCatalogQuery({qualityTarget:0});
+  const p=new URLSearchParams(q.qs);
+  assert.equal(p.has("bitrateMin"),false);
+  assert.equal(p.has("bitrateMax"),false);
+});
