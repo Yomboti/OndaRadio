@@ -8,16 +8,16 @@ const sw=fs.readFileSync("sw.js","utf8");
 const build=fs.readFileSync("scripts/build-web.mjs","utf8");
 
 test("scripts inline de la web tienen sintaxis válida",()=>{
-  const scripts=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(m=>!/\\bsrc\\s*=/.test(m[1]));
+  const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!/\bsrc\s*=/.test(m[1]));
   assert.ok(scripts.length>=2);
-  scripts.forEach((m,i)=>assert.doesNotThrow(()=>new vm.Script(m[2],{filename:`index.inline-${i+1}.js`})));
+  scripts.forEach((m,i)=>assert.doesNotThrow(()=>new vm.Script(m[2],{filename:\`index.inline-\${i+1}.js\`})));
 });
 test("navegación web ofrece Explorar, Favoritos y Recientes",()=>{
-  for(const section of ["explore","favorites","recent"]) assert.match(html,new RegExp(`data-section=["']${section}["']`));
-  assert.match(html,/function setActiveSection\\(section,options\\)/);
-  assert.match(html,/stationState\\.loadHistory\\(\\)/);
+  for(const section of ["explore","favorites","recent"]) assert.match(html,new RegExp(\`data-section=["']\${section}["']\`));
+  assert.match(html,/function setActiveSection\(section,options\)/);
+  assert.match(html,/stationState\.loadHistory\(\)/);
 });
 test("build y service worker incluyen los módulos web necesarios",()=>{
-  for(const file of ["index.html","manifest.webmanifest","station-state.js","playback-recovery.js","icon-192.png","icon-512.png"]) assert.ok(build.includes(`"${file}"`),file);
-  assert.match(sw,/playback-recovery\\.js/);
+  for(const file of ["index.html","manifest.webmanifest","station-state.js","playback-recovery.js","icon-192.png","icon-512.png"]) assert.ok(build.includes(\`"\${file}"\`),file);
+  assert.match(sw,/playback-recovery\.js/);
 });
