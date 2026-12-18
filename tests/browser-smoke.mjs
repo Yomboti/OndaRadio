@@ -138,10 +138,22 @@ try {
     const before = await page.evaluate(() => window.__mockAudioInstances.length);
     await page.evaluate(() => {
       const a = window.__mockAudioInstances[window.__mockAudioInstances.length - 1];
+      window.__staleAudioError = { element: a, callback: a.onerror };
       a.error = { code: 4 };
       if (typeof a.onerror === "function") a.onerror();
     });
     await page.waitForFunction(n => window.__mockAudioInstances.length > n, before, { timeout: 5000 });
+    const released = await page.evaluate(() => {
+      const a = window.__staleAudioError.element;
+      return {
+        paused: a.paused,
+        src: a.src,
+        handlersCleared: !a.onerror && !a.onplaying && !a.onwaiting && !a.onpause && !a.onabort && !a.onstalled
+      };
+    });
+    if (!released.paused || released.src || !released.handlersCleared) {
+      throw new Error("El intento fallido no liberó por completo su elemento de audio: " + JSON.stringify(released));
+    }
     await page.evaluate(() => {
       const a = window.__mockAudioInstances[window.__mockAudioInstances.length - 1];
       a.error = { code: 4 };
@@ -150,12 +162,22 @@ try {
     await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "▶", null, { timeout: 8000 });
   };
 
+  const triggerStaleError = async () => {
+    await page.evaluate(() => {
+      const stale = window.__staleAudioError;
+      if (stale && typeof stale.callback === "function") stale.callback();
+    });
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "⏸", null, { timeout: 3000 });
+  };
+
   await selectStation(1);
   await failCurrentStream();
   await selectStation(2);
+  await triggerStaleError();
   await selectStation(3);
   await failCurrentStream();
   await selectStation(4);
+  await triggerStaleError();
 
   await page.locator("#closeSheet").click();
   await page.locator('#sectionTabs [data-section="favorites"]').click();
