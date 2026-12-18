@@ -471,3 +471,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - CI web repetida: workflow `OndaRadio web tests` terminó `success` en run 46 sobre commit `4b948c63`, después de las correcciones del parser. Los tests JS de política y PLS/M3U pasan en Node 22. Los tests JUnit Android siguen pendientes de Gradle.
 
 - EQ paramétrico visual: se añadió `EqCurveView`, con eje logarítmico 20 Hz–20 kHz, escala aproximada −24 a +12 dB, curva total, marcadores de bandas y actualización al editar tipo/frecuencia/ganancia/Q/pendiente/preamp o activar el modo. El modelo de respuesta precalcula coeficientes para no reconstruir filtros en cada frame. Commits `71e033db`, `a280b3e9`, `94ae7d2c`, `b1017786`, `a6fbdb74`. Pendiente validar visualmente y medir rendimiento.
+
+- Service Worker: se incrementó caché shell a `v2` y se añadieron `content-policy.js` y `playlist-resolver.js` al precache. Esto evita que clientes PWA mantengan el parser antiguo tras una actualización y permite cargar los módulos en la primera visita offline después de instalar el shell. Commit `c3b6aa79`. Pendiente probar instalación/actualización/offline en Chrome Android.
