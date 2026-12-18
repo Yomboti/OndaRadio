@@ -377,3 +377,7 @@ Se implementó un historial local de 50 emisoras recientes, deduplicado por UUID
 Se añadió un motor biquad PCM conectado a Media3 DefaultAudioSink, con filtros peak/shelf/pass/band-pass/band-stop y pendientes LP/HP de 6–36 dB/oct. Se creó pantalla de edición hasta 16 bandas, preamp y navegador OPRA con descarga manual/caché local, búsqueda por fabricante/modelo, autor y atribución. El modo gráfico y paramétrico se excluyen. Se añadieron tests JUnit para bypass, pico, preamp y low-pass. Commits `fe9ff9c`, `f93670d`, `2cdee08`, `5f9898a`, `b4d985a`, `69c209c`, `5771761`, `1531b52`.
 
 Pendiente: ejecutar Gradle/tests, verificar espejo HTTPS y parseo de base actual, probar perfiles reales y filtros, medir CPU/latencia/clipping, confirmar sonido real en altavoz/auriculares/Bluetooth. El DSP solo procesa PCM, no passthrough/offload. No está terminado hasta validar en dispositivo.
+
+### Temporizador de sueño Android
+
+Añadido temporizador de 15 a 120 minutos, desactivación, deadline persistido y pausa de ExoPlayer al vencer. La UI muestra el tiempo. No hay fade-out ni garantía de alarma independiente si el proceso muere; debe probarse en Android 12. Commits `c74a2fe`, `1eef47d`, `7d2f229`.
