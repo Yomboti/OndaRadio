@@ -363,3 +363,46 @@ Verificación: archivos releídos en GitHub tras las escrituras; no se compiló 
 La documentación de Media3 confirma que `Player.getMediaMetadata()` combina metadata del `MediaItem`, formato y metadata temporizada recibida por `onMetadata`; por tanto ICY que el extractor de Media3 reconozca puede reflejarse en la sesión. Para metadatos externos (polling SomaFM/status/API) hace falta un mecanismo de notificación propio o un proveedor personalizado; no usar `Player.setMediaMetadata`, que no está disponible en la versión fijada 1.4.1.
 
 No se ha modificado todavía la notificación: antes hay que diseñar una sola fuente de verdad y evitar que la notificación manual compita con la notificación administrada por `MediaSessionService`. Revisar `MediaNotification.Provider` / `onUpdateNotification` de Media3 1.4.1 y confirmar el ID/acciones/foreground handling antes de tocarlo.
+
+
+## Auditoría de continuidad — 18-12-2026 (búsquedas, sondeo y carátulas)
+
+Se realizó otra lectura del flujo Android completo, desde la selección de emisora hasta el catálogo, resolución de URL, cambio de calidad, consulta de canción y carga de carátula. Se encontraron varias condiciones de carrera adicionales:
+
+- `loadStations()` no asociaba cada petición a la búsqueda que la originó. Un resultado lento de un género/texto anterior podía sustituir el catálogo más reciente.
+- El cambio de calidad reiniciaba ICY, pero no el sondeo periódico de canción. El sondeo antiguo podía seguir consultando la URL anterior porque su condición de salida solo comparaba UUID.
+- Cuando GetRealLink/resolución sustituía la URL provisional por la real, se reiniciaba ICY, pero no el sondeo de canción.
+- La descarga de carátula no comprobaba que la emisora y canción siguieran vigentes al terminar; una respuesta lenta podía mostrar una imagen anterior.
+- La aplicación de resultados de variantes debía comprobar también la generación de selección para no aceptar una búsqueda iniciada antes de un cambio de emisora/calidad.
+- La consulta Icecast/SHOUTcast construía la URL de estado usando `IcyReader.icyHttpsUrl()`, que forzaba HTTPS aunque la señal original fuera HTTP. Ahora conserva protocolo, host y puerto de la URL de reproducción.
+
+### Correcciones guardadas
+
+En `MainActivity.java`:
+- Nuevo contador `stationSearchGeneration`; los callbacks de catálogo solo se aplican si corresponden a la última búsqueda.
+- El sondeo de canción ahora exige UUID/identidad y URL efectiva exacta para continuar.
+- Cambio de calidad y resolución de URL reinician el sondeo para la señal actual.
+- Resultados de variantes verifican la generación de selección y la identidad de emisora; se permite conservar las variantes al resolver una URL distinta de la misma emisora.
+- Nuevo contador `artworkGeneration`; la descarga de carátula se aplica solo si no ha sido invalidada por otra canción, emisora o calidad.
+- El endpoint de estado usa la URL original, sin transformar HTTP a HTTPS.
+
+Commits recientes de esta tanda: `a5e507f`, `8053e66` y `97708ec` (rama de auditoría).
+
+### Verificación
+
+Se releyó el archivo actualizado desde GitHub y se comprobaron las nuevas guardas y llamadas. Esto es verificación estática del contenido, no una prueba de ejecución. No se ejecutó Gradle, no se compiló APK y no se hizo prueba en el Xiaomi.
+
+## Notificación y MediaSession — investigación precisa de Media3 1.4.1
+
+Se consultó el código fuente etiquetado exactamente `androidx/media 1.4.1`, no la API de la versión más reciente:
+
+- `MediaSessionService` incorpora `triggerNotificationUpdate()` y el método protegido `setMediaNotificationProvider(...)`.
+- `DefaultMediaNotificationProvider.createNotification()` obtiene título, texto y carátula de `mediaSession.getPlayer().getMediaMetadata()`.
+- El proveedor predeterminado usa el ID de notificación `1001`.
+- El código de OndaRadio también publica manualmente una notificación con ID `1001` mediante `startForegroundNotification()`. Esto confirma un riesgo de competencia/reemplazo entre dos rutas de notificación, no dos notificaciones independientes garantizadas.
+- El servicio conserva `lastMetaTitle` y `lastMetaSubtitle`, pero esos campos no alimentan el proveedor predeterminado. `notifySong()` por sí solo no cambia los metadatos del Player.
+- No se debe reemplazar el MediaItem actual solo para actualizar el título sin demostrar que no reinicia la señal en vivo.
+
+Decisión técnica pendiente: unificar la notificación bajo el ciclo de vida de MediaSession y diseñar una estrategia compatible con Media3 1.4.1 para mostrar canción/artista/carátula de fuentes ICY y polling externo sin reiniciar el flujo. No se ha cambiado aún esta ruta.
+
+Fuentes de versión: código fuente de Media3 1.4.1 en `DefaultMediaNotificationProvider.java`, `MediaNotification.java` y `MediaSessionService.java`; API oficial de MediaSessionService y MediaNotification.Provider.
