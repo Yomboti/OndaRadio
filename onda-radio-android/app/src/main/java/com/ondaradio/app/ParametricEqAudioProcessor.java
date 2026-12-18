@@ -3,6 +3,7 @@ package com.ondaradio.app;
 import androidx.media3.common.C;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.audio.BaseAudioProcessor;
+import androidx.media3.common.util.UnstableApi;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -10,6 +11,7 @@ import java.util.Arrays;
 import java.util.ArrayList;
 
 /** Parametric RBJ biquad EQ for decoded PCM in the Media3 AudioSink chain. */
+@UnstableApi
 public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
     public static final String PEAK = "peak_dip";
     public static final String LOW_SHELF = "low_shelf";
