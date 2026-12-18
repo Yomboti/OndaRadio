@@ -491,6 +491,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <noscript><p style="text-align:center;padding:20px">OndaRadio necesita JavaScript para reproducir las emisoras. Ábrela en tu navegador.</p></noscript>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script src="content-policy.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -826,11 +827,9 @@ function somaIceUrl(id,fmt){ /* compat: ya no se usa para construir senales; que
   return "https://ice1.somafm.com/"+id+"-"+suf;
 }
 
-/* Solo musica: fuera talk/noticias/deportes/podcast/comedia (senales claras no musicales). */
+/* Política común: solo música; bloquea también cualquier señal con temática religiosa. */
 function isNonMusicStation(s){
-  if(!s) return true;
-  const txt=((s.tags||"")+" "+(s.name||"")).toLowerCase();
-  return /\b(talk|news|noticias|sport|deportes|podcast|comedy|comedia|spoken word|radio talk)\b/.test(txt);
+  return !window.OndaContentPolicy || !window.OndaContentPolicy.isAllowedMusicStation(s);
 }
 function qtext(){try{return ($("#q")&&$("#q").value)||""}catch(e){return ""}}
 async function loadAltStations(q,genreSel){
@@ -885,7 +884,7 @@ async function load(){
     if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
   }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
 }
-function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
+function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>!isNonMusicStation(s)&&(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
@@ -901,11 +900,12 @@ function render(){
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
+function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(isNonMusicStation(st)){delete favs[uuid];store.set("or_favs",favs);toast("Esta emisora no cumple la política musical de OndaRadio.");return}if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
 const _resolvedCache={};
 async function playStation(st,idx){
+  if(!st||isNonMusicStation(st)){toast("OndaRadio solo admite emisoras musicales y excluye contenido religioso.");return}
   st=applyPreferredStream(st);current=st;currentIdx=idx;
   /* Paso34/35 motor interno (sin pegar URL): 1) GetRealLink de RadioDroid (/json/url/<uuid>)
      2) resolver de playlist Paso33/34. Cache por estacion. */
