@@ -231,3 +231,10 @@ La capa web dispone ahora de `radio-browser-adapter.js` para espejos, consultas 
 Se extrajeron a `playback-recovery.js` las reglas puras de clasificación de errores Media/Play, detección de fallos de red, generación de modos Direct/HLS y decisión de recuperación (reintentar, probar siguiente modo o pasar a la siguiente variante). El coordinador del HTML ahora delega esas decisiones al módulo; conserva la ejecución real de Audio/HLS, los temporizadores, el estado de la emisora y la resolución PLS/M3U. Se añadieron pruebas en `tests/playback-recovery.test.js` y el módulo quedó incluido en el chequeo de sintaxis y en el precache del Service Worker.
 
 Esto es una extracción incremental, no una reescritura completa del coordinador. No modifica la prioridad de reproducción ni valida streams reales. Pendiente: comprobar el resultado CI del último commit, extraer el resto de la orquestación con pruebas de regresión, reconstruir la UI, validar Chrome Android y comprobar actualización PWA.
+
+
+## Navegación web: Explorar, Favoritos y Recientes — 18-12-2026
+
+Se incorporó una navegación principal de tres secciones en la web/PWA. Explorar conserva búsqueda, géneros, país, calidad y formato; Favoritos reutiliza el repositorio persistente de emisoras; Recientes presenta el historial local registrado por `station-state.js`. El reproductor mini y la hoja de reproducción permanecen fuera de la navegación de catálogo para que cambiar de sección no detenga el audio. Se añadieron estados vacíos específicos para Favoritos y Recientes. La selección de sección actualiza título, estado accesible de los botones y visibilidad de filtros.
+
+El build web ahora analiza sintácticamente los scripts inline con `vm.Script`, comprueba referencias locales de recursos y copia el shell estático a `dist/`. Se añadieron pruebas de navegación, sintaxis inline y precache. Se detectó y corrigió además una llave de cierre ausente en el manejador de recarga de calidades; la comprobación sintáctica que faltaba en el pipeline permitió descubrirlo. Esto no sustituye la validación de interacción, reproducción, CORS ni PWA en Chrome Android.
