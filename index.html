@@ -554,7 +554,7 @@ async function getRealLink36(st){return radioBrowser.getRealLink(st);}
 const store=window.OndaStateStore.createJsonStore(window.localStorage);
 const stationState=window.OndaStationState.createStationState(store);
 
-let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0;
+let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0,songLookupGeneration=0;
 const audio=$("#player");
 /* ===== Paso46: motor de reproduccion clon fiel de la web de Radio Browser (verificado en su main.js: bg=15e3, bc=3, _g=2, funcion Dg + PlayerService) =====
    Como RB: startDirect crea un Audio NUEVO por intento (crossOrigin puesto ANTES de src solo en el modo CORS, que en RB es el PRIMERO);
@@ -907,6 +907,7 @@ async function playStation(st,idx){
   st=window.OndaStationModel.normalizeStation(st);
   if(!st||isNonMusicStation(st)){toast("OndaRadio solo admite emisoras musicales y excluye contenido religioso.");return}
   const _selection=++stationSelectionGeneration;
+  songLookupGeneration++;
   siblingList=null;variantsLoading=true;
   st=applyPreferredStream(st);current=st;currentIdx=idx;
   stationState.recordStation(st);
@@ -1129,13 +1130,17 @@ function startIcyReader(url){
 function stopIcyReader(){ if(icyAbort){ try{icyAbort.abort()}catch(e){} icyAbort=null; } }
 async function pollSong(){
   if(!current) return;
+  const _selection=stationSelectionGeneration;
   if(current._metadataUrlPending) return;
   const url=current._metadataUrl||current.url_resolved||current.url;
   let u; try{ u=new URL(url); }catch(e){ return; }
   let hit=null;
   try{ hit=await pollSongViaApi(u); }catch(e){}
+  if(_selection!==stationSelectionGeneration)return;
   if(!hit){ try{ hit=await pollSongViaIcecast(u); }catch(e){} }
+  if(_selection!==stationSelectionGeneration)return;
   if(!hit){ try{ hit=await pollSongViaShoutcast(u); }catch(e){} }
+  if(_selection!==stationSelectionGeneration)return;
   if(hit&&hit.song&&hit.song!==current.name&&!isJunkTitle(hit.song)){
     songMisses=0; setSongSource(hit.src);
     if(!songInfo||songInfo.raw!==hit.song) applySong(hit.song);
@@ -1152,18 +1157,21 @@ async function pollSong(){
 }
 async function applySong(raw,termOverride){
   if(isJunkTitle(raw)&&!termOverride)return;
+  const _selection=stationSelectionGeneration,_lookup=++songLookupGeneration;
+  const isCurrentLookup=()=>_selection===stationSelectionGeneration&&_lookup===songLookupGeneration;
   const clean=raw.replace(/^\s*\d+\.\s*/,"").trim();const term=termOverride||clean;
   $("#songTitle").textContent=clean;
   let parsed=clean.split(/\s+-\s+/);let artist=parsed.length>1?parsed[0].trim():"",title=parsed.length>1?parsed.slice(1).join(" - ").trim():clean;
   $("#songArtist").textContent=artist?(artist+" · "+title):"Buscando carátula…";
   songInfo={raw:clean,artist,title};updateDownloadLinks();
-  try{const j=await(await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(term)+"&entity=song&limit=5")).json();const r=(j.results||[]).find(x=>x.previewUrl)||(j.results||[])[0];
+  try{const j=await(await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(term)+"&entity=song&limit=5")).json();if(!isCurrentLookup())return;const r=(j.results||[]).find(x=>x.previewUrl)||(j.results||[])[0];
     if(r){songInfo.art=r.artworkUrl100?r.artworkUrl100.replace("100x100bb.jpg","600x600bb.jpg"):"";songInfo.preview=r.previewUrl||"";songInfo.artist=r.artistName||artist;songInfo.title=r.trackName||title;songInfo.album=r.collectionName||"";if(songInfo.art)setArt(songInfo.art);$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();
     if("mediaSession"in navigator&&current){navigator.mediaSession.metadata=new MediaMetadata({title:songInfo.title,artist:songInfo.artist,album:songInfo.album||current.name,artwork:songInfo.art?[{src:songInfo.art,sizes:"600x600",type:"image/jpeg"}]:(current.favicon?[{src:current.favicon,sizes:"512x512"}]:[])})}
     document.title="🎵 "+songInfo.artist+" — "+songInfo.title+" · OndaRadio";}
   }catch(e){}
   if(!songInfo||!songInfo.art){
-    try{const dj=await(await fetch("https://api.deezer.com/search?q="+encodeURIComponent(term||clean)+"&limit=5")).json();const dr=((dj&&dj.data)||[]).find(x=>x.preview)||((dj&&dj.data)||[])[0];
+    if(!isCurrentLookup())return;
+    try{const dj=await(await fetch("https://api.deezer.com/search?q="+encodeURIComponent(term||clean)+"&limit=5")).json();if(!isCurrentLookup())return;const dr=((dj&&dj.data)||[]).find(x=>x.preview)||((dj&&dj.data)||[])[0];
       if(dr){songInfo=Object.assign({},songInfo,{artist:(dr.artist&&dr.artist.name)||songInfo.artist,title:dr.title||songInfo.title,art:(dr.album&&dr.album.cover_big)||"",preview:dr.preview||"",album:(dr.album&&dr.album.title)||""});if(songInfo.art)setArt(songInfo.art);if(songInfo.artist)$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();}
     }catch(e2){}
   }
@@ -1280,6 +1288,7 @@ function renderQuality(){
 async function switchQuality(s){
   if(!s||!s.url_resolved)return;
   const _qualitySelection=++stationSelectionGeneration;
+  songLookupGeneration++;
   s=applyPreferredStream(s);
   /* Paso44: reproducir YA la señal tocada. El resolver solo acteua si la URL es una playlist
      (.pls/.m3u, que playWithModes39 tampoco mete en <audio>); las demas senales directas van
