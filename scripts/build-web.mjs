@@ -14,6 +14,29 @@ const files = [
 ];
 
 const html = await readFile(path.join(root, "index.html"), "utf8");
+const openingScriptTags = [...html.matchAll(/<script\\b[^>]*>/gi)];
+const closingScriptTags = [...html.matchAll(/<\\/script\\s*>/gi)];
+const scriptBlocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+if (openingScriptTags.length !== closingScriptTags.length || scriptBlocks.length !== openingScriptTags.length) {
+  throw new Error("Etiquetas <script> desbalanceadas o anidadas en index.html.");
+}
+for (const [, attributes, body] of scriptBlocks) {
+  const source = attributes.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+  if (source && body.trim()) {
+    throw new Error("El script externo " + source[1] + " contiene código o etiquetas anidadas; debe cerrarse antes del siguiente script.");
+  }
+}
+const scriptSources = scriptBlocks.map(([, attributes]) => {
+  const match = attributes.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+  return match ? match[1] : "";
+});
+const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "playback-coordinator.js"];
+for (const source of requiredModuleScripts) {
+  if (!scriptSources.includes(source)) throw new Error("Falta cargar el módulo requerido: " + source);
+}
+if (scriptSources.indexOf("playback-recovery.js") > scriptSources.indexOf("playback-coordinator.js")) {
+  throw new Error("playback-recovery.js debe cargarse antes de playback-coordinator.js.");
+}
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]))
   .map(match => match[2]);
