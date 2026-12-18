@@ -453,3 +453,5 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - Web HLS: se corrigió el flag de metadata pendiente para que `.m3u8` no se trate como playlist PLS/M3U. Los manifiestos HLS se mantienen directos y no retrasan el inicio del lector/polling de metadatos. Commits 660899c y 74f2b1a. Pendiente prueba de streaming HLS en navegador.
 
 - CI web: GitHub Actions ejecutó el workflow `OndaRadio web tests` sobre el commit `9793806a` y terminó `success` (run 8). La suite `npm test` completó sin fallos, incluyendo política de contenido y parser PLS/M3U. Es una prueba web/Node; no compila Android ni prueba audio.
+
+- OPRA downloader: el espejo HTTPS es la fuente primaria; si no responde, usa GitHub raw solo como respaldo excepcional. Antes de reemplazar caché valida que la primera línea sea un registro JSONL con `type` y `data`; el cambio de archivo conserva la base anterior si falla la sustitución. Commit `465be8b1`, `a2814e68`. La URL HTTPS debe confirmarse en dispositivo.
