@@ -1,11 +1,7 @@
 name: Build OndaRadio APK
 on:
-  # Compila únicamente la rama de trabajo; main no se toca.
-  push:
-    branches:
-      - work/ondaradio-audit-2026-12-18
-    paths:
-      - 'onda-radio-android/**'
+  # La compilación queda bloqueada durante el desarrollo.
+  # Solo puede iniciarse manualmente con aprobación final explícita.
   workflow_dispatch:
     inputs:
       final_approval:
@@ -15,7 +11,7 @@ on:
         default: false
 jobs:
   build:
-    if: ${{ github.event_name == 'push' || inputs.final_approval == true }}
+    if: ${{ inputs.final_approval == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -34,7 +30,7 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_HOME="$SDK_ROOT"
           export ANDROID_SDK_ROOT="$SDK_ROOT"
-          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          printf 'sdk.dir=%s\\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Upload APK
