@@ -46,6 +46,12 @@ public class HistoryActivity extends Activity {
         header.addView(clear, new LinearLayout.LayoutParams(dp(86), dp(46)));
         root.addView(header);
 
+        Button savedSongs = button("❤️ Canciones guardadas");
+        savedSongs.setOnClickListener(v -> startActivity(new Intent(this, SavedSongsActivity.class)));
+        LinearLayout.LayoutParams songsLp = new LinearLayout.LayoutParams(-1, dp(44));
+        songsLp.topMargin = dp(8);
+        root.addView(savedSongs, songsLp);
+
         ScrollView scroll = new ScrollView(this);
         rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
