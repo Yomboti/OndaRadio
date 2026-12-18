@@ -479,3 +479,10 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 - CI web más reciente: run 69 (`OndaRadio web tests`) terminó `success` en commit `23caff66`; el workflow ahora también ejecuta `node --check` para `content-policy.js`, `playlist-resolver.js` y `sw.js` antes de `node --test`. No incluye Gradle ni APK.
 
 - SomaFM: la página oficial de Underground 80s publica como enlaces permanentes `https://somafm.com/u80s.pls` y `https://somafm.com/m3u/u80s.m3u`; recomienda PLS/M3U y advierte que los servidores directos pueden cambiar. Por eso el reproductor conserva la playlist como fuente primaria y no fija hosts `iceN` en el código. Referencia: https://somafm.com/u80s/directstreamlinks.html y https://somafm.com/listen/sonoscustom.html. Pendiente validar reproducción real tras el arreglo de saltos de línea.
+
+## Primera compilación Android completada
+
+- Workflow `Build OndaRadio APK`, run 16, commit `de679e1c`: `:app:testDebugUnitTest` y `:app:assembleDebug` terminaron correctamente; `Upload APK` también terminó correctamente.
+- Artifact: `OndaRadio-debug-apk` (ID `17255218497`), ZIP de 6,148,384 bytes; contiene `app-debug.apk` de 6,485,589 bytes. SHA-256 del APK: `0d76640ad13f7fed210a8f637ade49055ed3f5dacab6f043671b105e0b41fe4e`.
+- CI web run 82 en el mismo commit también terminó `success`.
+- Esto confirma compilación y tests unitarios en GitHub Actions, no funcionamiento en un teléfono. Pendiente instalar en Xiaomi Mi 10T Pro y validar reproducción, SomaFM, notificación, pantalla apagada, Bluetooth/llamadas, temporizador y EQ con audio real.
