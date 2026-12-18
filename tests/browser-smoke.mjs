@@ -121,6 +121,7 @@ try {
   if (await page.locator("#mini").evaluate(el => el.classList.contains("hide"))) {
     throw new Error("El mini reproductor no apareció al iniciar la emisora.");
   }
+  await page.locator("#closeSheet").click();
   await page.locator('#sectionTabs [data-section="favorites"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
   await page.locator('#sectionTabs [data-section="recent"]').click();
