@@ -1,12 +1,16 @@
 name: Build OndaRadio APK
 on:
-  push:
-    paths:
-      - 'onda-radio-android/**'
-      - '.github/workflows/build-apk.yml'
+  # No se ejecuta con pushes; solo en el hito final autorizado.
   workflow_dispatch:
+    inputs:
+      final_approval:
+        description: 'Confirmo que el desarrollo completo está terminado y autorizo la compilación final'
+        required: true
+        type: boolean
+        default: false
 jobs:
   build:
+    if: ${{ inputs.final_approval == true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
