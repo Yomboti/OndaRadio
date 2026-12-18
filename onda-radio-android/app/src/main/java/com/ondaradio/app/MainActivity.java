@@ -1390,7 +1390,7 @@ public class MainActivity extends Activity {
         return (u.contains(".pls") || u.contains(".m3u")) && !u.contains(".m3u8");
     }
 
-    static String bitrateFromUrl(String url, int fallback) {
+    static int bitrateFromUrl(String url, int fallback) {
         if (url == null) return fallback;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("-(\\d+)-(mp3|aac)").matcher(url.toLowerCase(Locale.ROOT));
         if (m.find()) {

@@ -49,6 +49,8 @@ public class PlaybackService extends MediaSessionService {
 
     private Station currentStation;
     private List<Station> variants = new ArrayList<>();
+    private String lastMetaTitle = "";
+    private String lastMetaSubtitle = "";
     private int variantIndex = -1;
     private int netRetries = 0;
     private static final int MAX_NET_RETRY = 3;
@@ -72,8 +74,8 @@ public class PlaybackService extends MediaSessionService {
             // salto automatico: reintento de red (RB failStep) y luego siguiente variante
             int code = error.errorCode;
             boolean isNet = code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
-                    || code == PlaybackException.ERROR_CODE_IO_TIMEOUT
-                    || code == PlaybackException.ERROR_CODE_IO_FAILED_HTTP_DATA_SOURCE_OPEN;
+                    || code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                    || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED;
             if (isNet && netRetries < MAX_NET_RETRY) {
                 netRetries++;
                 long wait = (long) (Math.pow(2, netRetries) * 1000);
@@ -99,8 +101,8 @@ public class PlaybackService extends MediaSessionService {
     private String errorTypeName(PlaybackException e) {
         switch (e.errorCode) {
             case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
-            case PlaybackException.ERROR_CODE_IO_TIMEOUT:
-            case PlaybackException.ERROR_CODE_IO_FAILED_HTTP_DATA_SOURCE_OPEN:
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
+            case PlaybackException.ERROR_CODE_IO_UNSPECIFIED:
                 return "red";
             case PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED:
             case PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED:
@@ -292,16 +294,10 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void updateMediaMetadata(String title, String subtitle) {
-        if (player == null || session == null) return;
-        try {
-            MediaMetadata md = new MediaMetadata.Builder()
-                    .setTitle(title != null && !title.isEmpty() ? title : "OndaRadio")
-                    .setDisplayTitle(title != null && !title.isEmpty() ? title : "OndaRadio")
-                    .setSubtitle(subtitle != null ? subtitle : "")
-                    .build();
-            player.setMediaMetadata(md);
-        } catch (Exception ignored) {
-        }
+        // Media3 1.4.1: el Player no expone setMediaMetadata; el titulo
+        // visible va en el MediaItem al reproducir y en la notificacion.
+        lastMetaTitle = title;
+        lastMetaSubtitle = subtitle;
     }
 
     public void notifySong(String songTitle) {
