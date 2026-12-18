@@ -504,3 +504,9 @@ Se corrigió la diferencia entre el texto de la notificación y los metadatos co
 Referencia técnica: documentación oficial ExoPlayer/Player de replaceMediaItem y MediaItem/MediaMetadata buildUpon. La documentación indica que el reemplazo compatible del item actual no interrumpe la reproducción cuando solo cambia metadata. Esto sustenta el diseño, pero no sustituye prueba real.
 
 Estado: cambios guardados; no compilados ni ejecutados. Pendiente confirmar en Android 12 que el stream no se reinicia, que la sesión externa recibe la canción/artista y que el artwork llega correctamente.
+
+## Recuperación al volver la conectividad
+
+PlaybackService ahora registra un ConnectivityManager.NetworkCallback (default network en API 24+, NetworkRequest con INTERNET en API 23). Al llegar una red, solo reinicia desde la primera variante cuando existe una estación, playWhenReady sigue activo y el Player mantiene un error. No debe reactivar una reproducción pausada manualmente. El callback se desregistra en onDestroy y el manifiesto declara ACCESS_NETWORK_STATE. Commits 2e6fe28 y 13bb1cf.
+
+Limitaciones: no detecta por sí mismo un stream congelado mientras el Player informa que sigue reproduciendo; no fuerza reintento si la red cambia pero no se dispara onAvailable; no se ha probado con Wi-Fi/datos, pérdida prolongada, VPN ni Android 12. Revisar en dispositivo para evitar reintentos no deseados.
