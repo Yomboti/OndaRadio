@@ -86,6 +86,7 @@ public class ParametricEqActivity extends Activity {
         root.addView(enabled);
 
         TextView info = text("Filtros biquad sobre PCM decodificado · hasta 16 bandas. "
+                + "Reduce el preamp al realzar frecuencias para evitar clipping. "
                 + "El EQ gráfico se desactiva al activar este modo.", 12, false);
         info.setTextColor(Color.rgb(165,165,185));
         root.addView(info);
