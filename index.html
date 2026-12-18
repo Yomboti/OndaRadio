@@ -633,8 +633,11 @@ function runStep46NextVariant47(st){
     );
     if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){
       rbLog("next variant:", nxt.url_resolved||nxt.url);
-      current=Object.assign({},current,nxt);
+      stopIcyReader();
+      current=Object.assign({},current,nxt,{_metadataUrl:nxt.url_resolved||nxt.url,_metadataUrlPending:false});
       renderQuality();
+      const miniSub=$("#miniSub");if(miniSub)miniSub.textContent=(flag(current.countrycode)+" "+(current.country||""))+" · "+(current.codec||"")+" "+(current.bitrate||"—")+" kbps";
+      startIcyReader(current._metadataUrl);pollSong();
       _rbModes=[]; _rbModeIdx=0; _rbNetRetry=0;
       const att=++_rbAttempt; clearTimeout(_rbNextTimer);
       _rbNextTimer=setTimeout(()=>{ if(att===_rbAttempt) playStationRB46(current); },350);

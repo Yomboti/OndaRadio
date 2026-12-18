@@ -19,7 +19,7 @@
         if(!/^https?:\/\//i.test(url)||seen.has(url)) return false;
         seen.add(url);return true;
       })
-      .map(url=>Object.assign({},station,{url,url_resolved:url}));
+      .map(url=>Object.assign({},station,{url,url_resolved:url,_metadataUrl:url,_metadataUrlPending:false}));
   }
   function exhaustedMessage(station,detail){
     const name=station&&station.name?String(station.name):"esta emisora";
