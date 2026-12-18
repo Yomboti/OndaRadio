@@ -8,12 +8,16 @@ const source=fs.readFileSync("pwa-ui.js","utf8");
 function fixture(){
   const listeners={};
   const elements={};
-  const make=(id)=>elements[id]||(elements[id]={
-    id,textContent:"",hidden:id==="pwaInstallBtn"||id==="retryBtn",disabled:false,
-    attrs:{},classes:new Set(),
-    classList:{toggle(name,on){if(on)this.classes.add(name);else this.classes.delete(name)}},
-    setAttribute(name,value){this.attrs[name]=value}
-  });
+  const make=(id)=>{
+    if(elements[id])return elements[id];
+    const classes=new Set();
+    return elements[id]={
+      id,textContent:"",hidden:id==="pwaInstallBtn"||id==="retryBtn",disabled:false,
+      attrs:{},classes,
+      classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name)}},
+      setAttribute(name,value){this.attrs[name]=value}
+    };
+  };
   const window={
     navigator:{onLine:true,standalone:false},
     document:{getElementById:make},
