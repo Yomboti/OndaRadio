@@ -47,9 +47,9 @@ function clearRbTimers(){
 function releaseMedia46(){
   /* RB releaseMedia(): limpia handlers, pausa, quita src y destruye HLS; aqui ademas timers. */
   clearRbTimers();
-  if(_rbAudio){ const a=_rbAudio; _rbAudio=null; try{ a.onerror=null; a.onplaying=null; a.onwaiting=null; a.pause(); a.removeAttribute("src"); try{a.load()}catch(e){} }catch(e){} }
+  if(_rbAudio){ const a=_rbAudio; _rbAudio=null; try{ a.onerror=null; a.onplaying=null; a.onwaiting=null; a.onpause=null; a.onabort=null; a.onstalled=null; a.pause(); a.removeAttribute("src"); try{a.load()}catch(e){} }catch(e){} }
   if(_rbHls){ try{ _rbHls.destroy(); }catch(e){} _rbHls=null; }
-  if(_rbVideo){ const v=_rbVideo; _rbVideo=null; try{ v.onerror=null; v.onplaying=null; v.onwaiting=null; v.pause(); v.removeAttribute("src"); try{v.load()}catch(e){} if(v.parentNode) v.parentNode.removeChild(v); }catch(e){} }
+  if(_rbVideo){ const v=_rbVideo; _rbVideo=null; try{ v.onerror=null; v.onplaying=null; v.onwaiting=null; v.onpause=null; v.onabort=null; v.onstalled=null; v.pause(); v.removeAttribute("src"); try{v.load()}catch(e){} if(v.parentNode) v.parentNode.removeChild(v); }catch(e){} }
   try{ audio.onerror=null; audio.onplaying=null; audio.onwaiting=null; audio.pause(); audio.removeAttribute("src"); try{audio.load()}catch(e){} }catch(e){}
 }
 function categorize46(code){ return window.OndaPlaybackRecovery.categorizeMediaError(code); }

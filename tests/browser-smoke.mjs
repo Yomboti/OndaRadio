@@ -34,13 +34,16 @@ await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
 let browser;
 try {
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
+  // Emula un móvil táctil cercano al tamaño de pantalla del dispositivo de referencia.
+  const context = await browser.newContext({ viewport: { width: 393, height: 873 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
     window.__mockAudioCalls = [];
+    window.__mockAudioInstances = [];
     window.Audio = class {
       constructor() {
         this.paused = true; this.ended = false; this.readyState = 0;
         this.volume = 1; this.error = null; this.preload = "none";
+        window.__mockAudioInstances.push(this);
       }
       set src(value) { this._src = value; }
       get src() { return this._src || ""; }
@@ -60,17 +63,17 @@ try {
     };
   });
 
-  const station = [{
-    stationuuid: "browser-smoke-jazz",
-    name: "Jazz FM Browser Test",
-    url: "https://stream.example.test/jazz.mp3",
-    url_resolved: "https://stream.example.test/jazz.mp3",
-    homepage: "https://radio.example.test/",
-    favicon: "https://radio.example.test/logo.png",
-    country: "United States", countrycode: "US",
-    tags: "jazz music", codec: "MP3", bitrate: 128,
-    hls: 0, lastcheckok: 1, votes: 100
-  }];
+  const station = ["one","two","three","four","five"].map((name,index)=>({
+    stationuuid:"browser-smoke-"+name,
+    name:"Jazz FM "+name,
+    url:"https://stream.example.test/"+name+".mp3",
+    url_resolved:"https://stream.example.test/"+name+".mp3",
+    homepage:"https://radio.example.test/",
+    favicon:"https://radio.example.test/logo.png",
+    country:"United States",countrycode:"US",
+    tags:"jazz music",codec:"MP3",bitrate:128,
+    hls:0,lastcheckok:1,votes:100-index
+  }));
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -121,19 +124,75 @@ try {
   if (await page.locator("#mini").evaluate(el => el.classList.contains("hide"))) {
     throw new Error("El mini reproductor no apareció al iniciar la emisora.");
   }
+
+  // Cierra el panel superpuesto antes de seleccionar otra fila de la lista.
+  const selectStation = async index => {
+    if (await page.locator("#sheet").evaluate(el => el.classList.contains("open"))) {
+      await page.locator("#closeSheet").click();
+    }
+    await page.locator(".st").nth(index).click();
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "⏸", null, { timeout: 8000 });
+  };
+
+  // Simula una emisora que llega a reproducir y luego agota sus dos modos.
+  const failCurrentStream = async () => {
+    const before = await page.evaluate(() => window.__mockAudioInstances.length);
+    await page.evaluate(() => {
+      const a = window.__mockAudioInstances[window.__mockAudioInstances.length - 1];
+      window.__staleAudioError = { element: a, callback: a.onerror };
+      a.error = { code: 4 };
+      if (typeof a.onerror === "function") a.onerror();
+    });
+    await page.waitForFunction(n => window.__mockAudioInstances.length > n, before, { timeout: 5000 });
+    const released = await page.evaluate(() => {
+      const a = window.__staleAudioError.element;
+      return {
+        paused: a.paused,
+        src: a.src,
+        handlersCleared: !a.onerror && !a.onplaying && !a.onwaiting && !a.onpause && !a.onabort && !a.onstalled
+      };
+    });
+    if (!released.paused || released.src || !released.handlersCleared) {
+      throw new Error("El intento fallido no liberó por completo su elemento de audio: " + JSON.stringify(released));
+    }
+    await page.evaluate(() => {
+      const a = window.__mockAudioInstances[window.__mockAudioInstances.length - 1];
+      a.error = { code: 4 };
+      if (typeof a.onerror === "function") a.onerror();
+    });
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "▶", null, { timeout: 8000 });
+  };
+
+  const triggerStaleError = async () => {
+    await page.evaluate(() => {
+      const stale = window.__staleAudioError;
+      if (stale && typeof stale.callback === "function") stale.callback();
+    });
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent === "⏸", null, { timeout: 3000 });
+  };
+
+  await selectStation(1);
+  await failCurrentStream();
+  await selectStation(2);
+  await triggerStaleError();
+  await selectStation(3);
+  await failCurrentStream();
+  await selectStation(4);
+  await triggerStaleError();
+
   await page.locator("#closeSheet").click();
   await page.locator('#sectionTabs [data-section="favorites"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
   await page.locator('#sectionTabs [data-section="recent"]').click();
-  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("5 emisoras"));
   await page.locator('#sectionTabs [data-section="explore"]').click();
-  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("5 emisoras"));
   await context.setOffline(true);
   await page.waitForFunction(() => document.querySelector("#networkStatus").textContent.includes("Sin conexión") && !document.querySelector("#retryBtn").hidden);
   await context.setOffline(false);
   await page.waitForFunction(() => document.querySelector("#networkStatus").textContent.includes("En línea") && !document.querySelector("#retryBtn").hidden);
   await page.locator("#retryBtn").click();
-  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
+  await page.waitForFunction(() => document.querySelector("#count").textContent.includes("5 emisoras"));
   await page.evaluate(() => {
     const event = new Event("beforeinstallprompt", { cancelable: true });
     event.prompt = () => Promise.resolve();
@@ -146,7 +205,7 @@ try {
   await page.locator("#pwaInstallBtn").evaluate(el => el.click());
   await page.waitForFunction(() => document.querySelector("#pwaInstallBtn").hidden);
   if (pageErrors.length) throw new Error("Errores JavaScript en navegador: " + pageErrors.join(" | "));
-  console.log("Browser smoke OK: carga, módulos, toque→reproducción, mini-player, Favoritos y Recientes.");
+  console.log("Browser smoke OK: carga, módulos, cambio de emisoras tras dos fallos, mini-player, Favoritos, Recientes y PWA.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));

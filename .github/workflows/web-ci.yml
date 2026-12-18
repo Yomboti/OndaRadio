@@ -1,0 +1,36 @@
+name: OndaRadio PR web validation
+
+on:
+  push:
+    branches:
+      - fix/audio-recovery-sequence-20261218
+  pull_request:
+    branches:
+      - web-release
+
+permissions:
+  contents: read
+
+jobs:
+  web-validation:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact candidate revision
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run unit and policy tests
+        run: npm test
+      - name: Build static web package
+        run: npm run build:web
+      - name: Run Chromium browser regression tests
+        run: npm run test:browser
+      - name: Probe live SomaFM endpoints (informational)
+        continue-on-error: true
+        run: npm run test:live
