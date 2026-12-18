@@ -238,3 +238,10 @@ Esto es una extracción incremental, no una reescritura completa del coordinador
 Se incorporó una navegación principal de tres secciones en la web/PWA. Explorar conserva búsqueda, géneros, país, calidad y formato; Favoritos reutiliza el repositorio persistente de emisoras; Recientes presenta el historial local registrado por `station-state.js`. El reproductor mini y la hoja de reproducción permanecen fuera de la navegación de catálogo para que cambiar de sección no detenga el audio. Se añadieron estados vacíos específicos para Favoritos y Recientes. La selección de sección actualiza título, estado accesible de los botones y visibilidad de filtros.
 
 El build web ahora analiza sintácticamente los scripts inline con `vm.Script`, comprueba referencias locales de recursos y copia el shell estático a `dist/`. Se añadieron pruebas de navegación, sintaxis inline y precache. Se detectó y corrigió además una llave de cierre ausente en el manejador de recarga de calidades; la comprobación sintáctica que faltaba en el pipeline permitió descubrirlo. Esto no sustituye la validación de interacción, reproducción, CORS ni PWA en Chrome Android.
+
+
+### Navegación y PWA shell v4 — validación CI
+
+La navegación Explorar/Favoritos/Recientes ya está integrada. El build ahora analiza los dos scripts inline del HTML con `vm.Script` y comprueba las referencias locales antes de copiar los recursos. En esa comprobación se descubrió una llave ausente en el bloque de recarga de calidades; se corrigió y ambos scripts inline pasan el análisis sintáctico.
+
+El Service Worker pasó a `ondaradio-shell-v4` y precachea `apple-touch-icon.png`, declarado también en el HTML. GitHub Actions run `50376136325` terminó `success` para el commit `5a7577fa`; pruebas y build estático pasaron y se generó el artefacto `ondaradio-web-preview-5a7577fa7a318fa0dc42165050917f5ea87605d5` (58,441 bytes, artifact ID `17260964869`). La suite valida código y empaquetado, no el funcionamiento visual ni streams reales en navegador.
