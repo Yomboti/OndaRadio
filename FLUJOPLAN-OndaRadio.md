@@ -164,3 +164,15 @@ AUDITORIA-ARQUITECTURA-ONDARADIO.md registra inventario, hallazgos, arquitectura
 7. Auditoría final; solo entonces pedir autorización para compilar.
 
 El detalle técnico y los hallazgos están en AUDITORIA-ARQUITECTURA-ONDARADIO.md.
+
+## Continuidad — 18-12-2026: política de contenido aplicada en rama de auditoría
+
+Se implementó una primera barrera de exclusión en la rama `work/ondaradio-audit-2026-12-18`:
+
+- Nuevo `content-policy.js`, compartido por la web, con normalización de acentos y términos de exclusión religiosa y de programación hablada.
+- Nuevo `tests/content-policy.test.js` con 13 casos de aceptación/rechazo.
+- Nuevo `ContentPolicy.java` para Android; `Station.isMusic()` lo utiliza.
+- Web: el filtro se aplica al catálogo normal, fuentes alternativas, filtros locales/favoritos y antes de iniciar reproducción.
+- Android: el catálogo Radio Browser y fuentes alternativas pasan por `Station.isMusic()`; favoritos antiguos se vuelven a filtrar; MainActivity y PlaybackService bloquean la reproducción de estaciones que no pasan la política.
+
+**Validación pendiente:** los casos de prueba están escritos, pero no se ejecutó una suite automatizada ni una compilación (prohibida por la instrucción vigente). La política solo puede detectar lo que los metadatos de la emisora describen; una emisora mal etiquetada requiere una capa posterior de clasificación/revisión. Por tanto, no afirmar todavía que ningún contenido religioso puede filtrarse jamás.
