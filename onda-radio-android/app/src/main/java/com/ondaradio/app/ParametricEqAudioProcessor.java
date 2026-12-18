@@ -53,7 +53,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
 
     private volatile Config config = new Config(false, 0f, new Band[0], 0);
     private long nextVersion = 1, appliedVersion = -1;
-    private int sampleRate, channels, encoding;
+    private int sampleRate, channels, encoding, appliedSampleRate = -1, appliedChannels = -1;
     private Coefficients[] coefficients = new Coefficients[0];
     private double[][] x1, x2, y1, y2;
     private double preamp = 1.0;
@@ -85,6 +85,7 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         sampleRate = channels = 0;
         encoding = C.ENCODING_INVALID;
         appliedVersion = -1;
+        appliedSampleRate = appliedChannels = -1;
         coefficients = new Coefficients[0];
         clearState();
     }
@@ -137,7 +138,9 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
 
     private void rebuildIfNeeded() {
         Config snapshot = config;
-        if (snapshot.version == appliedVersion || sampleRate <= 0 || channels <= 0) return;
+        if (snapshot.version == appliedVersion && sampleRate == appliedSampleRate
+                && channels == appliedChannels) return;
+        if (sampleRate <= 0 || channels <= 0) return;
         preamp = Math.pow(10.0, snapshot.preampDb / 20.0);
         if (!snapshot.enabled) coefficients = new Coefficients[0];
         else {
@@ -152,6 +155,8 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         y1 = new double[coefficients.length][channels];
         y2 = new double[coefficients.length][channels];
         appliedVersion = snapshot.version;
+        appliedSampleRate = sampleRate;
+        appliedChannels = channels;
     }
 
     private void clearState() {
