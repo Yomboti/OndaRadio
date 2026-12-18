@@ -214,7 +214,7 @@ La ejecución GitHub Actions **run 100** para el commit `532b3c40` terminó `suc
 ## Módulos web extraídos — 2026-12-18
 
 La web ahora delega tres responsabilidades a módulos independientes:
-- `station-adapters.js`: conversión de fuentes alternativas laut.fm y SomaFM a estaciones normalizadas, manteniendo la playlist PLS oficial y los filtros.
+- `station-adapters.js`: conversión de fuentes alternativas laut.fm y SomaFM a estaciones normalizadas, manteniendo la URL oficial de playlist de SomaFM y el comportamiento previo de búsqueda.
 - `state-store.js`: almacenamiento JSON seguro sobre el almacenamiento local del navegador.
 - `web-playback-engine.js`: ciclo de vida del audio directo y sus callbacks; el coordinador de modos/HLS sigue en `index.html` y se extraerá cuando las pruebas de regresión lo permitan.
 
