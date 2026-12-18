@@ -760,7 +760,7 @@ function playWithModes39(urlOrSt, selection){
         }
         const u2=r.url;
         if(r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){
-          siblingList=[current].concat(r.alternates.map(x=>{const _m=/-(\d+)-(mp3|aac)\b/i.exec(x||"");return Object.assign({},current,{url_resolved:x,url:x,bitrate:_m?parseInt(_m[1],10):current.bitrate}) }));
+          siblingList=window.OndaPlaybackCoordinator.buildPlaylistVariants(current,u2,r.alternates).map(v=>{const _m=/-(\d+)-(mp3|aac)\b/i.exec(v.url||"");return Object.assign(v,{bitrate:_m?parseInt(_m[1],10):current.bitrate})});
           renderQuality();
         }
         playStationRB46(Object.assign({}, urlOrSt, {url_resolved:u2, url:u2}));
@@ -925,7 +925,7 @@ async function playStation(st,idx){
     if(!_want){ const _ck=st.stationuuid||_origSrc; let _res=_resolvedCache[_ck];
       if(!_res){ _res=await resolveStreamUrl(_origSrc); if(_selection!==stationSelectionGeneration)return; if(_res) _resolvedCache[_ck]=_res; }
       if(_res&&_res.url) _want=_res.url;
-      if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>{const _m=/-(\d+)-(mp3|aac)\b/i.exec(u||"");return Object.assign({},current,{url_resolved:u,url:u,bitrate:_m?parseInt(_m[1],10):current.bitrate}) })); renderQuality(); }
+      if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=window.OndaPlaybackCoordinator.buildPlaylistVariants(current,_res.url,_res.alternates).map(v=>{const _m=/-(\d+)-(mp3|aac)\b/i.exec(v.url||"");return Object.assign(v,{bitrate:_m?parseInt(_m[1],10):current.bitrate})}); renderQuality(); }
     }
     if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _mb=/-(\d+)-(mp3|aac)\b/i.exec(_want||""); const _nb=_mb?parseInt(_mb[1],10):(effBitrate(current)||0); const _nc=wantCodec(_want)||current.codec; const _wasPlaylist=/\.(pls|m3u)([?#]|$)/i.test(_origSrc); if(!rbIsPlaying()){ current=Object.assign({},current,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc,_metadataUrl:_want,_metadataUrlPending:false}); playWithModes39(Object.assign({},st,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc}),_selection); startIcyReader(_want); } else if(_wasPlaylist){ current._metadataUrl=_want; current._metadataUrlPending=false; startIcyReader(_want); pollSong(); } renderQuality(); }
   }catch(e){} })();
@@ -1256,7 +1256,11 @@ async function loadVariants(st, selection){
   if(!sibs||sibs.length<=1){const bv=builtinVariants(st);if(bv&&bv.length>1)sibs=bv;}
   if(!sibs){sibs=[st];}
   if(st){const bv0=builtinVariants(st);if(bv0&&bv0.length>1){const have=new Set(sibs.map(s=>streamKey(s.url_resolved||s.url)));bv0.forEach(v=>{if(!have.has(streamKey(v.url_resolved||v.url)))sibs.push(v)})}}
-  sibs=sortByFib(sibs);
+  const playlistSiblings=Array.isArray(siblingList)&&siblingList.length>1?siblingList.slice():[];
+  if(playlistSiblings.length){
+    const playlistKeys=new Set(playlistSiblings.map(s=>streamKey(s.url_resolved||s.url)));
+    sibs=playlistSiblings.concat(sortByFib(sibs).filter(s=>!playlistKeys.has(streamKey(s.url_resolved||s.url))));
+  }else sibs=sortByFib(sibs);
   const seen=new Set();sibs=sibs.filter(s=>{const k=streamKey(s.url_resolved||s.url);if(seen.has(k))return false;seen.add(k);return true});
   if(!isCurrentSelection())return siblingList||[];
   siblingList=sibs;return sibs;

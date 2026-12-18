@@ -31,3 +31,17 @@ test("solo avanza a una variante cuando la emisora actual pertenece a la lista",
   assert.equal(coordinator.nextVariant(pool,pool[1].url,key),null);
   assert.equal(coordinator.nextVariant(pool,"https://other.example/live",key),null);
 });
+
+test("conserva el primer stream PLS y todos sus servidores alternativos reales",()=>{
+  const station={name:"SomaFM Groove Salad",url:"https://somafm.com/groovesalad.pls",bitrate:128};
+  const variants=coordinator.buildPlaylistVariants(
+    station,
+    "https://ice4.somafm.com/groovesalad-128-mp3",
+    ["https://ice5.somafm.com/groovesalad-128-mp3","https://ice4.somafm.com/groovesalad-128-mp3","javascript:alert(1)"]
+  );
+  assert.deepEqual(variants.map(item=>item.url),[
+    "https://ice4.somafm.com/groovesalad-128-mp3",
+    "https://ice5.somafm.com/groovesalad-128-mp3"
+  ]);
+  assert.equal(variants[0].stationuuid,station.stationuuid);
+});
