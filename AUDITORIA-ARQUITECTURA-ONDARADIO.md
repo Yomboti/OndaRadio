@@ -725,3 +725,6 @@ Pendiente: pruebas visuales/funcionales en Chrome Android, audio real MP3/AAC/HL
 - Tests `tests/catalog-query.test.js` para orden, país, género, búsqueda y codificación.
 - Añadido al chequeo de sintaxis, al paquete estático y al precache PWA; caché actualizado a v5.
 - Pendiente CI del HEAD y prueba de consulta real en Chrome Android.
+
+
+Validación CI del módulo `catalog-query.js`: run `50376483531` success en commit `d7a45b124ef4e52096eb5ed2d7bd581676e89cea`; tests y build web correctos. Artefacto `ondaradio-web-preview-d7a45b124ef4e52096eb5ed2d7bd581676e89cea` (58,862 bytes; ID `17261602496`). No es validación de audio ni prueba en Chrome Android.
