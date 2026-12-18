@@ -125,6 +125,10 @@ public class PlaybackService extends MediaSessionService {
             } else if (!playWhenReady) {
                 cancelBufferingWatchdog();
             }
+            if (callback != null) {
+                boolean playing = player != null && player.isPlaying();
+                callback.onStateChanged(playing, currentStation != null ? currentStation.name : "");
+            }
         }
 
         @Override
@@ -201,13 +205,6 @@ public class PlaybackService extends MediaSessionService {
             }
         }
 
-        @Override
-        public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
-            if (callback != null) {
-                boolean playing = player != null && player.isPlaying();
-                callback.onStateChanged(playing, currentStation != null ? currentStation.name : "");
-            }
-        }
     };
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -826,6 +823,10 @@ public class PlaybackService extends MediaSessionService {
         } catch (RuntimeException e) {
             android.util.Log.w("OndaRadio", "No se pudo publicar metadata en MediaSession", e);
         }
+    }
+
+    private void triggerNotificationUpdate() {
+        if (session != null) onUpdateNotification(session, false);
     }
 
     public void notifySong(String songTitle) {
