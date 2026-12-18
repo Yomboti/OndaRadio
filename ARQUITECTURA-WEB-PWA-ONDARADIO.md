@@ -245,3 +245,10 @@ El build web ahora analiza sintácticamente los scripts inline con `vm.Script`, 
 La navegación Explorar/Favoritos/Recientes ya está integrada. El build ahora analiza los dos scripts inline del HTML con `vm.Script` y comprueba las referencias locales antes de copiar los recursos. En esa comprobación se descubrió una llave ausente en el bloque de recarga de calidades; se corrigió y ambos scripts inline pasan el análisis sintáctico.
 
 El Service Worker pasó a `ondaradio-shell-v4` y precachea `apple-touch-icon.png`, declarado también en el HTML. GitHub Actions run `50376136325` terminó `success` para el commit `5a7577fa`; pruebas y build estático pasaron y se generó el artefacto `ondaradio-web-preview-5a7577fa7a318fa0dc42165050917f5ea87605d5` (58,441 bytes, artifact ID `17260964869`). La suite valida código y empaquetado, no el funcionamiento visual ni streams reales en navegador.
+
+
+## Consulta de catálogo separada — 18-12-2026
+
+Se extrajo la construcción de parámetros de Radio Browser a `catalog-query.js`. El módulo mantiene el mismo contrato anterior: topvote por defecto, orden elegido, reverse salvo orden alfabético, y cambio a búsqueda al introducir texto/país/género. El pseudo-filtro local `fav` nunca se envía como etiqueta al directorio. `index.html` delega ahora `currentParams()` a este módulo.
+
+Se añadieron pruebas para parámetros por defecto, combinación de búsqueda/país/género, orden alfabético y codificación segura. El módulo se valida en CI, se incluye en el empaquetado estático y en el precache del Service Worker. El shell pasa a `ondaradio-shell-v5` por este nuevo recurso. Pendiente validar consultas reales en Chrome Android.
