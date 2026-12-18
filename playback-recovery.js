@@ -19,7 +19,9 @@
     const hls=station.hls===1||/\.m3u8($|[?#])/i.test(url);
     const pair=(target,https)=>hls
       ?[{kind:"hls",url:target,https:!!https},{kind:"direct",url:target,cors:false,https:!!https}]
-      :[{kind:"direct",url:target,cors:true,https:!!https},{kind:"direct",url:target,cors:false,https:!!https}];
+      /* El audio no necesita CORS para sonar. Probar primero sin CORS evita que
+         un servidor sin ACAO se confunda con una caída de red y consuma reintentos. */
+      :[{kind:"direct",url:target,cors:false,https:!!https},{kind:"direct",url:target,cors:true,https:!!https}];
     const modes=pair(url,false);
     if(httpsPage&&/^http:/i.test(url)) modes.push(...pair(url.replace(/^http:/i,"https:"),true));
     return modes;

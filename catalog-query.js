@@ -20,6 +20,12 @@
         params.set("tagExact","false");
       }
     }
+    const target=Number(o.qualityTarget)||0;
+    if(target>0){
+      mode="search";
+      params.set("bitrateMin",String(target-10));
+      params.set("bitrateMax",String(target+10));
+    }
     return {mode,qs:params.toString()};
   }
   const api={buildCatalogQuery};

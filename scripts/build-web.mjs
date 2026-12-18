@@ -10,7 +10,7 @@ const files = [
   "content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js",
   "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js",
   "state-store.js", "station-state.js", "web-playback-engine.js",
-  "playback-recovery.js", "playback-coordinator.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"
+  "playback-recovery.js", "quality-policy.js", "playback-coordinator.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"
 ];
 
 const html = await readFile(path.join(root, "index.html"), "utf8");
@@ -30,7 +30,7 @@ const scriptSources = scriptBlocks.map(([, attributes]) => {
   const match = attributes.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
   return match ? match[1] : "";
 });
-const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "playback-coordinator.js", "pwa-ui.js", "app.js"];
+const requiredModuleScripts = ["content-policy.js", "playlist-resolver.js", "station-model.js", "catalog-query.js", "catalog-service.js", "radio-browser-adapter.js", "station-adapters.js", "state-store.js", "station-state.js", "web-playback-engine.js", "playback-recovery.js", "quality-policy.js", "playback-coordinator.js", "pwa-ui.js", "app.js"];
 for (const source of requiredModuleScripts) {
   if (!scriptSources.includes(source)) throw new Error("Falta cargar el módulo requerido: " + source);
 }

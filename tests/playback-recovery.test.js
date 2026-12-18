@@ -9,10 +9,10 @@ test("clasifica errores de Media y play",()=>{
   assert.equal(recovery.categorizePlayError({name:"NotAllowedError"}),"autoplay");
   assert.equal(recovery.categorizePlayError({name:"AbortError"}),"red");
 });
-test("plan directo conserva CORS y fallback sin CORS",()=>{
+test("plan directo prioriza audio sin CORS y conserva CORS como alternativa",()=>{
   assert.deepEqual(recovery.createModePlan({url:"https://radio.example/live"},false),[
-    {kind:"direct",url:"https://radio.example/live",cors:true,https:false},
-    {kind:"direct",url:"https://radio.example/live",cors:false,https:false}
+    {kind:"direct",url:"https://radio.example/live",cors:false,https:false},
+    {kind:"direct",url:"https://radio.example/live",cors:true,https:false}
   ]);
 });
 test("plan HLS y alternativa HTTPS no fabrican hosts",()=>{
