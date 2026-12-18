@@ -544,3 +544,27 @@ Artefacto web: \`ondaradio-web-preview-cd301e1dc69df3908603bb0eb9a37b9a0779816c\
 - Falta la revisión visual final en móvil y escritorio y continuar la separación del gran script principal de \`index.html\`; el coordinador Direct/HLS aún tiene orquestación de UI en ese archivo.
 - La nueva versión todavía no se ha publicado en GitHub Pages. \`main\` no se modificó y no se compiló APK. La publicación requiere autorización explícita.
 
+
+
+## Actualización PWA v8 y validación adicional — 18-12-2026
+
+Commit de código: \`6c806a4c5c6065bbbba2973554e0d442f8ab96e0\`. Service Worker: \`ondaradio-shell-v8\`.
+
+- Se añadió un indicador visible En línea/Sin conexión, mensaje de uso offline y botón manual Reintentar cuando el directorio no está disponible o vuelve la conexión.
+- En Ajustes se añadió orientación de instalación para Chrome Android y soporte para \`beforeinstallprompt\`/\`appinstalled\` cuando el navegador ofrece esos eventos.
+- La prueba Chromium automatizada ahora simula desconexión y reconexión, verifica el indicador y el reintento manual, y simula el evento de instalación. Esto prueba la lógica de interfaz, no una instalación real ni el funcionamiento offline del Service Worker en un teléfono.
+- El resto de la prueba Chromium confirma carga de módulos, toque de emisora, llamada al motor de audio simulado, mini reproductor, Favoritos y Recientes.
+- GitHub Actions run **235** (\`50387036403\`) terminó \`success\`: **53/53 pruebas Node**, build estático de 18 archivos y prueba Chromium aprobados.
+- Artefacto actual: \`ondaradio-web-preview-6c806a4c5c6065bbbba2973554e0d442f8ab96e0\`, 62,265 bytes, artifact ID \`17266483850\`. Descarga: https://api.github.com/repos/Yomboti/OndaRadio/actions/artifacts/17266483850/zip . Expira el 2027-01-01.
+
+### Prueba real de SomaFM desde CI
+
+La petición de \`https://somafm.com/groovesalad.pls\` desde Chromium sí pasó CORS y se pudieron leer las cuatro entradas FileN oficiales. Sin embargo, la red de GitHub Actions recibió HTTP 403 (HTML, sin datos de audio) desde cada uno de los cuatro hosts oficiales. La prueba live se marca como no concluyente/omitida ante ese bloqueo; no se interpreta como fallo del motor ni como reproducción confirmada. El audio real debe validarse desde la red del teléfono.
+
+### Pendiente para declarar la web completamente funcional
+
+1. Probar en Chrome Android del Xiaomi: tocar una emisora, autoplay, reproducción real MP3/AAC, SomaFM PLS y sus alternativas, HLS/M3U, ICY/metadatos y cambio rápido de emisora.
+2. Instalar la PWA realmente, actualizar de v7 a v8, abrirla en modo avión y confirmar que Favoritos/Recientes persisten. No prometer radio sin Internet.
+3. Revisar visualmente móvil/escritorio y continuar la extracción del script principal de \`index.html\`.
+4. Publicar la versión nueva en GitHub Pages solo con autorización explícita. \`main\` sigue intacta; no se publicó y no se compiló APK.
+
