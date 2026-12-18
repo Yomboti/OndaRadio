@@ -320,3 +320,10 @@ SomaFM publica oficialmente PLS/M3U permanentes y recomienda usarlos antes que l
 Se añadió un MediaNotification.Provider propio basado en la API de Media3 1.4.1. La notificación MediaStyle presenta título/subtítulo dinámicos, carátula, acción Play/Pause y el mismo ID 1001 del gestor de Media3. Se eliminó la notificación manual que competía con la del servicio. MainActivity transmite metadata externa mediante ACTION_UPDATE_METADATA; PlaybackService descarga carátula en segundo plano y actualiza la notificación sin reemplazar el MediaItem ni reiniciar la emisora. También se pasa el favicon de la emisora como imagen inicial y se protege la creación de NotificationChannel para API 26+.
 
 Commits de implementación: 054c56e, 289d46a y 0a2ab5c. Estado: guardado/releído y contraste estático con las firmas del código fuente Media3 1.4.1; no compilado ni probado. Pendiente validar notificación y foreground service en Android 12, pantalla bloqueada, Play/Pause, cambios rápidos de canción y carátula, y metadatos externos en Bluetooth/Android Auto.
+
+
+## Web/PWA: primera corrección antes de modularizar
+
+En index.html se eliminó el constructor obsoleto de hosts SomaFM ice1. El monolito conserva las playlists oficiales de channels.json y no inventa servidores. Se añadió estado de URL de metadatos resuelta/pending, se evita consultar playlists como streams, se normaliza el ID SomaFM y se reinician ICY/polling al cambiar calidad o resolver playlists. Se evita apuntar ICY a una URL alternativa cuando la reproducción ya sigue una señal directa distinta.
+
+Commits: 122ede8, 4f779c3, b78567c. Revisión estática únicamente; no se probó en Chrome ni se desplegó. La reconstrucción modular y el Service Worker siguen pendientes conforme a ARQUITECTURA-WEB-PWA-ONDARADIO.md.
