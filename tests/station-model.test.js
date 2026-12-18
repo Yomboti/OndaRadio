@@ -1,0 +1,58 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const policy = require("../content-policy.js");
+const model = require("../station-model.js");
+globalThis.OndaContentPolicy = policy;
+
+test("normalizes Radio Browser station without losing source fields", () => {
+  const raw = {
+    stationuuid: "abc-123",
+    name: " Jazz FM ",
+    url: "http://radio.example/list.pls",
+    url_resolved: "http://radio.example/live.mp3",
+    countrycode: "us",
+    bitrate: "192",
+    codec: "mp3",
+    tags: "jazz blues",
+    lastcheckok: 1
+  };
+  const station = model.normalizeStation(raw);
+  assert.equal(station.stationuuid, "abc-123");
+  assert.equal(station.name, "Jazz FM");
+  assert.equal(station.streamUrl, "http://radio.example/live.mp3");
+  assert.equal(station.countrycode, "US");
+  assert.equal(station.bitrate, 192);
+  assert.equal(station.lastcheckok, 1);
+});
+
+test("normalizes alternative source identity and stream URL", () => {
+  const station = model.normalizeStation({
+    stationuuid: "soma-underground80s",
+    name: "SomaFM Underground 80s",
+    url: "https://somafm.com/u80s.pls",
+    tags: "80s alternative new wave"
+  });
+  assert.equal(station.source, "SomaFM");
+  assert.equal(station.streamUrl, "https://somafm.com/u80s.pls");
+});
+
+test("only HTTP(S) streams with admitted musical metadata are playable", () => {
+  assert.equal(model.isPlayableStation({
+    name: "Jazz FM", tags: "jazz blues", url: "https://radio.example/live"
+  }), true);
+  assert.equal(model.isPlayableStation({
+    name: "Christian Rock Radio", tags: "rock music christian",
+    url: "https://radio.example/live"
+  }), false);
+  assert.equal(model.isPlayableStation({
+    name: "Jazz FM", tags: "jazz", url: "javascript:alert(1)"
+  }), false);
+  assert.equal(model.isPlayableStation({
+    name: "Unknown Station", tags: "", url: "https://radio.example/live"
+  }), false);
+});
+
+test("invalid records normalize to null", () => {
+  assert.equal(model.normalizeStation(null), null);
+  assert.equal(model.normalizeStation("not a station"), null);
+});
