@@ -1857,6 +1857,15 @@ public class MainActivity extends Activity {
                 item.put("artist",songArtist);
                 item.put("station",current != null ? current.name : "");
                 item.put("stationUrl",current != null ? current.effectiveUrl() : "");
+                item.put("stationUuid",current != null ? current.uuid : "");
+                item.put("stationTags",current != null ? current.tags : "");
+                item.put("stationHomepage",current != null ? current.homepage : "");
+                item.put("stationFavicon",current != null ? current.favicon : "");
+                item.put("stationCountry",current != null ? current.country : "");
+                item.put("stationCountryCode",current != null ? current.countryCode : "");
+                item.put("stationCodec",current != null ? current.codec : "");
+                item.put("stationBitrate",current != null ? current.bitrate : 0);
+                item.put("stationHls",current != null ? current.hls : 0);
                 item.put("source",songSource);
                 item.put("savedAt",System.currentTimeMillis());
                 JSONArray bounded = new JSONArray();
