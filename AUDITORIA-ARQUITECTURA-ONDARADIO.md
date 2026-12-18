@@ -292,3 +292,19 @@ Se detectó que las respuestas de IcyReader y las consultas periódicas de canci
 Corrección aplicada: cada callback ICY y cada resultado de consulta ahora conserva la estación solicitada; antes de actualizar la UI se comprueba sameStation(current, expectedStation). El sondeo periódico queda asociado a la estación que lo inició y termina cuando deja de ser la estación activa o se interrumpe. Las variables de artista/título/fuente se actualizan dentro del callback UI después de validar identidad.
 
 Validación: revisión estática de los caminos de callbacks. No se ejecutó en teléfono ni se simuló una carrera real.
+
+## 2026-12-18 — Clasificación de errores HTTP en PlaybackService
+
+Se revisó el `Player.Listener.onPlayerError()` y se confirmó que los errores `ERROR_CODE_IO_BAD_HTTP_STATUS` se trataban genéricamente como fallos de red, por lo que respuestas HTTP permanentes podían provocar reintentos inútiles sobre la misma URL.
+
+Cambio aplicado en `PlaybackService.java`:
+- Se extrae el código HTTP desde `HttpDataSource.InvalidResponseCodeException` en la cadena de causas de Media3.
+- 401, 403, 404, 410, 415, 416 y 451 se consideran rechazos permanentes y saltan directamente a la siguiente variante.
+- 408, 425, 429 y 5xx pueden reintentarse con backoff limitado (2/4/8 s).
+- Los fallos de conexión y `IO_UNSPECIFIED` sin código HTTP mantienen reintentos limitados.
+- Errores de formato/códec y HTTP no clasificados como recuperables pasan a otra variante sin repetir la misma URL.
+- Se registra el número de reintento y el código HTTP para facilitar diagnóstico.
+
+Verificación: cambio guardado en la rama `work/ondaradio-audit-2026-12-18` (commit `9298aa7`). No se compiló, no se ejecutaron pruebas Android y no se probó audio real. Pendiente validar contra Media3 1.4.1 mediante build/test cuando el usuario autorice la fase de validación; no afirmar todavía que el comportamiento runtime está confirmado.
+
+Hallazgos aún pendientes en la misma auditoría: ciclo de vida de MediaController, audio focus, detección de flujo congelado, cancelación de tareas de metadatos y sincronización de metadatos de canción con MediaSession.
