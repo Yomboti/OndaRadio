@@ -204,7 +204,7 @@ Se añadieron cinco pruebas Node: respuesta primaria, reintento, fallback despu�
 
 Commits: `e8a4d855` (servicio), `45cda9fb` (tests), `607f4343` (integración), `3391e119` (precache), `532b3c40` (configuración CI). GitHub Actions run 100 para el commit `532b3c40` quedó en estado `queued` al actualizar este documento; esperar resultado antes de marcarlo aprobado.
 
-Pendiente: prueba real con endpoints Radio Browser/laut.fm/SomaFM, comprobar equivalencia de resultados y errores en Chrome Android, y extraer los adaptadores de cada fuente. El catálogo está parcialmente modularizado; la UI y el reproductor siguen dentro del monolito.
+Pendiente: probar endpoints reales Radio Browser/laut.fm/SomaFM en navegador, comprobar compatibilidad CORS/audio en Chrome Android, completar la extracción de la máquina de modos/HLS y validar restauración de estado. Los adaptadores alternativos, el almacenamiento JSON y el repositorio de favoritos/historial/estado ya están extraídos e integrados.
 
 ### Resultado posterior de CI
 
