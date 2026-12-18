@@ -123,6 +123,12 @@ try {
   if (await page.locator("#mini").evaluate(el => el.classList.contains("hide"))) {
     throw new Error("El mini reproductor no apareció al iniciar la emisora.");
   }
+  await page.locator("#closeSheet").click();
+  const playStationAndCloseSheet = async (index) => {
+    await page.locator(".st").nth(index).click();
+    await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
+    if (await page.locator("#sheet").evaluate(el => el.classList.contains("open"))) await page.locator("#closeSheet").click();
+  };
   const failCurrentStream = async () => {
     const before = await page.evaluate(() => window.__mockAudioInstances.length);
     await page.evaluate(() => {
@@ -136,16 +142,12 @@ try {
     });
     await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="▶",null,{timeout:5000});
   };
-  await page.locator(".st").nth(1).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
+  await playStationAndCloseSheet(1);
   await failCurrentStream();
-  await page.locator(".st").nth(2).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
-  await page.locator(".st").nth(3).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
+  await playStationAndCloseSheet(2);
+  await playStationAndCloseSheet(3);
   await failCurrentStream();
-  await page.locator(".st").nth(4).click();
-  await page.waitForFunction(() => document.querySelector("#playBtn").textContent==="⏸",null,{timeout:5000});
+  await playStationAndCloseSheet(4);
   await page.locator("#closeSheet").click();
   await page.locator('#sectionTabs [data-section="favorites"]').click();
   await page.waitForFunction(() => document.querySelector("#count").textContent.includes("1 emisora"));
