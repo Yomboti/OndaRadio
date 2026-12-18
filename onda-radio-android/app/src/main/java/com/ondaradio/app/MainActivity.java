@@ -1277,7 +1277,9 @@ public class MainActivity extends Activity {
         final String[] parts = splitArtistTitle(raw.trim());
         final String src = source != null ? source : "";
         ui.post(() -> {
-            if (expectedStation != null && !sameStation(current, expectedStation)) return;
+            if (expectedStation != null && (!sameStation(current, expectedStation)
+                    || current == null
+                    || !expectedStation.effectiveUrl().equals(current.effectiveUrl()))) return;
             songArtist = parts[0];
             songTitle = parts[1];
             songSource = src;
