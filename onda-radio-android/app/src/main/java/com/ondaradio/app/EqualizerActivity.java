@@ -39,6 +39,9 @@ public class EqualizerActivity extends Activity {
     private final TextView[] gainLabels = new TextView[10];
     private Switch enabledSwitch;
     private boolean updatingPreset = false;
+    // El primer evento del Spinner solo refleja el estado inicial; no debe
+    // reemplazar las bandas personalizadas que acabamos de cargar de preferencias.
+    private boolean skipInitialPresetCallback = true;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -89,9 +92,14 @@ public class EqualizerActivity extends Activity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, PRESETS);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         preset.setAdapter(adapter);
-        preset.setSelection(1);
+        // "Personalizado" representa los valores cargados; no aplicar Plano al abrir.
+        preset.setSelection(0, false);
         preset.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                if (skipInitialPresetCallback) {
+                    skipInitialPresetCallback = false;
+                    return;
+                }
                 if (updatingPreset) return;
                 System.arraycopy(PRESET_GAINS[pos], 0, gains, 0, gains.length);
                 refreshGainLabels();
