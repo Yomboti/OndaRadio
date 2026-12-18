@@ -28,6 +28,7 @@
         <activity android:name=".HistoryActivity" android:exported="false" />
         <activity android:name=".ParametricEqActivity" android:exported="false" />
         <activity android:name=".OpraProfilesActivity" android:exported="false" />
+        <activity android:name=".SavedSongsActivity" android:exported="false" />
 
         <service
             android:name=".PlaybackService"
