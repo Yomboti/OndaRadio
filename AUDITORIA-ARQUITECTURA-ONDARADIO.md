@@ -510,3 +510,9 @@ Estado: cambios guardados; no compilados ni ejecutados. Pendiente confirmar en A
 PlaybackService ahora registra un ConnectivityManager.NetworkCallback (default network en API 24+, NetworkRequest con INTERNET en API 23). Al llegar una red, solo reinicia desde la primera variante cuando existe una estación, playWhenReady sigue activo y el Player mantiene un error. No debe reactivar una reproducción pausada manualmente. El callback se desregistra en onDestroy y el manifiesto declara ACCESS_NETWORK_STATE. Commits 2e6fe28 y 13bb1cf.
 
 Limitaciones: no detecta por sí mismo un stream congelado mientras el Player informa que sigue reproduciendo; no fuerza reintento si la red cambia pero no se dispara onAvailable; no se ha probado con Wi-Fi/datos, pérdida prolongada, VPN ni Android 12. Revisar en dispositivo para evitar reintentos no deseados.
+
+## Historial local Android
+
+Se añadió persistencia de las últimas 50 emisoras en SharedPreferences y una HistoryActivity con reproducción al tocar y opción para borrar. La entrada se registra al seleccionar una emisora admitida, conserva URL/UUID/metadatos necesarios y se deduplica por UUID o URL. La MainActivity recibe una acción interna para reanudar desde Historial. Commits e85e7db, c8838f4 y 9687f69.
+
+Estado: código revisado estáticamente, no compilado ni probado. Falta validar recreación de MainActivity, navegación CLEAR_TOP/SINGLE_TOP, datos antiguos o incompletos y persistencia tras reinicio.
