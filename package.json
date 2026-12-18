@@ -1,0 +1,9 @@
+{
+  "name": "ondaradio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "OndaRadio web/PWA test suite",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
