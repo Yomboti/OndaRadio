@@ -381,3 +381,7 @@ Pendiente: ejecutar Gradle/tests, verificar espejo HTTPS y parseo de base actual
 ### Temporizador de sueño Android
 
 Añadido temporizador de 15 a 120 minutos, desactivación, deadline persistido y pausa de ExoPlayer al vencer. La UI muestra el tiempo. No hay fade-out ni garantía de alarma independiente si el proceso muere; debe probarse en Android 12. Commits `c74a2fe`, `1eef47d`, `7d2f229`.
+
+### Canciones guardadas Android
+
+El botón de corazón ahora guarda/quita canciones detectadas, hasta 200, con artista/título y emisora. Se añadió biblioteca con borrar individual/todo y volver a la emisora en directo; no se presenta como descarga o reproducción de archivos. Commits `0e32cf2`, `aca736d`, `958468a`, `44bff87`, `28072c7`, `665fbac`. Pendiente validar.
