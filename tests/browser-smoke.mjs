@@ -89,13 +89,16 @@ try {
     if (url.pathname.includes("/stations/")) {
       await route.fulfill({ json: station, headers: { "access-control-allow-origin": "*" } }); return;
     }
-    await route.fulfill({ json: [] });
+    await route.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } });
   });
   await page.route("https://stream.example.test/**", async route => {
     if (route.request().url().endsWith("/status-json.xsl")) {
       await route.fulfill({ json: { icestats: { source: [] } }, headers: { "access-control-allow-origin": "*" } }); return;
     }
-    if (route.request().method() === "OPTIONS") {\n      await route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "Icy-Metadata" } }); return;\n    }\n    await route.fulfill({ status: 200, contentType: "audio/mpeg", body: "", headers: { "access-control-allow-origin": "*" } });
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "Icy-Metadata" } }); return;
+    }
+    await route.fulfill({ status: 200, contentType: "audio/mpeg", body: "", headers: { "access-control-allow-origin": "*" } });
   });
   await page.route("https://itunes.apple.com/**", route => route.fulfill({ json: { results: [] }, headers: { "access-control-allow-origin": "*" } }));
   await page.route("https://api.deezer.com/**", route => route.fulfill({ json: { data: [] }, headers: { "access-control-allow-origin": "*" } }));
