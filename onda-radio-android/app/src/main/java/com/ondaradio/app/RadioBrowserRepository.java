@@ -130,21 +130,26 @@ public class RadioBrowserRepository {
     }
 
     public String getTextFromStream(URL url) {
+        HttpURLConnection connection = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) url.openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(12000);
-            c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-            int code = c.getResponseCode();
+            if (url == null) return null;
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(12000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            int code = connection.getResponseCode();
             if (code < 200 || code >= 300) return null;
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = r.readLine()) != null) sb.append(line);
             }
             return sb.toString();
         } catch (Exception e) {
             return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
@@ -337,29 +342,20 @@ public class RadioBrowserRepository {
         String text = null;
         if (looksPl || raw.contains(".pls") || raw.contains(".m3u")) {
             text = getTextFromStream(safeUrl(raw));
-            if (text == null) {
-                Resolved r = new Resolved();
-                r.url = raw;
-                return r;
-            }
+            if (text == null) return null;
         } else {
             Resolved r = new Resolved();
             r.url = raw;
             return r;
         }
         List<String> items = parsePlaylistText(text, raw);
-        if (items.isEmpty()) {
-            Resolved r = new Resolved();
-            r.url = raw;
-            return r;
-        }
+        if (items.isEmpty()) return null;
         String first = items.get(0);
         if (first.matches("(?i).*\\.(pls|m3u8?)([?#].*)?$")) {
             Resolved sub = resolveStreamUrl(first, depth + 1);
-            if (sub != null) {
-                if (items.size() > 1) sub.alternates.addAll(items.subList(1, items.size()));
-                return sub;
-            }
+            if (sub == null) return null;
+            if (items.size() > 1) sub.alternates.addAll(items.subList(1, items.size()));
+            return sub;
         }
         Resolved r = new Resolved();
         r.url = first;
