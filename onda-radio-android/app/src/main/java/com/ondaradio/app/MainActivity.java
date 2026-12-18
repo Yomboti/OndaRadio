@@ -118,6 +118,8 @@ public class MainActivity extends Activity {
     private ListenableFuture<MediaController> controllerFuture;
     private IcyReader icyReader;
     private Thread songPollThread;
+    // Invalida respuestas HTTP de metadatos que terminan después de cambiar de emisora.
+    private long metadataPollGeneration = 0;
 
     // vistas lista
     private EditText searchInput;
@@ -358,7 +360,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopIcy();
-        if (songPollThread != null) songPollThread.interrupt();
+        stopSongPoll();
         super.onDestroy();
     }
 
@@ -1286,8 +1288,7 @@ public class MainActivity extends Activity {
     private void startMetadataReaders(Station st) {
         if (st == null || isPlsOrM3uNotHls(st.effectiveUrl())) {
             stopIcy();
-            if (songPollThread != null) songPollThread.interrupt();
-            songPollThread = null;
+            stopSongPoll();
             return;
         }
         startIcy(st);
@@ -1331,12 +1332,15 @@ public class MainActivity extends Activity {
     }
 
     private void startSongPoll(Station st) {
-        if (songPollThread != null) songPollThread.interrupt();
+        stopSongPoll();
+        if (st == null) return;
+        final long generation = metadataPollGeneration;
         songPollThread = new Thread(() -> {
-            // Primera pasada inmediata + cada 20s. El hilo pertenece a una estación.
-            while (!Thread.currentThread().isInterrupted() && sameStation(current, st)
-                    && current != null && st.effectiveUrl().equals(current.effectiveUrl())) {
-                pollSongOnce(st);
+            // Primera pasada inmediata + cada 20s. Las respuestas tardías quedan invalidadas.
+            while (isMetadataPollCurrent(st, generation)
+                    && !Thread.currentThread().isInterrupted()) {
+                pollSongOnce(st, generation);
+                if (!isMetadataPollCurrent(st, generation)) break;
                 try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
             }
         }, "song-poll");
@@ -1344,20 +1348,34 @@ public class MainActivity extends Activity {
         songPollThread.start();
     }
 
-    private void pollSongOnce(Station st) {
-        if (st == null) return;
+    private void stopSongPoll() {
+        metadataPollGeneration++;
+        Thread old = songPollThread;
+        songPollThread = null;
+        if (old != null) old.interrupt();
+    }
+
+    private boolean isMetadataPollCurrent(Station st, long generation) {
+        return generation == metadataPollGeneration && st != null && current != null
+                && sameStation(current, st)
+                && st.effectiveUrl().equals(current.effectiveUrl());
+    }
+
+    private void pollSongOnce(Station st, long generation) {
+        if (!isMetadataPollCurrent(st, generation)) return;
         String[] hit = pollSongViaApi(st);
+        if (!isMetadataPollCurrent(st, generation)) return;
         if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
             final String song = hit[0].trim();
             final String src = hit.length > 1 ? hit[1] : "api";
-            applySong(song, src, st);
+            applySong(song, src, st, generation);
             return;
         }
         // status-json.xsl / currentsong como respaldo
         String viaStatus = pollSongViaStatus(st);
+        if (!isMetadataPollCurrent(st, generation)) return;
         if (viaStatus != null && !isJunkTitle(viaStatus)) {
-            final String song = viaStatus;
-            applySong(song, "status", st);
+            applySong(viaStatus, "status", st, generation);
         }
     }
 
@@ -1479,10 +1497,15 @@ public class MainActivity extends Activity {
     }
 
     private void applySong(String raw, String source, Station expectedStation) {
+        applySong(raw, source, expectedStation, -1L);
+    }
+
+    private void applySong(String raw, String source, Station expectedStation, long expectedPollGeneration) {
         if (raw == null || raw.trim().isEmpty() || isJunkTitle(raw)) return;
         final String[] parts = splitArtistTitle(raw.trim());
         final String src = source != null ? source : "";
         ui.post(() -> {
+            if (expectedPollGeneration >= 0 && expectedPollGeneration != metadataPollGeneration) return;
             if (expectedStation != null && (!sameStation(current, expectedStation)
                     || current == null
                     || !expectedStation.effectiveUrl().equals(current.effectiveUrl()))) return;
