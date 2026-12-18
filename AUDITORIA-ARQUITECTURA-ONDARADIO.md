@@ -272,3 +272,14 @@ No se ejecutó Gradle, no se generó APK y no se publicó web. El workflow APK e
 - Se verificó estáticamente que los metadatos se envían y reconstruyen, y que los callbacks demorados están protegidos por generación.
 - No se compiló Java, no se ejecutó Gradle, no se reprodujo audio en el Xiaomi y no se ejecutó una prueba automatizada de concurrencia. Estas correcciones son revisión de código pendiente de validación en dispositivo.
 - Sigue pendiente revisar recuperación de errores HTTP por clase de estado, timeout/stream congelado, audio focus, reconexión tras pérdida de red, liberación del servicio y la ruta de control desde MediaSession.
+
+
+## Conexión real de la interfaz con MediaSession — 18-12-2026
+
+Se detectó que MainActivity implementaba un ServiceConnection, pero nunca asignaba una instancia de PlaybackService a su variable service. Por ello, los métodos de UI que dependían de esa variable no tenían un canal funcional para controlar la reproducción, aunque el servicio sí recibía intents de inicio.
+
+Se sustituyó esa conexión incompleta por el mecanismo oficial de Media3: SessionToken + MediaController.Builder(...).buildAsync(). El controlador se conecta asíncronamente a PlaybackService y permite usar la interfaz Player para consultar estado, reproducir y pausar. Se añadió un Player.Listener para reflejar estado y errores en la UI. La conexión se crea en onStart y se libera en onStop; también se protege el callback de conexión frente a cambios de ciclo de vida.
+
+Se eliminó el arranque vacío de startForegroundService desde onCreate: ahora la UI establece la conexión de sesión y el servicio se inicia como foreground al recibir la orden de reproducción, cuando ya puede mostrar la notificación de reproducción.
+
+Validación: revisión estática del código y contraste con la guía/API oficial de Media3. No se compiló ni probó en dispositivo. La actualización de metadatos de canción hacia MediaSession todavía no está resuelta; el título se actualiza en la UI, pero no se ha validado el título dinámico en notificación/pantalla bloqueada.
