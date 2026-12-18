@@ -109,6 +109,10 @@ public class PlaybackService extends MediaSessionService {
     private int variantIndex = -1;
     private int netRetries = 0;
     private boolean lastFailurePermanentHttp = false;
+    private Runnable bufferingWatchdog;
+    private int bufferingRetries = 0;
+    private static final int MAX_BUFFERING_RETRIES = 2;
+    private static final long BUFFERING_TIMEOUT_MS = 30_000L;
     private long playbackGeneration = 0;
     private static final int MAX_NET_RETRY = 3;
 
@@ -118,9 +122,17 @@ public class PlaybackService extends MediaSessionService {
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
             if (callback != null) callback.onStateChanged(playing, title);
-            if (state == Player.STATE_READY && player != null && player.getPlayWhenReady()) {
-                netRetries = 0;
-                updateMediaMetadata(title, "");
+            if (state == Player.STATE_BUFFERING && player != null && player.getPlayWhenReady()) {
+                scheduleBufferingWatchdog();
+            } else if (state == Player.STATE_READY) {
+                cancelBufferingWatchdog();
+                bufferingRetries = 0;
+                if (player != null && player.getPlayWhenReady()) {
+                    netRetries = 0;
+                    updateMediaMetadata(title, "");
+                }
+            } else if (state == Player.STATE_IDLE) {
+                cancelBufferingWatchdog();
             }
         }
 
@@ -133,6 +145,7 @@ public class PlaybackService extends MediaSessionService {
             // Un error solo puede recuperar la señal que lo produjo. Una selección
             // nueva invalida todos los callbacks de recuperación pendientes.
             handler.removeCallbacksAndMessages(null);
+            bufferingWatchdog = null;
             final long generation = playbackGeneration;
             final Station failedStation = currentStation;
             final String failedUrl = failedStation != null ? failedStation.effectiveUrl() : "";
@@ -485,6 +498,36 @@ public class PlaybackService extends MediaSessionService {
         }
     }
 
+    private void scheduleBufferingWatchdog() {
+        if (bufferingWatchdog != null) handler.removeCallbacks(bufferingWatchdog);
+        bufferingWatchdog = () -> {
+            bufferingWatchdog = null;
+            if (player == null || currentStation == null || !player.getPlayWhenReady()
+                    || player.getPlaybackState() != Player.STATE_BUFFERING) return;
+            if (bufferingRetries >= MAX_BUFFERING_RETRIES) {
+                android.util.Log.e("OndaRadio", "La señal sigue en BUFFERING tras "
+                        + bufferingRetries + " intentos; se detiene la reproducción.");
+                player.stop();
+                if (callback != null) callback.onError("La señal no entrega audio después de varios intentos.");
+                return;
+            }
+            bufferingRetries++;
+            android.util.Log.w("OndaRadio", "Buffering prolongado: recuperación "
+                    + bufferingRetries + "/" + MAX_BUFFERING_RETRIES);
+            if (variants != null && variantIndex + 1 < variants.size()) {
+                playNextVariant();
+            } else {
+                playUrl(currentStation.effectiveUrl(), currentStation);
+            }
+        };
+        handler.postDelayed(bufferingWatchdog, BUFFERING_TIMEOUT_MS);
+    }
+
+    private void cancelBufferingWatchdog() {
+        if (bufferingWatchdog != null) handler.removeCallbacks(bufferingWatchdog);
+        bufferingWatchdog = null;
+    }
+
     private void setSleepTimer(int minutes) {
         if (sleepTimerRunnable != null) sleepHandler.removeCallbacks(sleepTimerRunnable);
         sleepTimerRunnable = null;
@@ -631,6 +674,8 @@ public class PlaybackService extends MediaSessionService {
         handler.removeCallbacksAndMessages(null);
 
         currentStation = station;
+        bufferingRetries = 0;
+        bufferingWatchdog = null;
         variants = new ArrayList<>();
         if (variantList != null) {
             for (Station candidate : variantList) {
@@ -670,6 +715,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void playUrl(String url, Station station) {
         if (player == null || url == null || url.isEmpty()) return;
+        cancelBufferingWatchdog();
         lastFailurePermanentHttp = false;
         try { player.stop(); } catch (Exception ignored) {}
         MediaItem item = new MediaItem.Builder()
