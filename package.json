@@ -4,6 +4,6 @@
   "version": "0.1.0",
   "description": "OndaRadio web/PWA test suite",
   "scripts": {
-    "test": "node --check content-policy.js && node --check playlist-resolver.js && node --check station-model.js && node --check catalog-service.js && node --check sw.js && node --test"
+    "test": "node --check content-policy.js && node --check playlist-resolver.js && node --check station-model.js && node --check catalog-service.js && node --check station-adapters.js && node --check state-store.js && node --check web-playback-engine.js && node --check sw.js && node --test"
   }
 }
