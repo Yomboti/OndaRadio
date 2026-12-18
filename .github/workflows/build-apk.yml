@@ -16,12 +16,26 @@ jobs:
           java-version: '17'
       - name: Setup Android SDK 35
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          SM="$(command -v sdkmanager || true)"
+          if [ -z "$SM" ]; then SM="$(find "$SDK_ROOT" -name sdkmanager -type f | head -n1)"; fi
+          echo "sdkmanager=$SM"
+          yes | "$SM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Build debug APK
         working-directory: onda-radio-android
         run: |
-          gradle wrapper --gradle-version 8.7
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           ./gradlew :app:assembleDebug --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
