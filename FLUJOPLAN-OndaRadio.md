@@ -397,3 +397,7 @@ Se extrajo PLS/M3U a `playlist-resolver.js`, cargado por index.html. El módulo 
 ### Web HLS metadata
 
 Se corrigió el estado pendiente de metadata: `.m3u8` ya no se marca como playlist PLS/M3U y no bloquea el inicio del lector/polling. HLS sigue intacto para el motor. Commits `660899c`, `74f2b1a`. Pendiente prueba de HLS real en Chrome.
+
+### CI web
+
+GitHub Actions `OndaRadio web tests` pasó (`success`, run 8, commit `9793806a`) ejecutando `npm test` en Node 22. Es validación JS, no build Android ni test de reproducción.
