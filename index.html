@@ -547,6 +547,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
 const audio=$("#player"); /* sin crossOrigin: la reproducción manda; el EQ es opcional */
+try{audio.removeAttribute("crossorigin");audio.crossOrigin=null}catch(e){} /* Paso38 limpieza de arranque */
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 async function api(path,timeoutMs){timeoutMs=timeoutMs||7000;let last;const tries=2;
   for(let k=0;k<tries;k++){
@@ -1185,38 +1186,11 @@ function buildPresets(){
   box.innerHTML=Object.keys(EQ_PRESETS).map(n=>`<button type="button" data-preset="${n}" class="${eqState.preset===n?" on":""}">${n}</button>`).join("");
   box.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{const n=b.dataset.preset;eqState.gains=EQ_PRESETS[n].slice();eqState.preset=n;eqState.on=true;saveEq();refreshFaders();buildPresets();applyEqLive(true);drawCurve();drawMiniEq();toast("Preset: "+n+" 🎚️")});
 }
-function ensureCtx(){
-  if(actx)return eqActive;
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-    actx=new AC();eqInput=actx.createGain();eqInput.gain.value=1;
-    let prev=eqInput;
-    const pre=actx.createGain();pre.gain.value=eqState.on?eqDbToLin(eqState.preamp):1;prev.connect(pre);prev=pre;eqNodes.push({type:"preamp",node:pre});
-    EQ_FREQS.forEach((f,i)=>{const fl=actx.createBiquadFilter();fl.type="peaking";fl.frequency.value=f;fl.Q.value=1.1;fl.gain.value=eqState.on?eqState.gains[i]:0;prev.connect(fl);prev=fl;eqNodes.push({type:"band",idx:i,node:fl})});
-    const bass=actx.createBiquadFilter();bass.type="lowshelf";bass.frequency.value=120;bass.gain.value=0;prev.connect(bass);prev=bass;eqNodes.push({type:"bass",node:bass});
-    const treb=actx.createBiquadFilter();treb.type="highshelf";treb.frequency.value=8000;treb.gain.value=0;prev.connect(treb);prev=treb;eqNodes.push({type:"treble",node:treb});
-    const bal=actx.createStereoPanner?actx.createStereoPanner():null;
-    if(bal){prev.connect(bal);prev=bal;eqNodes.push({type:"balance",node:bal})}
-    prev.connect(actx.destination);
-    /* Paso37: crossOrigin SOLO mientras la cadena EQ siga viva y sonando; si falla o no suena, se quita.
-       Antes quedaba puesto para siempre y el navegador rechazaba senales sin ACAO (no sonaba nada). */
-    try{audio.crossOrigin="anonymous"}catch(e){}
-    setTimeout(()=>{ try{ if(!sourceConnected||audio.paused||audio.readyState<2){ audio.crossOrigin=null; } }catch(e){} },2500);
-    let done=false;
-    try{
-      const ms=actx.createMediaElementSource(audio);
-      ms.connect(eqInput);
-      const locked=()=>{if(!done){done=true;eqFailed=true;try{audio.crossOrigin=null;const s2=audio.src;audio.removeAttribute("src");audio.load&&audio.load();if(s2){audio.src=s2;audio.load();const _p=audio.play();if(_p&&_p.catch)_p.catch(()=>{})}}catch(e){}$("#eqNoteWarn").classList.add("show");toast("Esta emisora no pasa por el EQ en la web — tu curva queda guardada en la app")}};
-      ms.addEventListener&&ms.addEventListener("error",locked);
-      setTimeout(()=>{if(audio.readyState<2&&!audio.paused){}},3000);
-      sourceConnected=true;
-    }catch(e){/* already connected or blocked */}
-    eqActive=true;applyEqLive(false);if(typeof vizEnsureAnalyser==="function")vizEnsureAnalyser();return true;
-  }catch(e){return false}
-}
+/* Paso38 EQ WEB DESACTIVADO (prueba): el audio va directo, sin AudioContext ni crossOrigin. Se restaura en la APK. */
+function ensureCtx(){ return false; /* Paso38 desactivado */ }
 let sourceConnected=false;
 function applyEqLive(resume){
-  if(!actx)return;
+  if(!actx)return; /* Paso38: sin cadena web, no-op */
   eqNodes.forEach(n=>{
     try{
       if(n.type==="preamp")n.node.gain.setTargetAtTime(eqState.on?eqDbToLin(eqState.preamp):1,actx.currentTime,0.03);
@@ -1272,10 +1246,8 @@ function openEq(){
   buildFaders();buildPresets();drawCurve();drawMiniEq();refreshDials();
   document.querySelectorAll(".dialCv").forEach(bindDial);
   $("#eqSheet").classList.add("open");$("#eqSheet").setAttribute("aria-hidden","false");
-  // try to route audio (only first time per session chain)
-  if(!actx){ensureCtx()}
-  if(actx&&actx.state==="suspended")actx.resume().catch(()=>{});
-  applyEqLive(true);
+  /* Paso38: abrir el EQ ya NO conecta el audio (sin AudioContext). La curva se guarda; sonará en la APK. */
+  try{ if(audio.crossOrigin) audio.crossOrigin=null; }catch(e){}
 }
 function closeEq(){$("#eqSheet").classList.remove("open");$("#eqSheet").setAttribute("aria-hidden","true");drawMiniEq()}
 
