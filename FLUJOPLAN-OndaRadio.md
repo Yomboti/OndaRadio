@@ -219,3 +219,12 @@ Segunda pasada de PlaybackService y la ruta de reproducción desde MainActivity.
 **Variantes:** el servicio ahora rechaza variantes sin metadatos musicales, URL vacía o duplicadas. El contador de reintentos se restablece en estado READY incluso si la UI no está conectada.
 
 **Estado de validación:** revisión estática del flujo y de las guardas. No se compiló ni se ejecutó en teléfono. No se ha confirmado que SomaFM ni otras emisoras reproduzcan todavía. Pendiente: clasificar errores HTTP (no repetir 403/404 innecesariamente), timeout de flujo congelado, audio focus, pérdida/recuperación de red, ciclo de vida y controles MediaSession.
+
+
+### Conexión UI ↔ MediaSession — 18-12-2026
+
+Hallazgo: MainActivity declaraba ServiceConnection pero nunca asignaba el objeto PlaybackService a su variable service. Los botones de pausa/reanudación y algunas notificaciones de estado dependían de esa variable, así que podían quedar inoperantes aunque los intents de inicio sí llegaran al servicio.
+
+Cambio: conexión reemplazada por SessionToken + MediaController de Media3, creada en onStart y liberada en onStop. La interfaz usa el controlador como Player para consultar, pausar y reanudar; un Player.Listener refleja estado y errores. Se protege la conexión asíncrona frente a la destrucción o salida de la Activity. Se retiró el arranque foreground vacío de onCreate.
+
+Pendiente: probar en el teléfono; confirmar pausa/reanudación, estado al volver a primer plano, notificación y controles externos. El título dinámico de canción en MediaSession/notificación no está implementado ni validado todavía. No se compiló ni se generó APK.
