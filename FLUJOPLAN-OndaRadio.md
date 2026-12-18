@@ -265,3 +265,11 @@ Se añadió `selectionGeneration` en `MainActivity.java` para invalidar resultad
 ### Audio Focus y reproducción en segundo plano — código configurado, pendiente de prueba
 
 `PlaybackService` configura audio focus gestionado por ExoPlayer, pausa al desconectar auriculares (`setHandleAudioBecomingNoisy`) y `WAKE_MODE_LOCAL` para pantalla apagada. Aún no está validado en dispositivo: probar música en segundo plano, llamadas, notificaciones de otras apps, Bluetooth, desconexión de auriculares, bloqueo de pantalla y consumo de batería.
+
+### Lector ICY: cancelación y protección contra metadatos antiguos
+
+Se actualizó `IcyReader` para cerrar la conexión HTTP al cancelar, usar la URL original sin forzar HTTP→HTTPS y cubrir cancelaciones durante la apertura. `MainActivity` ahora invalida callbacks ICY antiguos con `icyGeneration` y comprueba URL exacta además de UUID antes de actualizar canción/género/calidad. Esto protege cambios rápidos de señal dentro de la misma emisora. Código guardado; falta validar en Android real y con servidores HTTP-only.
+
+### Notificación / metadatos MediaSession — pendiente de arquitectura
+
+`applySong()` solo actualiza UI; no llama a `PlaybackService.notifySong()`. `notifySong()` solo guarda variables internas y no actualiza la sesión. `startForegroundNotification()` genera una notificación manual fija, mientras `MediaSessionService` administra su propio sistema de notificaciones. Investigar `MediaNotification.Provider` de Media3 1.4.1 y consolidar notificación, metadatos ICY y polling externo en una sola arquitectura. No usar APIs inexistentes como `Player.setMediaMetadata`.
