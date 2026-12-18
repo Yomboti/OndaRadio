@@ -272,14 +272,25 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
         }
     }
 
-    static double frequencyResponseDb(Band[] bands, float preampDb,
-                                      boolean enabled, int sampleRate, double frequencyHz) {
-        if (!enabled || sampleRate <= 0) return 0.0;
-        double frequency = Math.max(10.0, Math.min(sampleRate * 0.45, frequencyHz));
-        double magnitude = Math.pow(10.0, clamp(preampDb, -24f, 12f) / 20.0);
-        if (bands != null) {
-            for (Band band : bands) {
-                for (Coefficients coefficients : buildAll(band, sampleRate)) {
+    static final class ResponseModel {
+        private final Coefficients[][] filters;
+        private final float preampDb;
+        private final boolean enabled;
+        private final int sampleRate;
+
+        ResponseModel(Coefficients[][] filters, float preampDb, boolean enabled, int sampleRate) {
+            this.filters=filters;
+            this.preampDb=preampDb;
+            this.enabled=enabled;
+            this.sampleRate=sampleRate;
+        }
+
+        double responseDb(double frequencyHz) {
+            if (!enabled || sampleRate <= 0) return 0.0;
+            double frequency = Math.max(10.0, Math.min(sampleRate * 0.45, frequencyHz));
+            double magnitude = Math.pow(10.0, clamp(preampDb, -24f, 12f) / 20.0);
+            for (Coefficients[] filter : filters) {
+                for (Coefficients coefficients : filter) {
                     double w = 2.0 * Math.PI * frequency / sampleRate;
                     double z1r = Math.cos(w), z1i = -Math.sin(w);
                     double z2r = Math.cos(2.0*w), z2i = -Math.sin(2.0*w);
@@ -291,9 +302,27 @@ public final class ParametricEqAudioProcessor extends BaseAudioProcessor {
                     if (denominator > 1.0e-12) magnitude *= Math.hypot(nr,ni)/denominator;
                 }
             }
+            if (magnitude <= 1.0e-12) return -48.0;
+            return Math.max(-48.0, Math.min(24.0, 20.0*Math.log10(magnitude)));
         }
-        if (magnitude <= 1.0e-12) return -48.0;
-        return Math.max(-48.0, Math.min(24.0, 20.0*Math.log10(magnitude)));
+    }
+
+    static ResponseModel createResponseModel(Band[] bands, float preampDb,
+                                              boolean enabled, int sampleRate) {
+        ArrayList<Coefficients[]> filters = new ArrayList<>();
+        if (enabled && bands != null && sampleRate > 0) {
+            for (Band band : bands) {
+                ArrayList<Coefficients> built = buildAll(band, sampleRate);
+                filters.add(built.toArray(new Coefficients[0]));
+            }
+        }
+        return new ResponseModel(filters.toArray(new Coefficients[0][]),
+                preampDb, enabled, sampleRate);
+    }
+
+    static double frequencyResponseDb(Band[] bands, float preampDb,
+                                      boolean enabled, int sampleRate, double frequencyHz) {
+        return createResponseModel(bands,preampDb,enabled,sampleRate).responseDb(frequencyHz);
     }
 
     private static ArrayList<Coefficients> buildAll(Band band, int rate) {
