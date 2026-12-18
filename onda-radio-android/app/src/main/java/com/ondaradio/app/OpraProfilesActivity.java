@@ -35,6 +35,7 @@ import java.util.Map;
 /** Busca local de perfiles OPRA; la base se descarga una vez y queda en almacenamiento privado. */
 public class OpraProfilesActivity extends Activity {
     private static final String DATABASE_URL = "https://opra.roonlabs.net/database_v1.jsonl";
+    private static final String GITHUB_RAW_URL = "https://raw.githubusercontent.com/opra-project/OPRA/main/dist/database_v1.jsonl";
     private static final String REPOSITORY_URL = "https://github.com/opra-project/OPRA";
     private static final String LOGO_URL =
             "https://raw.githubusercontent.com/opra-project/OPRA/main/images/repository_header_logo.png";
@@ -158,16 +159,33 @@ public class OpraProfilesActivity extends Activity {
     }
 
     private void downloadDatabase(File destination) throws Exception {
+        Exception mirrorFailure;
+        try {
+            downloadFromUrl(DATABASE_URL, destination);
+            return;
+        } catch (Exception e) {
+            mirrorFailure = e;
+        }
+        try {
+            // Respaldo excepcional: solo si el espejo recomendado no responde.
+            downloadFromUrl(GITHUB_RAW_URL, destination);
+        } catch (Exception fallbackFailure) {
+            throw new Exception("Espejo OPRA: " + mirrorFailure.getMessage()
+                    + " · respaldo GitHub: " + fallbackFailure.getMessage(), fallbackFailure);
+        }
+    }
+
+    private void downloadFromUrl(String sourceUrl, File destination) throws Exception {
         File temp = new File(destination.getParentFile(),"database_v1.jsonl.part");
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(DATABASE_URL).openConnection();
+            connection = (HttpURLConnection) new URL(sourceUrl).openConnection();
             connection.setConnectTimeout(20000);
             connection.setReadTimeout(45000);
             connection.setInstanceFollowRedirects(true);
             connection.setRequestProperty("User-Agent","OndaRadio/1.0 (OPRA profile browser)");
             int code = connection.getResponseCode();
-            if (code < 200 || code >= 300) throw new Exception("HTTP " + code + " desde el espejo OPRA.");
+            if (code < 200 || code >= 300) throw new Exception("HTTP " + code + " desde " + sourceUrl);
             long declared = connection.getContentLength();
             if (declared > 50L * 1024L * 1024L) throw new Exception("La base supera el límite de seguridad de 50 MB.");
             long written = 0;
@@ -182,7 +200,7 @@ public class OpraProfilesActivity extends Activity {
                 }
                 output.getFD().sync();
             }
-            if (written < 10000) throw new Exception("La respuesta del servidor no parece una base OPRA válida.");
+            if (written < 10000) throw new Exception("La respuesta no parece una base OPRA válida.");
             File backup = new File(destination.getParentFile(),"database_v1.jsonl.bak");
             if (backup.exists()) backup.delete();
             boolean hadOld = destination.exists();
