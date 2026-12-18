@@ -1788,6 +1788,7 @@ public class MainActivity extends Activity {
     // ======================= sheet / varios =======================
 
     private void openSheet() {
+        updateSleepTimerLabel();
         sheetOpen = true;
         sheet.setVisibility(View.VISIBLE);
         sheet.bringToFront();
@@ -1809,10 +1810,11 @@ public class MainActivity extends Activity {
                     intent.setAction(PlaybackService.ACTION_SET_SLEEP_TIMER);
                     intent.putExtra(PlaybackService.EXTRA_SLEEP_MINUTES, minutes[which]);
                     startService(intent);
-                    updateSleepTimerLabel();
                     if (minutes[which] > 0) {
+                        sleepTimerButton.setText("Temporizador · " + minutes[which] + " min");
                         toast("La radio se pausará en " + minutes[which] + " minutos.");
                     } else {
+                        sleepTimerButton.setText("Temporizador de sueño");
                         toast("Temporizador desactivado.");
                     }
                 })
