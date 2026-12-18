@@ -261,3 +261,7 @@ Se añadió `selectionGeneration` en `MainActivity.java` para invalidar resultad
 ### Metadatos de canción en notificación/pantalla bloqueada — pendiente
 
 `PlaybackService.notifySong()` solo conserva el título en variables internas; no actualiza explícitamente la metadata del `Player`/`MediaSession`. Investigar el mecanismo compatible con Media3 1.4.1 para publicar metadatos ICY y metadatos externos sin reiniciar el stream. Verificar con `Player.Listener.onMetadata`/`onMediaMetadataChanged` y pruebas reales antes de marcarlo como resuelto.
+
+### Audio Focus y reproducción en segundo plano — código configurado, pendiente de prueba
+
+`PlaybackService` configura audio focus gestionado por ExoPlayer, pausa al desconectar auriculares (`setHandleAudioBecomingNoisy`) y `WAKE_MODE_LOCAL` para pantalla apagada. Aún no está validado en dispositivo: probar música en segundo plano, llamadas, notificaciones de otras apps, Bluetooth, desconexión de auriculares, bloqueo de pantalla y consumo de batería.
