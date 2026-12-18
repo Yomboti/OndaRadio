@@ -48,3 +48,11 @@ No declarar terminado un módulo solo porque existe una clase o una pantalla. Ca
 - Hallazgo de arquitectura: MainActivity todavía es propietaria del lector ICY y del polling de canciones, mientras PlaybackService ya publica metadata y carátulas en MediaSession/notificación. El servicio debe asumir los lectores para que sigan vivos al destruirse la Activity. La migración requiere invalidación por generación y una única instancia por URL activa; no se debe duplicar el lector actual.
 - Se corrigió el workflow final para usar el SDK Android preinstalado del runner y evitar la acción de setup que ya había dado problemas. Sigue siendo manual y exige aprobación final.
 - Estas modificaciones no se han compilado ni ejecutado en el dispositivo. La presencia de pruebas no significa que ya hayan pasado.
+
+
+### Continuidad de metadatos — ICY en PlaybackService
+- `PlaybackService` ahora crea y posee el lector ICY asociado a la URL que realmente reproduce, lo detiene al cambiar de estación/variante y al destruirse el servicio.
+- Los callbacks se validan mediante generación, identidad de estación y URL activa antes de publicar la canción.
+- `MainActivity` dejó de crear su propio `IcyReader`. Consume los cambios de metadata publicados por `MediaController`, evitando dos conexiones ICY simultáneas y manteniendo el lector independiente del ciclo de vida de la pantalla.
+- El polling HTTP de API/status continúa temporalmente en `MainActivity`; todavía debe trasladarse al servicio antes de considerar terminada la migración de metadatos.
+- No se ha compilado ni ejecutado JUnit después de estos cambios. El audio y el flujo ICY deben probarse en el Xiaomi.
