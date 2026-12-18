@@ -1972,6 +1972,7 @@ public class MainActivity extends Activity {
                     long sec = (System.currentTimeMillis() - playStartAt) / 1000;
                     pillCur.setText(fmtTime(sec) + " · ∞");
                 }
+                updateSleepTimerLabel();
                 ui.postDelayed(this, 1000);
             }
         };
