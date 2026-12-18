@@ -182,8 +182,7 @@ public class MainActivity extends Activity {
             selectionGeneration++;
             if (stNameView != null) stNameView.setText("📻 " + active.name);
             renderQuality();
-            startIcy(active);
-            startSongPoll(active);
+            startMetadataReaders(active);
         }
     };
 
@@ -880,8 +879,7 @@ public class MainActivity extends Activity {
             svc.putExtra(PlaybackService.EXTRA_VARIANTS, urls);
         }
         // st ya contiene la URL final (stream directo), nunca la URL .pls/.m3u.
-        startIcy(st);
-        startSongPoll(st);
+        startMetadataReaders(st);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
 
@@ -1122,6 +1120,17 @@ public class MainActivity extends Activity {
     }
 
     // ======================= titulo en vivo =======================
+
+    private void startMetadataReaders(Station st) {
+        if (st == null || isPlsOrM3uNotHls(st.effectiveUrl())) {
+            stopIcy();
+            if (songPollThread != null) songPollThread.interrupt();
+            songPollThread = null;
+            return;
+        }
+        startIcy(st);
+        startSongPoll(st);
+    }
 
     private void startIcy(Station st) {
         stopIcy();
