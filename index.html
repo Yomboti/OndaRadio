@@ -752,7 +752,7 @@ function playWithModes39(urlOrSt, selection){
           renderQuality();
         }
         playStationRB46(Object.assign({}, urlOrSt, {url_resolved:u2, url:u2}));
-      }).catch(()=>{_rbE("No se pudo resolver la lista de señales.");toast("No se pudo resolver la lista de esta emisora.");});
+      }).catch(()=>{if(!isCurrentSelection())return;_rbE("No se pudo resolver la lista de señales.");toast("No se pudo resolver la lista de esta emisora.");});
       return;
     }
     playStationRB46(urlOrSt);
@@ -1235,7 +1235,7 @@ function renderQuality(){
   if(uniq.length<=1){
     const s=uniq[0]||current||{};
     box.innerHTML=`<button type="button" class="qbtn on" disabled>${qualityNum(s)}</button><button type="button" class="qbtn" id="qReloadBtn" title="Buscar calidades">↻</button>`;
-    const rb=$("#qReloadBtn"); if(rb&&!rb._w){rb._w=1; rb.onclick=async()=>{rb.textContent="…"; variantsLoading=true; siblingList=null; try{await loadVariants(current)}catch(e){} variantsLoading=false; renderQuality(); if(pickStartQuality)pickStartQuality(); renderQuality();}};
+    const rb=$("#qReloadBtn"); if(rb&&!rb._w){rb._w=1; rb.onclick=async()=>{const _reloadSelection=stationSelectionGeneration,_reloadStation=current;rb.textContent="…"; variantsLoading=true; siblingList=null; try{await loadVariants(_reloadStation,_reloadSelection)}catch(e){} if(_reloadSelection!==stationSelectionGeneration)return; variantsLoading=false; renderQuality(); if(pickStartQuality)pickStartQuality(); renderQuality();};
     return;
   }
   box.innerHTML=uniq.map(s=>`<button type="button" class="qbtn${streamKey(s.url_resolved||s.url)===curKey?" on":""}" data-qurl="${escapeHtml(s.url_resolved||s.url)}">${qualityNum(s)}</button>`).join("");
