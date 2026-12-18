@@ -444,7 +444,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void loadParametricEqSettings() {
         String saved = getSharedPreferences("ondaradio", MODE_PRIVATE)
-                .getString("eq_parametric", "{\\"enabled\\":false,\\"preampDb\\":0,\\"bands\\":[]}");
+                .getString("eq_parametric", "{\"enabled\":false,\"preampDb\":0,\"bands\":[]}");
         applyParametricEqJson(saved, false);
     }
 
@@ -496,7 +496,7 @@ public class PlaybackService extends MediaSessionService {
         if (!parametricEqEnabled) return;
         try {
             String saved = getSharedPreferences("ondaradio", MODE_PRIVATE)
-                    .getString("eq_parametric", "{\\"enabled\\":false,\\"preampDb\\":0,\\"bands\\":[]}");
+                .getString("eq_parametric", "{\"enabled\":false,\"preampDb\":0,\"bands\":[]}");
             JSONObject root = new JSONObject(saved);
             root.put("enabled", false);
             applyParametricEqJson(root.toString(), true);
