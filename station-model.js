@@ -50,7 +50,7 @@
     const station = normalizeStation(input);
     if (!station) return "";
     const url = station.streamUrl || station.url || "";
-    const match = url.match(/-(\\d+)-(mp3|aac)(?:$|[/?#])/i);
+    const match = url.match(/-(\d+)-(mp3|aac)(?:$|[/?#])/i);
     const codec = (match ? match[2] : station.codec).toUpperCase().replace("AAC+", "AAC");
     const bitrate = match ? Number(match[1]) : station.bitrate;
     if (!codec && !bitrate && !station.hls) return "url:" + url.toLowerCase();
