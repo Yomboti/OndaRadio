@@ -817,15 +817,10 @@ async function fetchJSON(url,ms){
   try{const r=await fetch(url,ctl?{signal:ctl.signal}:undefined); if(h)clearTimeout(h); if(!r.ok)throw new Error(r.status); return await r.json()}
   catch(e){if(h)clearTimeout(h); throw e}
 }
-/* Paso41: SomaFM ya no inventa ice1 URLs (404 real). Cada canal trae su playlist oficial
-   (https://api.somafm.com/<canal><calidad>.pls) con File1..N reales (ice2/ice4/ice5/ice6).
-   Guardamos esa playlist como url_resolved: el resolver interno la abre al tocar la emisora
-   y elige la senal real; las alternativas (otros ice) quedan como variantes de calidad. */
+/* SomaFM: conservar exactamente la playlist oficial que entrega channels.json.
+   Sus entradas FileN contienen servidores reales; no construir hosts ni variantes ice*.
+   El resolver convierte la playlist en la señal directa y sus alternativas verificadas. */
 function somaPlsUrl(pl){ return (pl&&pl.url)||""; }
-function somaIceUrl(id,fmt){ /* compat: ya no se usa para construir senales; queda por si algun guardado viejo la trae */
-  const m={"mp3":"128-mp3","aac":"256-aac","aacp":"64-aac"}; const suf=m[(fmt||"").toLowerCase()]||"128-mp3";
-  return "https://ice1.somafm.com/"+id+"-"+suf;
-}
 
 /* Política común: solo música; bloquea también cualquier señal con temática religiosa. */
 function isNonMusicStation(s){
