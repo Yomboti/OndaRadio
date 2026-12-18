@@ -523,6 +523,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="content-policy.js"></script>
 <script src="playlist-resolver.js"></script>
 <script src="station-model.js"></script>
+<script src="catalog-query.js"></script>
 <script src="catalog-service.js"></script>
 <script src="radio-browser-adapter.js"></script>
 <script src="station-adapters.js"></script>
@@ -793,7 +794,7 @@ function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
 function buildGenres(){$("#genreChips").innerHTML=GENRES.map(g=>`<button type="button" class="chip${g[0]===genre?" on":""}" data-g="${g[0]}">${g[1]}</button>`).join("");document.querySelectorAll("#genreChips .chip").forEach(c=>c.onclick=()=>{genre=c.dataset.g;shownOnlyFavs=(genre==="fav");buildGenres();load()})}
 async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${c.name}">${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString()})</option>`).join("")}catch(e){}}
-function currentParams(){const p=new URLSearchParams();p.set("hidebroken","true");p.set("limit","80");p.set("order",$("#sortSel").value);if($("#sortSel").value!=="name")p.set("reverse","true");const q=$("#q").value.trim(),ct=$("#countrySel").value;let mode="topvote";if(q||ct||(genre&&genre!=="fav")){mode="search";if(q)p.set("name",q);if(ct)p.set("country",ct);if(genre&&genre!=="fav"){p.set("tag",genre);p.set("tagExact","false")}}return{mode,qs:p.toString()}}
+function currentParams(){return window.OndaCatalogQuery.buildCatalogQuery({query:$("#q").value,country:$("#countrySel").value,genre:genre,sort:$("#sortSel").value})}
 
 /* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
    Orden POR CANTIDAD: 1) Radio Browser (69.456) de1/de2/all/nl1
