@@ -1038,8 +1038,13 @@ public class MainActivity extends Activity {
             controller.pause();
             if (playBtn != null) playBtn.setText("▶");
         } else {
-            // Si la sesión aún no tiene una señal cargada, vuelve a enviar la estación.
-            if (controller.getCurrentMediaItem() == null && current != null) {
+            // Si una señal agotó variantes o el watchdog la detuvo,
+            // volver a iniciar la emisora completa en vez de pedir play() sobre IDLE.
+            if (current != null && (controller.getPlayerError() != null
+                    || controller.getPlaybackState() == Player.STATE_IDLE
+                    || controller.getPlaybackState() == Player.STATE_ENDED)) {
+                playStation(current);
+            } else if (controller.getCurrentMediaItem() == null && current != null) {
                 playInternal(current, current.effectiveUrl());
             } else {
                 controller.play();
