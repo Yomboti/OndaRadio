@@ -814,6 +814,8 @@ public class MainActivity extends Activity {
         svc.putExtra(PlaybackService.EXTRA_NAME, st.name);
         svc.putExtra(PlaybackService.EXTRA_URL, st.effectiveUrl());
         svc.putExtra(PlaybackService.EXTRA_UUID, st.uuid);
+        svc.putExtra(PlaybackService.EXTRA_TAGS, st.tags);
+        svc.putExtra(PlaybackService.EXTRA_HOMEPAGE, st.homepage);
         svc.putExtra(PlaybackService.EXTRA_HLS, st.hls);
         if (vars != null && !vars.isEmpty()) {
             ArrayList<String> urls = new ArrayList<>();
