@@ -101,6 +101,8 @@ public class MainActivity extends Activity {
     private boolean variantsLoading = false;
     // Token monotónico: invalida resoluciones y búsquedas asíncronas de selecciones anteriores.
     private long selectionGeneration = 0;
+    // Evita que una búsqueda anterior sustituya el catálogo de filtros más recientes.
+    private long stationSearchGeneration = 0;
     // Token independiente para invalidar callbacks ICY ya encolados al cambiar de señal.
     private long icyGeneration = 0;
 
@@ -566,6 +568,7 @@ public class MainActivity extends Activity {
     // ======================= lista =======================
 
     private void loadStations() {
+        final long generation = ++stationSearchGeneration;
         if (loadingBar != null) loadingBar.setVisibility(View.VISIBLE);
         if (countText != null) countText.setText("Escaneando emisoras…");
         if (onlyFavs) {
@@ -580,6 +583,7 @@ public class MainActivity extends Activity {
         }
         repo.searchStations(query, genreTag, countryName, 80, new RadioBrowserRepository.Callback<List<Station>>() {
             @Override public void onResult(List<Station> result) {
+                if (generation != stationSearchGeneration) return;
                 stations = result != null ? result : new ArrayList<>();
                 sortStations();
                 adapter.setStations(stations);
@@ -587,6 +591,7 @@ public class MainActivity extends Activity {
             }
 
             @Override public void onError(Exception e) {
+                if (generation != stationSearchGeneration) return;
                 finishLoad();
                 if (stations.isEmpty()) {
                     countText.setText("Sin conexión con el directorio — revisa tu internet y toca Buscar");
@@ -793,6 +798,7 @@ public class MainActivity extends Activity {
                     current = ns;
                     playInternal(ns, w);
                     startIcy(ns);
+                    startSongPoll(ns);
                 });
             }
         };
@@ -921,7 +927,8 @@ public class MainActivity extends Activity {
             final List<Station> fin = dedupByKey(sibs);
             // asegurar que la actual esta
             ui.post(() -> {
-                if (!sameStation(current, st)) return;
+                if (generation != selectionGeneration || !sameStation(current, st)
+                        || current == null || !st.effectiveUrl().equals(current.effectiveUrl())) return;
                 siblingList = fin;
                 variantsLoading = false;
                 renderQuality();
@@ -1066,6 +1073,7 @@ public class MainActivity extends Activity {
         playInternal(s, s.effectiveUrl());
         renderQuality();
         startIcy(s);
+        startSongPoll(s);
         toast("Señal: " + qualityLabel(s) + " 🔊");
     }
 
@@ -1131,7 +1139,8 @@ public class MainActivity extends Activity {
         if (songPollThread != null) songPollThread.interrupt();
         songPollThread = new Thread(() -> {
             // Primera pasada inmediata + cada 20s. El hilo pertenece a una estación.
-            while (!Thread.currentThread().isInterrupted() && sameStation(current, st)) {
+            while (!Thread.currentThread().isInterrupted() && sameStation(current, st)
+                    && current != null && st.effectiveUrl().equals(current.effectiveUrl())) {
                 pollSongOnce(st);
                 try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
             }
@@ -1221,7 +1230,7 @@ public class MainActivity extends Activity {
 
     private String pollSongViaStatus(Station st) {
         try {
-            URL u = new URL(IcyReader.icyHttpsUrl(st.effectiveUrl()));
+            URL u = new URL(st.effectiveUrl());
             String base = u.getProtocol() + "://" + u.getAuthority();
             // Icecast status-json.xsl por mount exacto
             String text = repo.getText(base + "/status-json.xsl");
