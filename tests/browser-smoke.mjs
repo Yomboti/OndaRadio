@@ -34,7 +34,8 @@ await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
 let browser;
 try {
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
+  // Emula un móvil táctil cercano al tamaño de pantalla del dispositivo de referencia.
+  const context = await browser.newContext({ viewport: { width: 393, height: 873 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
     window.__mockAudioCalls = [];
     window.__mockAudioInstances = [];
