@@ -526,3 +526,6 @@ Siguientes tareas Android:
 3. Validar la cadena de audio EQ gráfico/paramétrico, persistencia y exclusión mutua.
 4. Completar pruebas unitarias de playlist, política musical y DSP; después revisar grabación y permisos.
 5. Preparar matriz de pruebas en Xiaomi Mi 10T Pro sin afirmar validación física hasta instalar y probar la APK autorizada.
+
+- Revisión adicional del flujo final `.github/workflows/build-apk.yml`: se eliminó `android-actions/setup-android@v3`, que contradice el diagnóstico histórico de fallo de esa acción. Ahora usa el SDK preinstalado del runner, configura `ANDROID_HOME/ANDROID_SDK_ROOT` y solo instala componentes faltantes si encuentra `sdkmanager`. El workflow sigue siendo manual y exige `final_approval=true`; no se ha ejecutado.
+- Los campos `current` y `metadataPollGeneration` son ahora `volatile` para que el hilo de sondeo vea los cambios de selección hechos en el hilo principal.
