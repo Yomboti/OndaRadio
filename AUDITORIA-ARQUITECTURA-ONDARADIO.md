@@ -611,3 +611,13 @@ La función `isPlayableStation()` exige una URL HTTP(S) y aplica `OndaContentPol
 Commits de esta etapa: `a1ec937a` (módulo), `ccd31998` (tests), `f7f2933e` (integración web), `837743da` (precache PWA) y `a219e16a` (CI syntax check). El workflow web para `a219e16a` fue observado en estado `queued`; todavía no declarar los tests aprobados hasta obtener su conclusión final.
 
 Limitación: este paso normaliza el modelo y centraliza la admisión, pero aún no separa el catálogo completo ni el motor de reproducción del `index.html`. No se ha probado en navegador ni en GitHub Pages.
+
+## Servicio de catálogo desacoplado — 18-12-2026
+
+Se añadió `catalog-service.js` y se integró en `index.html`. La función `loadCatalog()` recibe las funciones de consulta primaria y fallback por inyección, aplica reintentos configurables, normaliza con `station-model.js` y filtra mediante la política musical central. Devuelve fuente y emisoras para que la UI solo presente resultados. La carga de Radio Browser, los reintentos y el cambio a fuentes alternativas dejaron de estar escritos directamente dentro de la función de interfaz `load()`.
+
+Se añadieron cinco pruebas Node: respuesta primaria, reintento, fallback después de fallo, rechazo de emisoras no musicales/no verificadas y conservación del comportamiento cuando la respuesta primaria es una lista vacía. Se añadió comprobación `node --check catalog-service.js` a `npm test`, y el Service Worker precachea el módulo.
+
+Commits: `e8a4d855` (servicio), `45cda9fb` (tests), `607f4343` (integración), `3391e119` (precache), `532b3c40` (configuración CI). GitHub Actions run 100 para el commit `532b3c40` quedó en estado `queued` al actualizar este documento; esperar resultado antes de marcarlo aprobado.
+
+Pendiente: prueba real con endpoints Radio Browser/laut.fm/SomaFM, comprobar equivalencia de resultados y errores en Chrome Android, y extraer los adaptadores de cada fuente. El catálogo está parcialmente modularizado; la UI y el reproductor siguen dentro del monolito.
