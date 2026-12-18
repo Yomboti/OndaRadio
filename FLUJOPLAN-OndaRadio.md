@@ -327,3 +327,5 @@ Commits de implementación: 054c56e, 289d46a y 0a2ab5c. Estado: guardado/releíd
 En index.html se eliminó el constructor obsoleto de hosts SomaFM ice1. El monolito conserva las playlists oficiales de channels.json y no inventa servidores. Se añadió estado de URL de metadatos resuelta/pending, se evita consultar playlists como streams, se normaliza el ID SomaFM y se reinician ICY/polling al cambiar calidad o resolver playlists. Se evita apuntar ICY a una URL alternativa cuando la reproducción ya sigue una señal directa distinta.
 
 Commits: 122ede8, 4f779c3, b78567c. Revisión estática únicamente; no se probó en Chrome ni se desplegó. La reconstrucción modular y el Service Worker siguen pendientes conforme a ARQUITECTURA-WEB-PWA-ONDARADIO.md.
+
+La MediaSession también recibe un SessionActivity PendingIntent explícito a MainActivity para que tocar el contenido de la notificación abra la aplicación. Guardado; falta comprobarlo en Android 12.
