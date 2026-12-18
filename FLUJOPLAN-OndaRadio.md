@@ -136,7 +136,7 @@ La decisión vigente sustituye el enfoque anterior de «web terminada y APK desp
 - Poweramp es la referencia principal de diseño/audio; RadioDroid/Radio Browser es la referencia de descubrimiento y organización de emisoras.
 - Regla permanente: solo emisoras musicales. Exclusión total de religión en cualquier forma, además de noticias, deportes, debates, podcasts, comedia y programas hablados.
 - La web actual se conserva como referencia y banco de pruebas, no como diseño final. No borrar funciones útiles sin inventariarlas y validar reemplazos.
-- No compilar ni generar APK intermedios. La compilación se reserva para el hito final autorizado.
+- La compilación está autorizada durante el desarrollo cuando aporte valor; ejecutarla manualmente y respetar los límites de GitHub Actions.
 
 ### Auditoría inicial del repositorio (18-12-2026)
 
@@ -529,3 +529,29 @@ Siguientes tareas Android:
 
 - Revisión adicional del flujo final `.github/workflows/build-apk.yml`: se eliminó `android-actions/setup-android@v3`, que contradice el diagnóstico histórico de fallo de esa acción. Ahora usa el SDK preinstalado del runner, configura `ANDROID_HOME/ANDROID_SDK_ROOT` y solo instala componentes faltantes si encuentra `sdkmanager`. El workflow sigue siendo manual y exige `final_approval=true`; no se ha ejecutado.
 - Los campos `current` y `metadataPollGeneration` son ahora `volatile` para que el hilo de sondeo vea los cambios de selección hechos en el hilo principal.
+
+
+## Continuidad Android — autorización de compilación y ciclo de vida de metadatos (18-12-2026)
+
+### Política actualizada
+El usuario autorizó expresamente compilar durante el desarrollo, sin esperar al cierre de todo el alcance, respetando los límites de GitHub Actions. Esta autorización sustituye las instrucciones anteriores de no compilar hasta el hito final. La ejecución debe seguir siendo manual, con aprobación explícita, y no implica permiso automático para fusionar o publicar.
+
+### Auditoría del ciclo de vida (rama work/ondaradio-audit-2026-12-18, commit a081cf08a6db135f113ab1a3d11b743c10dbb84f)
+- Confirmado en el código: PlaybackService posee ExoPlayer, MediaSession, metadata del MediaItem, carátula de notificación y descarga de artwork.
+- Confirmado en el código: MainActivity inicia IcyReader y el hilo song-poll. En onDestroy() llama stopIcy() y stopSongPoll().
+- Riesgo de diseño: si Android destruye MainActivity mientras PlaybackService sigue reproduciendo, se cancelan los lectores de metadata. El servicio puede seguir con audio, pero ya no recibir títulos ICY ni polling.
+- El servicio ya tiene notifySong(), updateMediaMetadata() y updateNotificationArtwork(); por tanto, es el destino natural para centralizar los lectores.
+- La migración debe cubrir ICY y polling, no solo ICY. Debe usar la URL real de reproducción (incluidas variantes después de failover), un token de generación, cierre de conexiones al cambiar estación y un solo lector por flujo.
+- MainActivity debe convertirse en consumidora de metadata del MediaController, sin iniciar conexiones duplicadas ni ser dueña de hilos que afectan a la reproducción en segundo plano.
+- No se ha modificado todavía el motor de audio ni migrado los lectores. Se evita un cambio parcial que deje duplicados o callbacks referenciando una Activity destruida.
+
+### Siguiente bloque de implementación
+1. Diseñar un componente de metadata independiente del ciclo de vida de Activity, ejecutado y poseído por PlaybackService.
+2. Migrar ICY con validación de generación y URL activa; notificar canción y datos de flujo al servicio.
+3. Migrar polling API/status al mismo propietario, preservando SomaFM, Radio Paradise, laut.fm, Icecast y SHOUTcast.
+4. Publicar metadata/carátulas desde MediaSession y reconstruir la interfaz al reconectar MediaController.
+5. Añadir pruebas de generación, cambio rápido de emisora, failover y destrucción/recreación de Activity.
+6. Ejecutar build y JUnit en GitHub Actions cuando el cambio sea coherente; luego probar en el Xiaomi.
+
+### Validación real
+La aplicación Android fue reportada por el usuario como funcionando bien hasta el momento, sin los fallos de reproducción observados en la web. Es una observación favorable del usuario, no una certificación de todos los casos ni de estos cambios de auditoría. No atribuir al dispositivo pruebas que no se hayan realizado.
