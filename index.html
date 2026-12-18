@@ -393,7 +393,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   <div class="chips" id="genreChips" data-zid="genres"></div>
   <div class="frow">
     <select id="countrySel" data-zid="country" aria-label="País"><option value="">🌍 Todos los países</option></select>
-    <select id="qualitySel" data-zid="quality" aria-label="Calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">Excelente · 256 kbps+</option><option value="192">Alta · 192+</option><option value="128">Buena · 128+</option><option value="64">Media · 64+</option></select>
+    <select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">256 kbps (246–266)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="64">64 kbps (54–74)</option></select>
     <select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">🎵 MP3 / AAC / todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select>
     <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
   </div>
@@ -540,6 +540,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 <script src="state-store.js"></script>
 <script src="station-state.js"></script>
 <script src="web-playback-engine.js"></script>
+<script src="quality-policy.js"></script>
 <script src="playback-recovery.js"></script>
 <script src="playback-coordinator.js"></script>
 <script src="pwa-ui.js"></script>
