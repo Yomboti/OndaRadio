@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
     private String songTitle = "";
     private String songArtist = "";
     private String songSource = "";
+    private String currentArtworkUrl = "";
     private boolean bestQualityPref = false;
     private boolean variantsLoading = false;
     // Token monotónico: invalida resoluciones y búsquedas asíncronas de selecciones anteriores.
@@ -183,6 +184,7 @@ public class MainActivity extends Activity {
             if (stNameView != null) stNameView.setText("📻 " + active.name);
             renderQuality();
             startMetadataReaders(active);
+            if (!songTitle.isEmpty()) sendNowPlayingMetadata(songTitle, songArtist, currentArtworkUrl);
         }
     };
 
@@ -224,6 +226,9 @@ public class MainActivity extends Activity {
                 controller = connected;
                 controller.addListener(controllerListener);
                 if (playBtn != null) playBtn.setText(controller.isPlaying() ? "⏸" : "▶");
+                if (current != null && !songTitle.isEmpty()) {
+                    sendNowPlayingMetadata(songTitle, songArtist, currentArtworkUrl);
+                }
             } catch (Exception e) {
                 if (controllerFuture == future) controller = null;
                 android.util.Log.e("OndaRadio", "No se pudo conectar con MediaSession", e);
@@ -743,6 +748,7 @@ public class MainActivity extends Activity {
         songTitle = "";
         songArtist = "";
         songSource = "";
+        currentArtworkUrl = "";
         songTitleView.setText("En vivo");
         songArtistView.setText("Buscando qué suena ahora…");
         songSrcView.setText("");
@@ -1328,6 +1334,7 @@ public class MainActivity extends Activity {
             songArtist = parts[0];
             songTitle = parts[1];
             songSource = src;
+            currentArtworkUrl = "";
             if (songTitleView != null) songTitleView.setText(songTitle.isEmpty() ? "En vivo" : songTitle);
             if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist);
             if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
@@ -1387,7 +1394,7 @@ public class MainActivity extends Activity {
     }
 
     private void sendNowPlayingMetadata(String title, String artist, String artworkUrl) {
-        if (current == null) return;
+        if (current == null || controller == null || controller.getCurrentMediaItem() == null) return;
         Intent update = new Intent(this, PlaybackService.class);
         update.setAction(PlaybackService.ACTION_UPDATE_METADATA);
         update.putExtra(PlaybackService.EXTRA_META_TITLE, title);
@@ -1434,6 +1441,7 @@ public class MainActivity extends Activity {
                             && sameStation(current, expectedStation) && current != null
                             && expectedStation.effectiveUrl().equals(current.effectiveUrl())) {
                         setArt(fin);
+                        currentArtworkUrl = fin;
                         sendNowPlayingMetadata(songTitle, songArtist, fin);
                     }
                 });
