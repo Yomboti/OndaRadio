@@ -404,3 +404,11 @@ Del usuario, para guiar el diseño de la app:
 ## Estado real de validación
 
 Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No se ejecutó Gradle, no se compiló APK, no se ejecutaron pruebas automatizadas, no se probó el Xiaomi Mi 10T Pro, no se comprobó audio, notificación, carátulas ni PWA y no se desplegó la web. La corrección de SomaFM queda pendiente de prueba real en el teléfono.
+
+
+## Continuación de trabajo — 18-12-2026 (sin compilar)
+
+- Ecualizador Android: se corrigió un error de inicialización en EqualizerActivity. Antes, al abrir la pantalla, el Spinner seleccionaba Plano y podía reemplazar las bandas personalizadas leídas de SharedPreferences. Ahora abre en Personalizado y descarta el primer evento de inicialización. Commit: e4ebc7f.
+- Carátulas Android: setArt() ahora captura artworkGeneration y verifica estación/URL antes de pintar una descarga asíncrona. downloadBitmap() desconecta HttpURLConnection en finally y reduce la imagen con inSampleSize=2. Commit: 45a7729.
+- PWA: se añadió sw.js con caché versionada del shell, navegación network-first y caché limitada a recursos estáticos del mismo origen. La ruta de fetch excluye expresamente medios, audio, streams y respuestas JSON/API. index.html registra el SW solo bajo HTTPS. Commits: c7f3451 y 7ed4a98.
+- No se ejecutó Node, navegador, Gradle ni pruebas en teléfono. El Service Worker está escrito pero no instalado/probado en Chrome. El EQ no está validado audiblemente. No se compiló APK ni se desplegó la web.
