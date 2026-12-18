@@ -53,7 +53,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.Executors;
 
 /**
  * OndaRadio Android (Paso 48+): misma interfaz probada en la web, motor nativo.
@@ -739,10 +738,10 @@ public class MainActivity extends Activity {
                         List<Station> alts = new ArrayList<>();
                         alts.add(copyStation(st));
                         for (String u : res.alternates) {
-                            Station v = copyStation(current);
+                            Station v = copyStation(st);
                             v.url = u;
-                            v.bitrate = bitrateFromUrl(u, current.bitrate);
-                            v.codec = codecFromUrl(u, current.codec);
+                            v.bitrate = bitrateFromUrl(u, st.bitrate);
+                            v.codec = codecFromUrl(u, st.codec);
                             alts.add(v);
                         }
                         final List<Station> finAlts = alts;
