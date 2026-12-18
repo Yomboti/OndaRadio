@@ -494,3 +494,6 @@ Todos estos cambios fueron guardados y revisados estáticamente desde GitHub. No
 
 
 - **Catálogo web**: la construcción de parámetros Radio Browser se separó a `catalog-query.js`, con pruebas de orden, búsqueda, país, género y codificación. La UI conserva el mismo contrato topvote/search. Módulo incluido en el build y en PWA shell v5.
+
+
+Validación CI del módulo `catalog-query.js`: run `50376483531` success en commit `d7a45b124ef4e52096eb5ed2d7bd581676e89cea`; tests y build web correctos. Artefacto `ondaradio-web-preview-d7a45b124ef4e52096eb5ed2d7bd581676e89cea` (58,862 bytes; ID `17261602496`). No es validación de audio ni prueba en Chrome Android.
