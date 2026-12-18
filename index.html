@@ -492,6 +492,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="content-policy.js"></script>
+<script src="playlist-resolver.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -979,11 +980,9 @@ function setSongSource(src){ songSource=src; const el=$("#songSrc"); if(el) el.t
    si la URL termina en .pls/.m3u/.m3u8 o el contenido es texto de playlist, se extraen las
    URLs FileN=/linea http y se devuelve la primera senal real (con su titulo de playlist). */
 function parsePlaylistText(txt,base){
-  const out=[];
-  const pls=[...txt.matchAll(/^File\d+\s*=\s*(.+)$/gim)];
-  if(pls.length){ pls.forEach((m,i)=>{ const u=m[1].trim(); try{ out.push({url:new URL(u,base).href, title:(txt.match(new RegExp("Title"+(i+1)+"\\s*=\\s*(.+)", "i"))||[])[1]||""}); }catch(e){} }); return out; }
-  txt.split(/\r?\n/).forEach(l=>{ const s=l.trim(); if(/^https?:\/\//i.test(s)){ try{ out.push({url:new URL(s,base).href,title:""}); }catch(e){} } });
-  return out;
+  return window.OndaPlaylistResolver
+    ? window.OndaPlaylistResolver.parsePlaylistText(txt,base)
+    : [];
 }
 
 /* ===== Paso35: GetRealLinkAndPlayTask de RadioDroid =====
