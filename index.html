@@ -361,6 +361,7 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
     <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
   </div>
   <div class="meta"><span id="count">Cargando emisoras…</span><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div>
+  <form class="searchbox" id="addUrlForm"><input id="addUrlQ" type="url" inputmode="url" placeholder="Pega enlace de radio (.pls/.m3u/stream) y Enter…" autocomplete="off"><button type="submit">➕ Añadir</button></form>
   <div id="list" data-zid="stations"><div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
   <footer>Emisoras: Radio Browser (radio-browser.info) · Carátulas y previews: iTunes<br>Los enlaces de cada señal se pueden copiar y exportar en el reproductor.</footer>
 </main>
@@ -494,37 +495,9 @@ const $=s=>document.querySelector(s);
 const bases=["https://de1.api.radio-browser.info/json","https://de2.api.radio-browser.info/json","https://all.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json"]; /* Paso27: la carga rota de servidor en servidor */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,playbackWanted=false,playbackEpoch=0,playbackAttempted=new Set();
+let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
 const audio=$("#player"); /* sin crossOrigin: la reproducción manda; el EQ es opcional */
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
-/* Mantiene la intención de reproducir aunque load()/cambio de señal pause temporalmente el elemento. */
-function requestPlayback(){
-  if(!playbackWanted||!current)return;
-  const epoch=playbackEpoch;
-  let p;
-  try{p=audio.play()}catch(e){p=Promise.reject(e)}
-  if(p&&p.catch)p.catch(e=>{
-    if(epoch!==playbackEpoch||!playbackWanted)return;
-    if(e&&e.name==="NotAllowedError"){
-      toast("El navegador bloqueó el inicio automático. Toca ▶ una vez para autorizar el sonido.");
-    }else{
-      const code=audio.error&&audio.error.code?(" · código "+audio.error.code):"";
-      toast("No se pudo iniciar esta señal"+(e&&e.name?(" ("+e.name+")"):"")+code+"; buscando otra…");
-      playRescue();
-    }
-  });
-}
-function nextUntriedVariant(){
-  const pool=siblingList||[];
-  const currentKey=current?streamKey(current.url_resolved||current.url):"";
-  for(const v of pool){
-    const u=v&&(v.url_resolved||v.url);
-    if(!u)continue;
-    const k=streamKey(u);
-    if(k!==currentKey&&!playbackAttempted.has(k))return v;
-  }
-  return null;
-}
 async function api(path,timeoutMs){timeoutMs=timeoutMs||7000;let last;const tries=2;
   for(let k=0;k<tries;k++){
     for(const b of bases){
@@ -554,17 +527,9 @@ async function fetchJSON(url,ms){
   try{const r=await fetch(url,ctl?{signal:ctl.signal}:undefined); if(h)clearTimeout(h); if(!r.ok)throw new Error(r.status); return await r.json()}
   catch(e){if(h)clearTimeout(h); throw e}
 }
-function somaIceUrl(id,fmt,host){
+function somaIceUrl(id,fmt){
   const m={"mp3":"128-mp3","aac":"256-aac","aacp":"64-aac"}; const suf=m[(fmt||"").toLowerCase()]||"128-mp3";
-  return "https://"+(host||"ice5")+".somafm.com/"+id+"-"+suf;
-}
-function somaVariants(st){
-  if(!st||!/^soma-/.test(st.stationuuid||""))return null;
-  const id=(st.stationuuid||"").slice(5);
-  let suffix="";
-  try{const p=new URL(st.url_resolved||st.url).pathname.replace(/^\//,"");if(p.startsWith(id+"-"))suffix=p.slice(id.length+1)}catch(e){}
-  if(!suffix)suffix=(st.codec==="AAC"?"256-aac":st.codec==="AAC+"?"64-aac":"128-mp3");
-  return ["ice5","ice4","ice1"].map(host=>Object.assign({},st,{url:"https://"+host+".somafm.com/"+id+"-"+suffix,url_resolved:"https://"+host+".somafm.com/"+id+"-"+suffix,altSource:"SomaFM · servidor "+host}));
+  return "https://ice1.somafm.com/"+id+"-"+suf;
 }
 
 /* Solo musica: fuera talk/noticias/deportes/podcast/comedia (senales claras no musicales). */
@@ -600,7 +565,7 @@ async function loadAltStations(q,genreSel){
       const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
       const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
       const br=/128/.test(pl.url||"")?128:(/256/.test(pl.url||"")?256:128);
-      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:somaIceUrl(c.id,pl.format,"ice5"),url_resolved:somaIceUrl(c.id,pl.format,"ice5"),homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
+      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:somaIceUrl(c.id,pl.format),url_resolved:somaIceUrl(c.id,pl.format),homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
     });
   }catch(e){}
   return out;
@@ -645,25 +610,17 @@ function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationu
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
 async function playStation(st,idx){
   st=applyPreferredStream(st);current=st;currentIdx=idx;
-  playbackWanted=true;const stationEpoch=++playbackEpoch;playbackAttempted=new Set([streamKey(st.url_resolved||st.url)]);clearTimeout(rescueTimer);rescueTriedSrc="";audioProtocolFallback=false;
-  siblingList=[st];audio.src=st.url_resolved||st.url;
-  /* La llamada a play ocurre directamente dentro del toque de la emisora. */
-  requestPlayback();
+  try{ const _res=await resolveStreamUrl(st.url_resolved||st.url); if(_res&&_res.url){ st=Object.assign({},st,{url_resolved:_res.url,url:_res.url}); current=st; } }catch(e){}
+  audio.src=icyHttpsUrl(st.url_resolved||st.url);
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(st.codec||"")+" "+(st.bitrate||0)+" kbps";
   setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
-  openSheet();qpAlways();renderLinks();playRescue();
+  openSheet();qpAlways();renderLinks();
+  try{await audio.play()}catch(e){toast("Toca ▶ para escuchar esta señal")}
+  playRescue();
   document.title="▶ "+st.name+" · OndaRadio";
-  if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>{playbackWanted=true;requestPlayback()});navigator.mediaSession.setActionHandler("pause",()=>{playbackWanted=false;audio.pause()})}
+  if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause())}
   startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel();
-  variantsLoading=true;renderQuality();
-  loadVariants(current).then(()=>{
-    if(stationEpoch!==playbackEpoch)return;
-    variantsLoading=false;renderQuality();
-    if(bestQualityPref){maybePickBest()}else{pickStartQuality()}
-    renderQuality();
-    /* El selector de calidad puede haber recargado el audio mientras play() esperaba. */
-    if(playbackWanted&&(audio.paused||audio.readyState<2))requestPlayback();
-  }).catch(()=>{if(stationEpoch===playbackEpoch){variantsLoading=false;renderQuality();if(playbackWanted&&(audio.paused||audio.readyState<2))requestPlayback()}});
+  variantsLoading=true; renderQuality(); loadVariants(current).then(()=>{variantsLoading=false;renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()}).catch(()=>{variantsLoading=false;renderQuality()});
   if(songInfo&&songInfo.art)setArt(songInfo.art);
 }
 function setArt(src,font){const img=$("#art"),m=$("#miniArt");if(src){img.src=src;m.src=src;$("#spinIcon").style.display="none"}else{img.removeAttribute("src");$("#spinIcon").style.display="flex";$("#spinIcon").textContent="📻"}img.onerror=()=>{$("#spinIcon").style.display="flex"};m.onerror=()=>{m.src=""}}
@@ -685,9 +642,37 @@ function nowSourceLabel(src){
   if(src==="icy") return "Título del flujo (ICY)";
   if(src==="icecast") return "Servidor Icecast";
   if(src==="shoutcast") return "Servidor SHOUTcast";
+  if(src==="playlist") return "Playlist (.pls/.m3u)";
   return "";
 }
 function setSongSource(src){ songSource=src; const el=$("#songSrc"); if(el) el.textContent = src ? ("♪ "+nowSourceLabel(src)) : ""; }
+
+/* ===== Paso33: mecanica AIMP — resolver playlist (.pls/.m3u/.m3u8) hasta el stream real =====
+   AIMP/BASS sigue playlists anidadas (BASS_CONFIG_NET_PLAYLIST+DEPTH). Aqui igual en web:
+   si la URL termina en .pls/.m3u/.m3u8 o el contenido es texto de playlist, se extraen las
+   URLs FileN=/linea http y se devuelve la primera senal real (con su titulo de playlist). */
+function parsePlaylistText(txt,base){
+  const out=[];
+  const pls=[...txt.matchAll(/^File\d+\s*=\s*(.+)$/gim)];
+  if(pls.length){ pls.forEach((m,i)=>{ const u=m[1].trim(); try{ out.push({url:new URL(u,base).href, title:(txt.match(new RegExp("Title"+(i+1)+"\\s*=\\s*(.+)", "i"))||[])[1]||""}); }catch(e){} }); return out; }
+  txt.split(/\r?\n/).forEach(l=>{ const s=l.trim(); if(/^https?:\/\//i.test(s)){ try{ out.push({url:new URL(s,base).href,title:""}); }catch(e){} } });
+  return out;
+}
+async function resolveStreamUrl(raw,depth){
+  depth=depth||0; if(depth>3) return null;
+  const u0=icyHttpsUrl(raw);
+  const looksPl=/\.(pls|m3u8?)([?#]|$)/i.test(u0);
+  let ct="",txt=null;
+  try{ const r=await fetch(u0); ct=(r.headers.get("content-type")||"").toLowerCase(); if(looksPl||/audio\/x-scpls|mpegurl|text\/(plain|x)/.test(ct)){ txt=await r.text(); } }
+  catch(e){ if(!looksPl) return {url:u0,title:""}; }
+  if(!txt) return {url:u0,title:""};
+  const items=parsePlaylistText(txt,u0);
+  if(!items.length) return {url:u0,title:""};
+  const first=items[0];
+  if(/\.(pls|m3u8?)([?#]|$)/i.test(first.url)){ const sub=await resolveStreamUrl(first.url,depth+1); if(sub){ sub.title=sub.title||first.title; sub.alternates=items.slice(1).map(i=>i.url); return sub; } }
+  first.alternates=items.slice(1).map(i=>i.url);
+  return first;
+}
 async function pollSongViaApi(u){
   const host=u.hostname.toLowerCase();
   // SomaFM: channels.json -> lastPlaying (CORS *)
@@ -759,12 +744,15 @@ function startIcyReader(url){
   url=icyHttpsUrl(url);
   if(icyAbort&&icyUrlNow===url) return; /* lector31: ya hay uno vivo para esta señal, no reiniciar */
   icyUrlNow=url;
-  // Lee el StreamTitle del flujo real (ICY). Solo funciona si el servidor
-  // permite CORS (Access-Control-Allow-Origin) y expone icy-metaint.
+  // Paso33 (mecanica AIMP/BASS): un solo lector crudo del flujo. Ademas del StreamTitle,
+  // lee las cabeceras icy-name/genre/br y, si el bitrate del directorio era "?" o generico,
+  // pinta el bitrate REAL del flujo en la fila de calidades.
   stopIcyReader();
   try{
     const ac=new AbortController(); icyAbort=ac;
     fetch(url,{headers:{"Icy-Metadata":"1"},signal:ac.signal}).then(async res=>{
+      const _ai=res.headers.get("icy-audio-info")||""; const _mAi=_ai.match(/ice-bitrate=(\d+)/); const hdrBr=res.headers.get("icy-br")||(_mAi?_mAi[1]:"");
+      if(hdrBr&&current){ const n=parseInt(hdrBr,10); if(n>0&&effBitrate(current)!==n){ current=Object.assign({},current,{bitrate:n}); renderQuality(); const _sm=$("#miniSub"); if(_sm)_sm.textContent=(flag(current.countrycode)+" "+(current.country||""))+" · "+(current.codec||"")+" "+n+" kbps"; } }
       const mi=res.headers.get("icy-metaint");
       if(!mi||!res.body||!res.body.getReader){ icyAbort=null; return; }
       icyMetaInt=parseInt(mi,10);
@@ -915,8 +903,6 @@ function builtinVariants(st){
 }
 function isLautStation(st){ try{ return /laut\.fm/i.test(st&&(st.url_resolved||st.url||"")); }catch(e){ return false; } }
 async function loadVariants(st){
-  const soma=somaVariants(st);
-  if(soma&&soma.length){siblingList=soma;return siblingList;}
   if(isLautStation(st)){ siblingList=[st]; return siblingList; } /* lautUnaSola: 1 señal MP3, sin buscar en RB */
   let sibs=findSiblings(st);
   if(!sibs||sibs.length<=1){try{const q=encodeURIComponent(baseName(st.name)||st.name);const data=await api("/stations/search?hidebroken=true&limit=60&order=votes&reverse=true&name="+q);const g=groupStations(data).get(baseName(st.name));if(g&&g.length>1)sibs=g;}catch(e){}}
@@ -952,12 +938,10 @@ function renderQuality(){
   });
 }
 function switchQuality(s){
-  if(!s||!(s.url_resolved||s.url))return;
-  s=applyPreferredStream(s);current=Object.assign({},current,s);
-  const url=s.url_resolved||s.url;playbackAttempted.add(streamKey(url));audioProtocolFallback=false;
-  audio.src=url;audio.load();
+  if(!s||!s.url_resolved)return;const wasPlaying=!audio.paused;
+  s=applyPreferredStream(s);current=Object.assign({},current,s);audio.src=icyHttpsUrl(s.url_resolved||s.url);audio.load();
   if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
-  if(playbackWanted){requestPlayback();playRescue()}
+  if(wasPlaying)audio.play().catch(()=>{});
   renderQuality();buildLinksPanel();pollSong();
   toast("Señal: "+qualityLabel(s)+" 🔊");
 }
@@ -1000,6 +984,13 @@ async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(
 function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}let out="#EXTM3U\n";stations.forEach(s=>{out+=`#EXTINF:-1 tvg-logo="${s.favicon||""}" group-title="${(s.country||"").replace(/"/g,"")}",${s.name}\n${s.url_resolved||s.url}\n`});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
 /* events */
 $("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;shownOnlyFavs=false;buildGenres();load()};
+/* Paso33: anadir por URL (estilo AIMP: pegas el enlace y se resuelve la playlist sola) */
+$("#addUrlForm").onsubmit=async e=>{e.preventDefault();const inp=$("#addUrlQ");const raw=(inp.value||"").trim();if(!raw)return;inp.value="";toast("Resolviendo enlace… 🔗");
+  try{ const res=await resolveStreamUrl(raw); const url=(res&&res.url)||icyHttpsUrl(raw); const name=(res&&res.title)||(()=>{try{return new URL(url).hostname}catch(err){return "Radio pegada"}})();
+    const st={stationuuid:"url-"+Math.abs([...url].reduce((a,c)=>((a*31)+c.charCodeAt(0))|0,7)).toString(36),name:String(name).slice(0,80),url:url,url_resolved:url,homepage:"",favicon:"",tags:"music",country:"Pegada por URL",countrycode:"",language:"",votes:999999,codec:"MP3",bitrate:0,hls:/\.m3u8/i.test(url)?1:0,lastcheckok:1,altSource:"URL pegada (Paso33)"};
+    stations=[st].concat(stations.filter(s=>(s.url_resolved||s.url)!==url)); shownOnlyFavs=false; applyClientFilters0(); render(); toast("Añadida: "+st.name); playStation(st,0);
+  }catch(err){ toast("No pude resolver ese enlace"); }};
+function applyClientFilters0(){/* Paso33: las pegadas por URL no se filtran por calidad/codec, siempre visibles */}
 let deb;$("#q").oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{if($("#q").value.trim()){shownOnlyFavs=false;load()}},600)};
 ["countrySel","qualitySel","codecSel","sortSel"].forEach(id=>$("#"+id).onchange=()=>{shownOnlyFavs=false;if(id==="countrySel")genre="";buildGenres();load()});
 $("#exportBtn").onclick=exportM3U;
@@ -1010,61 +1001,34 @@ $("#miniInfo").onclick=openSheet;
 /* Rescate de reproducción: si a los 4 s no hay audio (readyState<2 y pausado/parado),
    se limpia cualquier crossOrigin del EQ, se recarga la señal y, si sigue muda,
    se prueba la siguiente variante de la misma emisora. Nunca deja la app en silencio mudo. */
-let rescueTimer=null, rescueTriedSrc="",audioProtocolFallback=false;
+let rescueTimer=null, rescueTriedSrc="";
 function playRescue(){
   clearTimeout(rescueTimer);
-  const epoch=playbackEpoch;
   rescueTimer=setTimeout(()=>{
-    if(epoch!==playbackEpoch||!playbackWanted||!current)return;
-    if(!audio.paused&&audio.readyState>=2)return;
-    const src=audio.src||current.url_resolved||current.url;
-    if(rescueTriedSrc!==src){
-      rescueTriedSrc=src;
-      try{audio.crossOrigin=null;audio.src=current.url_resolved||current.url;audio.load()}catch(e){}
-      const el=$("#songArtist");if(el)el.textContent="Reintentando la señal… 🔊";
-      requestPlayback();
-    }
-    setTimeout(()=>{
-      if(epoch!==playbackEpoch||!playbackWanted||!current)return;
-      if(!audio.paused&&audio.readyState>=2)return;
-      if(variantsLoading){playRescue();return}
-      const nxt=nextUntriedVariant();
-      if(nxt){switchQuality(nxt);return}
-      playbackWanted=false;
-      toast("No se pudo iniciar esta emisora ni sus señales alternativas.");
-      const el=$("#songArtist");if(el)el.textContent="No se pudo reproducir esta señal. Prueba otra emisora.";
-    },3500);
+    try{
+      const ok = !audio.paused && audio.readyState>=2;
+      if(ok) return;
+      if(!current) return;
+      const src=audio.src||current.url_resolved||current.url;
+      if(rescueTriedSrc!==src){
+        rescueTriedSrc=src;
+        try{ audio.crossOrigin=null; }catch(e){}
+        try{ audio.src=icyHttpsUrl(current.url_resolved||current.url); audio.load(); }catch(e){}
+        const pr=audio.play(); if(pr&&pr.catch) pr.catch(()=>{});
+        const el=$("#songArtist"); if(el) el.textContent="Reintentando la señal… 🔊";
+        setTimeout(()=>{ if(audio.paused||audio.readyState<2){ const pool=siblingList||[]; const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url)); const nxt=pool[idx+1]||pool[0]; if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){ switchQuality(nxt); } } },3500);
+        return;
+      }
+      const pool=siblingList||[]; const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url)); const nxt=pool[idx+1]||pool[0];
+      if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)) switchQuality(nxt);
+    }catch(e){}
   },4000);
 }
-audio.addEventListener("playing",()=>{clearTimeout(rescueTimer);rescueTriedSrc="";playbackWanted=true});
-function togglePlay(){
-  if(!audio.src)return;
-  if(audio.paused){playbackWanted=true;requestPlayback();playRescue()}
-  else{playbackWanted=false;clearTimeout(rescueTimer);audio.pause()}
-}
+audio.addEventListener("playing",()=>{ clearTimeout(rescueTimer); rescueTriedSrc=""; });
+function togglePlay(){if(!audio.src)return;if(audio.paused){const pr=audio.play();if(pr&&pr.catch)pr.catch(err=>{const msg=(err&&err.name==="NotAllowedError")?"Toca ▶ otra vez para dar permiso de sonido 🔊":("No pude reproducir esta señal"+(err&&err.name?(" ("+err.name+")"):""));toast(msg);const el=$("#songArtist");if(el&&current)el.textContent="No suena esta señal — prueba otra calidad en ⋮ → Ajustes 🔊"}) }else audio.pause()}
 audio.addEventListener("play",()=>{$("#playBtn").textContent="⏸";$("#miniPlay").textContent="⏸";document.body.classList.add("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.add("playing-eq")});
 audio.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#miniPlay").textContent="▶";document.body.classList.remove("playing-eq");const c=document.querySelector(".st.live");if(c)c.classList.remove("playing-eq")});
-audio.addEventListener("error",()=>{
-  if(!playbackWanted||!current)return;
-  const epoch=playbackEpoch;
-  const mediaErr=audio.error;
-  const code=mediaErr&&mediaErr.code||0;
-  const labels={1:"reproducción interrumpida",2:"error de red",3:"fallo al decodificar",4:"fuente o formato no compatible"};
-  const raw=current.url_resolved||current.url||"";
-  let host="";try{host=new URL(raw).host}catch(e){}
-  if(/^http:\/\//i.test(raw)&&!audioProtocolFallback){
-    audioProtocolFallback=true;
-    try{const https=raw.replace(/^http:\/\//i,"https://");audio.src=https;audio.load();requestPlayback();playRescue();toast("Probando conexión segura · "+host);return}catch(e){}
-  }
-  toast("Señal fallida · error "+(code||"?")+" ("+(labels[code]||"desconocido")+") · "+(host||"sin servidor")+"; probando alternativa…");
-  setTimeout(()=>{
-    if(epoch!==playbackEpoch||!playbackWanted||!current)return;
-    if(variantsLoading)return;
-    const nxt=nextUntriedVariant();
-    if(nxt){switchQuality(nxt);return}
-    toast("Sin alternativa disponible · error "+(code||"?")+" · "+(host||"servidor desconocido"));
-  },450);
-});
+audio.addEventListener("error",()=>{toast("Esta señal falló, probando la siguiente… ⏭");if(siblingList&&current){const pool=siblingList;const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===streamKey(current.url_resolved||current.url));const nxt=pool[idx+1]||pool[0];if(nxt&&streamKey(nxt.url_resolved||nxt.url)!==streamKey(current.url_resolved||current.url)){setTimeout(()=>{if(!audio.paused||audio.readyState<3)switchQuality(nxt)},400);return}toast("Ninguna señal de esta emisora respondió.")}});
 audio.addEventListener("waiting",()=>{const el=$("#songArtist");if(el&&!songInfo&&!/suena|no dice|buscando/i.test(el.textContent))el.textContent="Conectando con la emisora…"});
 $("#nextBtn").onclick=()=>{if(stations.length){const n=(currentIdx+1)%stations.length;playStation(stations[n],n)}};
 $("#prevBtn").onclick=()=>{if(stations.length){const n=(currentIdx-1+stations.length)%stations.length;playStation(stations[n],n)}};

@@ -241,6 +241,10 @@ Capturas v38/v40: Eurodance suena pero el título sigue en «Buscando qué suena
 ### Paso 32 — laut.fm con ?format=json + carátula real más chica (2026-12-17)
 El usuario no ve ni la canción ni la fila de calidad. Investigación web: (1) el `current_song` de laut.fm **sí manda CORS (`Access-Control-Allow-Origin: *`) cuando se pide con `?format=json`** (verificado 3 veces: *Spagna — Easy Lady*); sin ese parámetro no había ACAO, y el Paso 31 lo había descartado por completo quedó sin vía rápida. Restaurada la vía API con `?format=json`. (2) La fila de calidades no se veía en pantalla porque la regla «Paso30» apuntaba a `#artImg` (id inexistente en la página): la carátula seguía a 46vh y empujaba volumen+calidades bajo el pliegue. Corregido a `.artwrap` real a 38vh con transporte más compacto, para que título, volumen y fila `128` entren en la primera pantalla.
 
+
+### Paso 33 — Mecánica AIMP/BASS en web (2026-12-18)
+El usuario subió el XAPK de **AIMP Android** y pidió implementarlo así porque «la vía de nosotros está dando error». Análisis verificado del XAPK: paquete com.aimp.player, motor BASS (libs libbass*.so) — sin directorio mundial (ninguna URL de radio-browser/laut/somafm); las «emisoras» son ítems de playlist por URL (.m3u/.m3u8/.pls/.xspf), resuelve playlists anidadas (BASS_CONFIG_NET_PLAYLIST) y lee título/bitrate del propio flujo ICY sin CORS. Implementado en web: **resolver de playlists** (parsea FileN= de .pls y líneas de .m3u, sigue anidadas hasta el stream real, verificado en vivo con SomaFM .pls), `playStation` resuelve antes de cargar audio, **lector crudo único** que además lee `icy-br`/`icy-audio-info` y pinta el bitrate real del flujo en la fila de calidades, y **formulario «Añadir por URL»** estilo AIMP (pegar enlace .pls/.m3u/stream → se añade y reproduce). Limitación honesta: en web sigue mandando CORS del servidor; en Android nativo/BASS no.
+
 ## 3. Mapa de pantallas (web actual)
 
 1. **Inicio/lista**: buscador, chips de género, selectores de país, calidad mínima, formato y orden; contador y botón **Exportar lista (.m3u)**; tarjetas de emisora (logo, nombre, país, votos, insignias de calidad/formato, favorito ❤️, ecualizador de barras animado cuando suena).
@@ -307,22 +311,3 @@ Del usuario, para guiar el diseño de la app:
 - Cada cambio de código pasa **validación de sintaxis JS** (parser externo) y se comprueba en la URL pública de GitHub Pages tras la publicación.
 - Variantes comprobadas contra el servidor real: Dance Wave (Icecast `status-json.xsl`: FLAC 1024, OGG 160, MP3 128, OPUS 96, AAC 64), Radio Paradise (AAC 320/192/128/64, MP3 320/192, FLAC), Radio Caroline (decenas de entradas; las IP:puerto se relegan).
 - iTunes/Deezer responden con CORS para carátula y preview de 30 s.
-
-
-## Paso 29 — Inicio automático y recuperación de reproducción (18-12-2026)
-
-- Al tocar una emisora, se registra la intención de reproducir y se llama a `audio.play()` inmediatamente dentro de la acción del usuario; no se espera a que terminen las consultas de metadatos o variantes.
-- Se conserva esa intención durante la carga de nuevas calidades. Si el selector cambia la URL mientras el primer `play()` sigue pendiente, la nueva señal vuelve a recibir una orden de reproducción.
-- El botón ▶/⏸ cambia explícitamente la intención: reproducir/reanudar o pausar. Los cambios automáticos de URL ya no se confunden con una pausa solicitada por el usuario.
-- La recuperación espera a que termine la búsqueda de variantes y prueba alternativas no intentadas. Los errores del elemento de audio ya no dependen de que esté en un estado de reproducción específico para intentar la siguiente variante.
-- Validación realizada: sintaxis JavaScript del script principal. Pendiente: comprobar reproducción real en Chrome Android con emisoras de distintos servidores y protocolos; no se declara todavía que todas las emisoras estén verificadas.
-
-
-## Paso 30 — SomaFM con servidores alternativos y diagnóstico de señal (18-12-2026)
-
-- **SomaFM:** la aplicación construía sus direcciones únicamente con `ice1.somafm.com`. Ahora la señal inicial se construye con `ice5` y, al cargar las variantes de una emisora SomaFM, se preparan los servidores `ice5`, `ice4` e `ice1` con el mismo canal y sufijo de formato/calidad. Si una dirección falla, el rescate puede probar las otras sin cambiar de emisora. La elección de `ice5` como primera opción se basa en la prueba comunicada por el usuario: Underground 80s reproduce en Chrome y AIMP desde ese servidor; `ice4` también reproduce en AIMP. No se afirma que todos los canales o formatos de los tres servidores estén verificados.
-- **HTTP/HTTPS:** el reproductor intenta primero la dirección original de la emisora. Si una señal HTTP falla, realiza un segundo intento con HTTPS antes de pasar a otra variante. El lector de metadatos ICY conserva su conversión independiente a HTTPS cuando corresponde.
-- **Diagnóstico:** cuando una señal falla, el aviso identifica el código MediaError (incluido el código 4, fuente/formato no compatible) y el servidor probado, en lugar de mostrar únicamente un mensaje genérico.
-- **Se conserva** el inicio automático al tocar una emisora, confirmado por el usuario en la versión anterior, y el resto del sistema de calidad/alternativas.
-- **Pendiente de prueba del usuario:** abrir la nueva versión publicada en Chrome Android y comprobar SomaFM Underground 80s, además de otras emisoras que antes daban error. También falta una auditoría individual de todas las señales: este cambio mejora el rescate general, pero no demuestra que todas las emisoras funcionen.
-- **No se declara validación de reproducción real ni despliegue de Pages** hasta revisar la ejecución de GitHub Actions y recibir la prueba en el teléfono.
