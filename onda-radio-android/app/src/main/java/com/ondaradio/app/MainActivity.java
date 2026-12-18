@@ -116,7 +116,6 @@ public class MainActivity extends Activity {
     // Controlador Media3: conexión real con la MediaSession del servicio.
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
-    private IcyReader icyReader;
     private Thread songPollThread;
     // Invalida respuestas HTTP de metadatos que terminan después de cambiar de emisora.
     private volatile long metadataPollGeneration = 0;
@@ -178,6 +177,19 @@ public class MainActivity extends Activity {
                         saveRecentStation(current);
                         lastHistoryKey = key;
                     }
+                }
+            }
+        }
+
+        @Override
+        public void onMediaMetadataChanged(androidx.media3.common.MediaMetadata metadata) {
+            // La metadata procede de PlaybackService; la Activity solo refleja el estado
+            // publicado por MediaSession y no abre una segunda conexión ICY.
+            CharSequence title = metadata != null ? metadata.title : null;
+            if (title != null && title.length() > 0 && current != null) {
+                String value = title.toString().trim();
+                if (!value.isEmpty() && !value.equals(songTitle)) {
+                    applySong(value, "icy", current);
                 }
             }
         }
@@ -1302,39 +1314,13 @@ public class MainActivity extends Activity {
     }
 
     private void startIcy(Station st) {
-        stopIcy();
-        if (st == null) return;
-        final long generation = icyGeneration;
-        icyReader = new IcyReader(st.effectiveUrl(), st.name, new IcyReader.Listener() {
-            @Override public void onSong(String streamTitle, String source) {
-                if (generation != icyGeneration || !sameStation(current, st)
-                        || !st.effectiveUrl().equals(current.effectiveUrl())) return;
-                applySong(streamTitle, source, st, -1L, generation);
-            }
-
-            @Override public void onStreamInfo(String name, String genre, int bitrate) {
-                ui.post(() -> {
-                    if (generation != icyGeneration || !sameStation(current, st)
-                            || !st.effectiveUrl().equals(current.effectiveUrl())) return;
-                    if (genre != null && !genre.isEmpty()) {
-                        stNameView.setText("📻 " + current.name + " · " + genre);
-                    }
-                    if (bitrate > 0) {
-                        current.bitrate = bitrate;
-                        renderQuality();
-                    }
-                });
-            }
-        });
-        icyReader.start();
+        // El lector ICY pertenece a PlaybackService y sobrevive a onDestroy() de esta Activity.
+        // Se conserva este punto de coordinación para que los cambios de URL mantengan
+        // sincronizado el polling API, pero nunca se crea aquí un lector duplicado.
     }
 
     private void stopIcy() {
         icyGeneration++;
-        if (icyReader != null) {
-            icyReader.stop();
-            icyReader = null;
-        }
     }
 
     private void startSongPoll(Station st) {
