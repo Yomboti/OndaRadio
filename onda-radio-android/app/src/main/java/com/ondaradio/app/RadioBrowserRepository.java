@@ -143,7 +143,7 @@ public class RadioBrowserRepository {
             StringBuilder sb = new StringBuilder();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
-                while ((line = r.readLine()) != null) sb.append(line);
+                while ((line = r.readLine()) != null) sb.append(line).append('\n');
             }
             return sb.toString();
         } catch (Exception e) {
