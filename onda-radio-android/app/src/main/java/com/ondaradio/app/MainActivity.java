@@ -1260,9 +1260,9 @@ public class MainActivity extends Activity {
         String curKey = current != null ? streamKey(current.effectiveUrl()) : "";
         if (uniq.size() <= 1) {
             Station s = !uniq.isEmpty() ? uniq.get(0) : current;
-            Button b = qBtn(qualityNum(s), true);
+            TextView b = qBtn(qualityNum(s), true);
             qualityRow.addView(b);
-            Button reload = qBtn("↻", false);
+            TextView reload = qBtn("↻", false);
             reload.setOnClickListener(v -> {
                 if (current != null) { variantsLoading = true; siblingList = null; loadVariants(current); }
             });
@@ -1271,7 +1271,7 @@ public class MainActivity extends Activity {
         }
         for (Station s : uniq) {
             boolean on = streamKey(s.effectiveUrl()).equals(curKey);
-            Button b = qBtn(qualityNum(s), on);
+            TextView b = qBtn(qualityNum(s), on);
             b.setOnClickListener(v -> switchQuality(s));
             qualityRow.addView(b);
         }
@@ -2062,7 +2062,7 @@ public class MainActivity extends Activity {
             holder.itemView.setOnClickListener(v -> onClick.accept(s));
             holder.fav.setOnClickListener(v -> onFav.accept(s.uuid));
             if (holder.more != null) {
-                holder.more.setOnClickListener(v -> showStationMenu(v, s, holder));
+                holder.more.setOnClickListener(v -> { if (owner != null) owner.showStationMenu(v, s, holder); });
             }
             if (s.favicon != null && !s.favicon.isEmpty() && cached == null) {
                 final String faviconUrl = s.favicon;
