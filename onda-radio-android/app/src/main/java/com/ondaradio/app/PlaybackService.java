@@ -761,6 +761,7 @@ public class PlaybackService extends MediaSessionService {
         stopServiceIcyReader();
         stopServiceMetadataPoller();
         lastIcyMetadataAtMs = 0L;
+        lastMetaSource = "icy";
         int next = variantIndex + 1;
         if (next < variants.size()) {
             variantIndex = next;
