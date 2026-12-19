@@ -564,3 +564,13 @@ La aplicación Android fue reportada por el usuario como funcionando bien hasta 
 - Commits: `816ff4f`, `a051b51`, `88cf4b8`.
 - El polling HTTP API/status continúa en `MainActivity` y sigue pendiente de migración. No se ha compilado, ejecutado JUnit ni probado en el Xiaomi tras estos cambios.
 - Siguiente: extraer el polling a un monitor sin referencias a Activity, validar failover/cambio rápido/cancelación y después compilar en GitHub Actions.
+
+
+## Android — sondeo HTTP de metadatos trasladado al servicio (18-12-2026)
+
+- Añadida `StationMetadataPoller.java`: mantiene compatibilidad con API de SomaFM, Radio Paradise y laut.fm, además de `status-json.xsl` de Icecast y `currentsong?sid=1` de SHOUTcast.
+- `PlaybackService` inicia/detiene el sondeo al cambiar emisora o URL efectiva, junto al lector ICY. Las respuestas se validan con generación, instancia de Station y URL.
+- `MainActivity` deja de crear el hilo de sondeo; refleja metadata publicada por MediaSession.
+- HTTP es fallback: si llegó metadata ICY en los últimos 45 segundos, se descarta el resultado HTTP. La regla está aislada en `MetadataRequestGuard.shouldAcceptHttpFallback` y tiene pruebas JUnit.
+- Commits de este bloque: `fba5ccd` (poller), `4a91c68` (integración servicio), `d6cb43f` (Activity), `3836c97`/`b09c57a` (guard), `2753ec1` (tests).
+- **Estado:** cambios de código realizados; compilación, JUnit, APK e instalación/prueba física aún no ejecutadas. No se afirma que compile hasta comprobarlo.
