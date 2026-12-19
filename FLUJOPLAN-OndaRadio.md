@@ -126,3 +126,55 @@ música y calidad de señal** (combinando parámetros). Debe:
 - Radio Browser: de1.api.radio-browser.info/json (+ /servers espejos dinámicos).
 - laut.fm: api.laut.fm/stations · SomaFM: somafm.com/channels.json.
 - Dance Wave! da “Connection refused” (límite permanente de su servidor).
+
+
+---
+
+## 7. Auditoría y recuperación Android — 2026-12-18 (rama de trabajo)
+
+Rama: `fix/android-diagnostics-settings-20261218`. Esta implementación está aislada de `main`; todavía no está fusionada ni confirmada físicamente.
+
+### Diagnóstico persistente
+
+- Recuperada la implementación histórica de `CrashDiagnostics` desde el diff del commit `ca4aa637b3779fc31f5b87d462a9670ac2c87d95`, que eliminó el sistema.
+- Restauradas clases `CrashDiagnostics.java` y `OndaRadioApplication.java`.
+- Inicialización temprana del registro desde `Application` y captura de excepciones no controladas, preservando el handler anterior de Android.
+- Log privado persistente en `filesDir/diagnostics`, rotación acotada a tres archivos de 256 KiB, sincronización del archivo y lectura de los últimos registros.
+- Registro de hora, hilo, heap Java, heap nativo, memoria libre del sistema, estado de poca memoria, modelo y versión Android.
+- En Android 11+ consulta del historial de salidas de proceso (`ApplicationExitInfo`) para recuperar cierres previos cuando el sistema lo permita.
+- Filtrado de URLs completas y patrones habituales de credenciales/tokens antes de escribir el registro.
+- Exportación del log mediante `FileProvider`, URI temporal de lectura y selector nativo de compartir.
+- Nueva pantalla `Diagnóstico y registros` accesible desde el botón `Ajustes` en la pantalla principal. La implementación está en el código común de la app y no usa exclusiones Debug/Release.
+- Pruebas unitarias JUnit para filtrado de URL, credenciales y valores nulos.
+
+### Instrumentación añadida
+
+- Ciclo de vida de Activity, Application y PlaybackService.
+- Estado del reproductor, errores y excepciones, selección de emisora, intentos de flujo, fallback de variantes y metadatos aceptados.
+- Inicio, respuesta, detención y error del lector ICY.
+- Cambios de memoria y expulsión de caché de carátulas.
+
+### Memoria y cancelación
+
+- Caché de carátulas reemplazada por `LruCache` de 16 MiB, vaciado ante presión de memoria.
+- Descargas de carátulas limitadas a 4 MiB, decodificación reducida a un máximo de 512 px y desconexión HTTP en `finally`.
+- El código actual no contiene una clase `StationMetadataPoller`; el polling real está en `MainActivity.songPollThread`. Se añadió un overload cancelable a `RadioBrowserRepository.getText` y la detención de la tarea invalida/interrumpe el hilo y cancela la llamada OkHttp activa.
+
+### CI
+
+- Workflow Android actualizado para ejecutar `:app:testDebugUnitTest`, compilar Debug y Release y subir artefactos separados.
+- La compilación y los tests de esta rama todavía deben ejecutarse y revisarse. Hasta obtener el resultado de Actions no se considera compilado ni probado.
+
+### Pendiente de validación
+
+1. Confirmar que Actions compila y ejecuta los tests sin errores.
+2. Verificar que la APK Release contiene la pantalla y el proveedor FileProvider.
+3. Instalar en Xiaomi Mi 10T Pro y abrir Ajustes → Diagnóstico y registros.
+4. Compartir un archivo real y comprobar recepción/lectura desde otra aplicación.
+5. Reproducir al menos 15 minutos, cambiar de emisora y comprobar que se cancelan las llamadas anteriores.
+6. Si vuelve a cerrarse, compartir el log y correlacionar el evento con `ApplicationExitInfo`.
+7. No fusionar ni publicar Release sin autorización expresa del usuario.
+
+### Servicios externos no recuperados
+
+No se ha identificado una cuenta oficial verificable de YouTube ni el nombre/usuario/servidor/código del bot de Telegram. No inventar esos datos; quedan como información necesaria del usuario para integrar esos servicios de forma real.
