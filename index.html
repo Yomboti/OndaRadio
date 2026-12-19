@@ -58,8 +58,12 @@ main{max-width:1100px;margin:auto;padding:10px 16px 0}
 .st .fav.on{color:var(--pink)}
 .eq{display:none;gap:2px;align-items:flex-end;height:16px;margin-top:6px}
 .eq i{width:4px;background:linear-gradient(var(--cyan),var(--pink));border-radius:2px;height:30%}
-.playing-eq .eq{display:flex}
-.playing-eq .eq i{animation:eq .7s ease-in-out infinite alternate}
+.st.live.playing-eq .eq{display:flex}
+.st.live.playing-eq .eq i{animation:eq .7s ease-in-out infinite alternate}
+.st.live{outline:2px solid #22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.35),0 10px 30px rgba(34,197,94,.20)}
+.bdg.meta-ok{background:rgba(34,197,94,.20);color:#86efac}
+.bdg.meta-no{background:rgba(251,146,60,.16);color:#fdba74}
+.bdg.live-bdg{background:#22c55e;color:#06281a}
 .eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.45s}
 @keyframes eq{from{height:18%}to{height:100%}}
 /* mini player */
@@ -697,8 +701,8 @@ function rbIsPlaying(){ const a=rbActiveEl(); return a&&!a.paused&&!a.ended&&a.r
 function rbSyncUi46(playing){
   try{
     $("#playBtn").textContent=playing?"⏸":"▶"; $("#miniPlay").textContent=playing?"⏸":"▶";
-    document.body.classList.toggle("playing-eq", !!playing);
-    const c=document.querySelector(".st.live"); if(c) c.classList.toggle("playing-eq", !!playing);
+    /* Paso51: las barritas solo van en la emisora que suena (.st.live), nunca en todas */
+    document.querySelectorAll(".st.live").forEach(function(el){ el.classList.toggle("playing-eq", !!playing); });
   }catch(e){}
 }
 function onSound46(st){
@@ -945,15 +949,25 @@ function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
   if(!stations.length){list.innerHTML='<div class="empty">🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o baja la calidad mínima.</div>';return}
-  list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}">
+  list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);const isLive=!!(current&&current.stationuuid===s.stationuuid);const hasMeta=stationHasLiveMeta(s);return `<article class="st${isLive?" live":""}" data-i="${i}">
     <img src="${s.favicon||""}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
     <div class="fb">${(s.name||"R").trim().charAt(0).toUpperCase()}</div>
     <div class="inf"><div class="nm">${escapeHtml(s.name)}</div><div class="sb">${flag(s.countrycode)} ${escapeHtml(s.country||"Sin país")} · ❤️ ${(s.votes||0).toLocaleString()}</div>
-    <div class="badges"><span class="bdg ${q[1]}">${q[0]}</span><span class="bdg">${escapeHtml(s.codec||"?")}</span>${s.hls===1?'<span class="bdg">HLS</span>':""}</div>
+    <div class="badges"><span class="bdg ${q[1]}">${q[0]}</span><span class="bdg">${escapeHtml(s.codec||"?")}</span>${s.hls===1?'<span class="bdg">HLS</span>':""}${isLive?' <span class="bdg live-bdg">● SONANDO</span>':''}<span class="bdg ${hasMeta?'meta-ok':'meta-no'}" title="${hasMeta?'Esta emisora publica título en vivo (ICY/API): OndaRadio muestra la canción y busca su carátula':'Esta emisora no publica título en vivo: no hay canción que mostrar ni carátula que buscar'}">${hasMeta?'♪ título + carátula':'sin título en vivo'}</span></div>
     <div class="eq"><i></i><i></i><i></i><i></i></div></div>
     <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${s.stationuuid}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button></article>`}).join("")+"</div>";
   list.querySelectorAll(".st").forEach(el=>{el.onclick=e=>{if(e.target.closest(".fav"))return;playStation(stations[+el.dataset.i],+el.dataset.i)}});
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
+}
+const _metaOk51=new Set(); /* Paso51: emisoras que ya dieron título en vivo esta sesión */
+function stationHasLiveMeta(s){
+  try{
+    if(!s) return false;
+    if(s.stationuuid&&_metaOk51.has(s.stationuuid)) return true;
+    const u=String(s.url_resolved||s.url||"").toLowerCase();
+    if(u.indexOf("somafm.com")>=0||u.indexOf("radioparadise.com")>=0) return true; /* lastPlaying / now_playing */
+    return false;
+  }catch(e){return false}
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
@@ -1199,6 +1213,7 @@ async function applySong(raw,termOverride){
   let parsed=clean.split(/\s+-\s+/);let artist=parsed.length>1?parsed[0].trim():"",title=parsed.length>1?parsed.slice(1).join(" - ").trim():clean;
   $("#songArtist").textContent=artist?(artist+" · "+title):"Buscando carátula…";
   songInfo={raw:clean,artist,title};updateDownloadLinks();
+  if(current&&current.stationuuid){_metaOk51.add(current.stationuuid);const _el=document.querySelector('.st[data-i="'+currentIdx+'"] .bdg.meta-no');if(_el){_el.className="bdg meta-ok";_el.textContent="♪ título + carátula";_el.title="Ya dio título en vivo en esta sesión";}}
   try{const j=await(await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(term)+"&entity=song&limit=5")).json();const r=(j.results||[]).find(x=>x.previewUrl)||(j.results||[])[0];
     if(r){songInfo.art=r.artworkUrl100?r.artworkUrl100.replace("100x100bb.jpg","600x600bb.jpg"):"";songInfo.preview=r.previewUrl||"";songInfo.artist=r.artistName||artist;songInfo.title=r.trackName||title;songInfo.album=r.collectionName||"";if(songInfo.art)setArt(songInfo.art);$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();
     if("mediaSession"in navigator&&current){navigator.mediaSession.metadata=new MediaMetadata({title:songInfo.title,artist:songInfo.artist,album:songInfo.album||current.name,artwork:songInfo.art?[{src:songInfo.art,sizes:"600x600",type:"image/jpeg"}]:(current.favicon?[{src:current.favicon,sizes:"512x512"}]:[])})}
