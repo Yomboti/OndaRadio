@@ -147,7 +147,13 @@ public class MainActivity extends Activity {
     private boolean sheetOpen = false;
     private Bitmap artBitmap;
 
-    private static final Map<String, Bitmap> artCache = new HashMap<>();
+    private static final int MAX_ART_BYTES = 4 * 1024 * 1024;
+    private static final android.util.LruCache<String, Bitmap> artCache =
+            new android.util.LruCache<String, Bitmap>(16 * 1024) {
+                @Override protected int sizeOf(String key, Bitmap value) {
+                    return Math.max(1, value.getAllocationByteCount() / 1024);
+                }
+            };
     private static final Map<String, String> resolvedCache = new HashMap<>();
 
     private final Player.Listener controllerListener = new Player.Listener() {
@@ -386,6 +392,16 @@ public class MainActivity extends Activity {
             controllerFuture = null;
         }
         super.onStop();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        CrashDiagnostics.record("activity.onTrimMemory", "level=" + level);
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            synchronized (artCache) { artCache.evictAll(); }
+            CrashDiagnostics.record("artwork.cacheEvicted", "level=" + level);
+        }
     }
 
     @Override
@@ -1533,6 +1549,35 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private static byte[] readArtworkBytes(InputStream input) throws java.io.IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            total += count;
+            if (total > MAX_ART_BYTES) return null;
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    private static Bitmap decodeArtwork(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) return null;
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int sample = 1;
+        while ((bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512)
+                && sample < 128) {
+            sample *= 2;
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+    }
+
     private Bitmap downloadBitmap(String src, int timeoutMs) {
         HttpURLConnection connection = null;
         try {
@@ -1543,12 +1588,11 @@ public class MainActivity extends Activity {
             connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) return null;
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 2;
             try (InputStream in = connection.getInputStream()) {
-                return BitmapFactory.decodeStream(in, null, options);
+                return decodeArtwork(readArtworkBytes(in));
             }
         } catch (Exception e) {
+            CrashDiagnostics.recordException("artwork.download.error", e);
             return null;
         } finally {
             if (connection != null) connection.disconnect();
@@ -2104,17 +2148,22 @@ public class MainActivity extends Activity {
         }
 
         static Bitmap downloadBitmapStatic(String src) {
+            HttpURLConnection connection = null;
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-                if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
-                try (InputStream in = c.getInputStream()) {
-                    return BitmapFactory.decodeStream(in);
+                connection = (HttpURLConnection) new URL(src).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+                int code = connection.getResponseCode();
+                if (code < 200 || code >= 300) return null;
+                try (InputStream in = connection.getInputStream()) {
+                    return MainActivity.decodeArtwork(MainActivity.readArtworkBytes(in));
                 }
             } catch (Exception e) {
                 return null;
+            } finally {
+                if (connection != null) connection.disconnect();
             }
         }
     }
