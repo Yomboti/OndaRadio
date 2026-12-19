@@ -375,6 +375,36 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 #pwaInstallBtn{margin-top:8px;padding:10px 15px;border-radius:12px;background:linear-gradient(135deg,var(--vio),var(--pink));color:white;font-weight:800;border:0}
 @media(max-width:480px){.network-status{font-size:10px;padding:2px 6px;margin-left:4px}.meta-actions{gap:5px}#retryBtn{padding:8px 9px}}
 
+
+/* Catálogo renovado: estética de radio clásica, filtros legibles y tarjetas con identidad */
+.filter-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px 7px;color:var(--txt);font-size:13px;font-weight:800;letter-spacing:.02em}
+.filter-heading small{color:var(--dim);font-size:11px;font-weight:500;letter-spacing:0}
+.frow{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.filter-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--dim);font-size:11px;font-weight:750}
+.filter-field select{width:100%;min-width:0;min-height:44px;padding:10px 9px;border-radius:12px;background:#171528;border:1px solid rgba(255,255,255,.14);color:var(--txt);font-size:13px;font-weight:650;outline:none}
+.filter-field select:focus-visible{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(34,211,238,.16)}
+#genreChips{padding-top:7px;padding-bottom:8px}
+#genreChips .chip{background:#171528;border-color:rgba(255,255,255,.1);font-weight:650}
+#genreChips .chip.on{background:linear-gradient(135deg,#6d28d9,#be185d);box-shadow:0 5px 16px rgba(124,58,237,.22)}
+.grid{gap:11px}
+.st{position:relative;min-height:112px;padding:13px 12px;background:linear-gradient(145deg,rgba(36,31,66,.94),rgba(18,17,32,.98));border:1px solid rgba(255,255,255,.1);border-radius:18px;gap:12px;align-items:center;box-shadow:0 5px 18px rgba(0,0,0,.16)}
+.st:before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(var(--cyan),var(--vio));opacity:.65}
+.st.live{background:linear-gradient(145deg,rgba(65,28,86,.98),rgba(29,18,49,.98));border-color:rgba(255,45,120,.65);box-shadow:0 0 0 1px rgba(255,45,120,.16),0 10px 28px rgba(255,45,120,.12)}
+.station-art{position:relative;width:68px;height:68px;flex:none;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#31245b,#17152b);border:1px solid rgba(255,255,255,.12);box-shadow:0 5px 14px rgba(0,0,0,.28)}
+.station-art img{display:block;width:100%;height:100%;border-radius:0;object-fit:cover;background:transparent}
+.station-art .fb{position:absolute;inset:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;font-size:27px;background:linear-gradient(145deg,#31245b,#17152b)}
+.station-art:after{content:"♫";position:absolute;right:4px;bottom:3px;width:20px;height:20px;display:grid;place-items:center;border-radius:7px;background:rgba(8,7,17,.76);color:#fff;font-size:12px;pointer-events:none}
+.st .inf{align-self:center}
+.st .nm{font-size:15px;line-height:1.25;letter-spacing:.01em}
+.st .sb{font-size:11.5px;margin-top:4px;color:#c0badb}
+.st .badges{gap:5px;margin-top:7px}
+.st .bdg{padding:4px 7px;font-size:10px;letter-spacing:.015em;border:1px solid rgba(255,255,255,.06)}
+.st .fav{position:relative;z-index:1;min-width:42px;min-height:42px;border-radius:13px;background:rgba(255,255,255,.045);font-size:19px}
+.st .fav.on{background:rgba(255,45,120,.12)}
+@media(max-width:700px){.frow{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-field select{min-height:43px}.filter-heading small{font-size:10px}}
+@media(max-width:380px){.station-art{width:58px;height:58px}.st{gap:9px;padding:11px 9px}.st .nm{font-size:14px}.st .fav{min-width:38px;min-height:40px}.filter-field select{font-size:12px;padding:9px 7px}}
+@media(min-width:900px){.st{min-height:120px;padding:15px}.station-art{width:72px;height:72px}}
+
 </style>
 </head>
 <body>
@@ -391,11 +421,12 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   <form class="searchbox" id="searchForm"><input id="q" type="search" placeholder="Busca una emisora… ej: salsa, Radio Paradise" autocomplete="off"><button type="submit">Buscar</button></form>
   <div id="catalogTools">
   <div class="chips" id="genreChips" data-zid="genres"></div>
+  <div class="filter-heading"><span>Filtrar emisoras</span><small>Combina país, calidad y formato</small></div>
   <div class="frow">
-    <select id="countrySel" data-zid="country" aria-label="País"><option value="">🌍 Todos los países</option></select>
-    <select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">256 kbps (246–266)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="64">64 kbps (54–74)</option></select>
-    <select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">🎵 MP3 / AAC / todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select>
-    <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
+    <label class="filter-field"><span>🌍 País</span><select id="countrySel" data-zid="country" aria-label="País"><option value="">Todos los países</option></select></label>
+    <label class="filter-field"><span>🔊 Calidad</span><select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">Cualquier calidad</option><option value="256">256 kbps (246–266)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="64">64 kbps (54–74)</option></select></label>
+    <label class="filter-field"><span>🎵 Formato</span><select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">Todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select></label>
+    <label class="filter-field"><span>↕ Ordenar</span><select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">Más votadas</option><option value="clickcount">Más escuchadas</option><option value="bitrate">Mayor calidad</option><option value="name">Nombre A–Z</option></select></label>
   </div>
   </div>
   <div class="meta"><span id="count">Cargando emisoras…</span><div class="meta-actions"><button id="retryBtn" type="button" hidden>↻ Reintentar</button><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div></div>
