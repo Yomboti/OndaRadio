@@ -49,6 +49,7 @@ function rbLog(){
 function rbDiagText(){
   return ["OndaRadio web diagnostico","cuando="+new Date().toISOString(),"ua="+((navigator.userAgent||"").slice(0,160)),"sesion=in-memory (sin URLs de senal ni credenciales)","---"].concat(_rbDiag.length?_rbDiag:["sin eventos aun"]).join("\n");
 }
+function rbDiagRender(){ try{ const v=$("#diagView"); if(v) v.textContent=_rbDiag.length?_rbDiag.join("\n"):"Todavía no hay eventos de reproducción en esta sesión."; }catch(e){} }
 function rbDiagShare(){
   const txt=rbDiagText();
   if(navigator.share){ navigator.share({title:"OndaRadio diagnostico",text:txt}).catch(()=>{}); return; }
@@ -56,6 +57,7 @@ function rbDiagShare(){
   toast("Copia el texto del panel de Diagnostico");
 }
 let _rbUserPaused=false; /* Paso48-web: pausa pedida por el usuario (ver togglePlay) */
+try{ rbLog("diag init (Paso48-web v13)"); }catch(e){} /* Paso48-web v13: el log nunca nace vacio; si esto falta en pantalla, el app.js cargado es viejo (cache PWA) */
 function clearRbTimers(){
   clearTimeout(_rbTimer); _rbTimer=null;
   clearTimeout(_rbRetryTimer); _rbRetryTimer=null;
@@ -1347,7 +1349,7 @@ drawMyLists();
 
 
 /* ===== Menú ⋮ del reproductor y Ajustes (solo por botón) ===== */
-function openSettings(){$("#settingsSheet").classList.add("open");$("#settingsSheet").setAttribute("aria-hidden","false");$("#settingsSheet").scrollTop=0}
+function openSettings(){$("#settingsSheet").classList.add("open");$("#settingsSheet").setAttribute("aria-hidden","false");$("#settingsSheet").scrollTop=0;rbDiagRender()} /* Paso48-web v13: refrescar el log al abrir Ajustes */
 function closeSettings(){$("#settingsSheet").classList.remove("open");$("#settingsSheet").setAttribute("aria-hidden","true")}
 function closeDotsMenu(){$("#dotsMenu").classList.remove("open")}
 const _dotsBtn=$("#dotsBtn"); if(_dotsBtn) _dotsBtn.onclick=e=>{e.stopPropagation();$("#dotsMenu").classList.toggle("open")};
@@ -1358,7 +1360,7 @@ const _dmSong=$("#dmSong"); if(_dmSong) _dmSong.onclick=()=>{closeDotsMenu();con
 const _dmL=$("#dmLinks"); if(_dmL) _dmL.onclick=()=>{closeDotsMenu();const el=document.querySelector('[data-zid="links-panel"]');if(el){openSettings();setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60)}};
 const _cs=$("#closeSettings"); if(_cs) _cs.onclick=closeSettings;
 /* Paso48-web: botones del panel de Diagnostico (web) */
-try{ const _dS=$("#diagShareBtn"); if(_dS) _dS.onclick=rbDiagShare; const _dC=$("#diagCopyBtn"); if(_dC) _dC.onclick=()=>{ try{ navigator.clipboard.writeText(rbDiagText()).then(()=>toast("Log copiado — pegalo en el chat 📋")).catch(()=>toast("Toca Compartir log")); }catch(e){ toast("Toca Compartir log"); } }; const _dV=$("#diagView"); if(_dV&&_rbDiag.length) _dV.textContent=_rbDiag.join("\n"); }catch(e){}
+try{ const _dS=$("#diagShareBtn"); if(_dS) _dS.onclick=rbDiagShare; const _dC=$("#diagCopyBtn"); if(_dC) _dC.onclick=()=>{ try{ navigator.clipboard.writeText(rbDiagText()).then(()=>toast("Log copiado — pegalo en el chat 📋")).catch(()=>toast("Toca Compartir log")); }catch(e){ toast("Toca Compartir log"); } }; const _dV=$("#diagView"); if(_dV) _dV.textContent=_rbDiag.length?_rbDiag.join("\n"):"Todavía no hay eventos de reproducción en esta sesión."; }catch(e){}
 document.addEventListener("click",e=>{const m=$("#dotsMenu");if(m&&m.classList.contains("open")&&!e.target.closest("#dotsMenu")&&!e.target.closest("#dotsBtn"))closeDotsMenu()});
 
 
