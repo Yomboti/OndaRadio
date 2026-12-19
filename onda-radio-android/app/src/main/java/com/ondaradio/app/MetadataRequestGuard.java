@@ -10,4 +10,12 @@ public final class MetadataRequestGuard {
         if (requestUrl == null || activeUrl == null) return false;
         return !requestUrl.isEmpty() && requestUrl.equals(activeUrl);
     }
+
+    /** HTTP polling is fallback only while no recent ICY title has arrived. */
+    public static boolean shouldAcceptHttpFallback(long lastIcyAtMs, long nowMs,
+                                                   long freshnessWindowMs) {
+        if (lastIcyAtMs <= 0L) return true;
+        long age = nowMs - lastIcyAtMs;
+        return age >= freshnessWindowMs;
+    }
 }
