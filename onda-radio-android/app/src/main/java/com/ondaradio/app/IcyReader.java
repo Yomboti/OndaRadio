@@ -142,7 +142,8 @@ public class IcyReader {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            if (running) CrashDiagnostics.recordException("icy.reader.error", e);
             // corriente cortada o sin ICY: el polling por API sigue su curso
         } finally {
             if (conn != null) {
