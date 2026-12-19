@@ -2,6 +2,9 @@
   "use strict";
   function isStale(attempt,currentAttempt){return attempt!==currentAttempt;}
   function retryDelay(retryCount){return Math.pow(2,Math.max(1,retryCount))*1000;}
+  function isCurrentReader(reader,activeReader,generation,activeGeneration,selection,activeSelection){
+    return !!reader&&reader===activeReader&&generation===activeGeneration&&selection===activeSelection;
+  }
   function decideFailure(recovery,detail,retryCount,maxRetries,modeIndex,modeCount){
     if(!recovery||typeof recovery.getFailureAction!=="function") throw new TypeError("recovery policy is required");
     return recovery.getFailureAction(detail,retryCount,maxRetries,modeIndex,modeCount);
@@ -26,7 +29,7 @@
     const reason=detail?String(detail):"sin respuesta";
     return name+" no pudo reproducirse ("+reason+"). Prueba otra calidad o vuelve a intentarlo.";
   }
-  const api={isStale,retryDelay,decideFailure,nextVariant,buildPlaylistVariants,exhaustedMessage};
+  const api={isStale,retryDelay,isCurrentReader,decideFailure,nextVariant,buildPlaylistVariants,exhaustedMessage};
   if(typeof module!=="undefined"&&module.exports) module.exports=api;
   root.OndaPlaybackCoordinator=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
