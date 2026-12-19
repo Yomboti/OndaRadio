@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/ondaradio-audit-2026-12-18
+      - fix/icy-reader-ownership-20261219
   pull_request:
     branches:
       - main
