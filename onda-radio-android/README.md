@@ -63,3 +63,6 @@ No declarar terminado un módulo solo porque existe una clase o una pantalla. Ca
 El sondeo de respaldo para SomaFM, Radio Paradise, laut.fm, Icecast y SHOUTcast ahora vive en `StationMetadataPoller`, propiedad de `PlaybackService`. La Activity ya no inicia el hilo HTTP: recibe la metadata publicada por MediaSession. El sondeo se reinicia al cambiar de emisora o variante y se detiene al destruir el servicio. Las respuestas se validan por generación, identidad de emisora y URL efectiva. El sondeo HTTP no sobrescribe un título ICY recibido durante los últimos 45 segundos. Se añadieron pruebas unitarias para la precedencia ICY/HTTP.
 
 **Validación pendiente:** no se ha ejecutado Gradle/JUnit ni compilado el APK después de estos cambios. Tampoco se ha probado físicamente en el Xiaomi. La migración de propiedad está implementada en código, pero todavía necesita compilación y prueba de reproducción en segundo plano.
+
+
+La UI también conserva la fuente real de cada título (ICY, API o status) en los extras de `MediaMetadata`; así no etiqueta como ICY los resultados del respaldo HTTP. El código antiguo de sondeo HTTP de `MainActivity` se retiró, dejando únicamente puntos de coordinación sin hilos de red.
