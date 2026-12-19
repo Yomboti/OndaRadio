@@ -423,6 +423,7 @@ function setActiveSection(section,options){
   $("#count").textContent=stations.length?stations.length+" emisoras recientes":"Todavía no hay emisoras recientes";
 }
 
+function secureFavicon(f){/* Paso53: logos http:// mezclados bajan la pagina a "no segura"; se piden por https */try{if(!f)return"";if(f.indexOf("http://")===0)return"https://"+f.slice(7);return f}catch(e){return f}}
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
@@ -436,7 +437,7 @@ function render(){
     const isLive=!!(current&&current.stationuuid===s.stationuuid);const hasMeta=stationHasLiveMeta(s);
     return `<article class="st${isLive?" live":""}" data-i="${i}" aria-label="Reproducir ${escapeHtml(s.name)}">
       <div class="station-art">
-        <img src="${escapeHtml(s.favicon||"")}" alt="Logo de ${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <img src="${escapeHtml(secureFavicon(s.favicon||""))}" alt="Logo de ${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div class="fb">${escapeHtml((s.name||"R").trim().charAt(0).toUpperCase())}</div>
       </div>
       <div class="inf">
@@ -521,7 +522,7 @@ async function playStation(st,idx){
   }catch(e){} })();
   playWithModes39(st,_selection); /* Paso46: estacion completa — respeta hls===1 del directorio (como Dg en RB) */
   $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(((st.codec||"AAC")+" "+(((st.bitrate||0)>0?st.bitrate:"—")+" kbps"))); /* Paso42: sin "MP3 0 kbps" inicial */
-  setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
+  setArt(secureFavicon(st.favicon||""),900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
   openSheet();qpAlways();renderLinks();
   /* Paso39b: reproduce playWithModes39 (timeout 15s + modos). playRescue ya no se llama: interrumpia a los 4s. */
   document.title="▶ "+st.name+" · OndaRadio";
@@ -837,7 +838,7 @@ async function applySong(raw,termOverride){
   if(current&&current.stationuuid){_metaOk51.add(current.stationuuid);const _el=document.querySelector('.st[data-i="'+currentIdx+'"] .bdg.meta-no');if(_el){_el.className="bdg meta-ok";_el.textContent="♪ titulo + caratula";_el.title="Ya dio titulo en vivo en esta sesion";}}
   try{const j=await(await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(term)+"&entity=song&limit=5")).json();if(!isCurrentLookup())return;const r=(j.results||[]).find(x=>x.previewUrl)||(j.results||[])[0];
     if(r){songInfo.art=r.artworkUrl100?r.artworkUrl100.replace("100x100bb.jpg","600x600bb.jpg"):"";songInfo.preview=r.previewUrl||"";songInfo.artist=r.artistName||artist;songInfo.title=r.trackName||title;songInfo.album=r.collectionName||"";if(songInfo.art)setArt(songInfo.art);$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();
-    if("mediaSession"in navigator&&current){navigator.mediaSession.metadata=new MediaMetadata({title:songInfo.title,artist:songInfo.artist,album:songInfo.album||current.name,artwork:songInfo.art?[{src:songInfo.art,sizes:"600x600",type:"image/jpeg"}]:(current.favicon?[{src:current.favicon,sizes:"512x512"}]:[])})}
+    if("mediaSession"in navigator&&current){navigator.mediaSession.metadata=new MediaMetadata({title:songInfo.title,artist:songInfo.artist,album:songInfo.album||current.name,artwork:songInfo.art?[{src:songInfo.art,sizes:"600x600",type:"image/jpeg"}]:(current.favicon?[{src:secureFavicon(current.favicon),sizes:"512x512"}]:[])})}
     document.title="🎵 "+songInfo.artist+" — "+songInfo.title+" · OndaRadio";}
   }catch(e){}
   if(!songInfo||!songInfo.art){
