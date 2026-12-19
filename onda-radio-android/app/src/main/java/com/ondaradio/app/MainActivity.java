@@ -723,6 +723,8 @@ public class MainActivity extends Activity {
         CrashDiagnostics.record("station.selected", "name=" + CrashDiagnostics.sanitize(st.name) + " bitrate=" + st.bitrate);
         st = applyPreferredStream(st);
         current = st;
+        currentUuid52 = st.uuid; /* Paso52: pintar en verde la que suena */
+        if (adapter != null) adapter.notifyDataSetChanged();
         songTitle = "";
         songArtist = "";
         songSource = "";
@@ -1296,6 +1298,7 @@ public class MainActivity extends Activity {
         }
         lastAppliedArtist = candArtist;
         lastAppliedTitle = candTitle;
+        if (current != null && current.uuid != null) { metaOkUuids.add(current.uuid); } /* Paso52 */
         CrashDiagnostics.record("metadata.songAccepted", "source=" + source + " artistLength=" + candArtist.length() + " titleLength=" + candTitle.length());
         songArtist = candArtist;
         songTitle = candTitle;
@@ -1712,6 +1715,9 @@ public class MainActivity extends Activity {
 
     // ======================= adaptador =======================
 
+    static final java.util.Set<String> metaOkUuids = java.util.Collections.synchronizedSet(new java.util.HashSet<>()); /* Paso52: emisoras que ya dieron titulo en vivo */
+    static volatile String currentUuid52 = null; /* Paso52: emisora que suena, para pintarla en verde */
+
     static class StationAdapter extends RecyclerView.Adapter<StationAdapter.VH> {
         private List<Station> items;
         private final java.util.function.Consumer<Station> onClick;
@@ -1801,13 +1807,28 @@ public class MainActivity extends Activity {
             return vh;
         }
 
+        static boolean hasLiveMeta52(Station s) {
+            try {
+                if (s == null) return false;
+                if (s.uuid != null && metaOkUuids.contains(s.uuid)) return true;
+                String u = (s.url != null ? s.url : "") + " " + (s.effectiveUrl() != null ? s.effectiveUrl() : "");
+                u = u.toLowerCase(java.util.Locale.ROOT);
+                return u.contains("somafm.com") || u.contains("radioparadise.com");
+            } catch (Exception ignored) { return false; }
+        }
+
         @Override
         public void onBindViewHolder(VH holder, int position) {
             Station s = items.get(position);
-            holder.name.setText(s.name);
+            boolean isLive52 = s.uuid != null && s.uuid.equals(currentUuid52);
+            holder.name.setText((isLive52 ? "\u25CF " : "") + s.name);
+            holder.name.setTextColor(isLive52 ? Color.rgb(134, 239, 172) : Color.WHITE);
+            holder.itemView.setBackgroundColor(isLive52 ? Color.rgb(22, 52, 36) : Color.rgb(20, 20, 32));
             String sub = (s.countryCode != null && !s.countryCode.isEmpty() ? s.countryCode + " " : "")
                     + (s.country != null ? s.country : "")
-                    + " · " + qualityLabel(s);
+                    + " · " + qualityLabel(s)
+                    + (isLive52 ? " \u00B7 \u25CF SONANDO" : "")
+                    + (hasLiveMeta52(s) ? " \u00B7 \u266A titulo+caratula" : " \u00B7 sin titulo en vivo");
             holder.sub.setText(sub.trim());
             boolean isFav = favs.containsKey(s.uuid);
             holder.fav.setText(isFav ? "❤️" : "🤍");
