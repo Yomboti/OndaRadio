@@ -575,6 +575,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #a78bfa;outline-offset:3p
       <button data-min="0" class="on">Sin apagar</button><button data-min="15">15 min</button><button data-min="30">30 min</button><button data-min="60">60 min</button><button data-min="90">90 min</button>
     </div>
   </section>
+  <section class="panel" data-zid="diag-panel">
+    <h3>🩺 Diagnóstico</h3>
+    <p>Registro de reproducción de esta sesión en la web (sin enlaces de señal ni datos tuyos). Si Play falla, toca <b>Compartir log</b> y pégalo en el chat: con eso vemos en qué modo falló (red, CORS, formato, timeout) sin adivinar.</p>
+    <div class="dlgrid"><button type="button" id="diagShareBtn" style="flex:1">📤 Compartir log</button><button type="button" id="diagCopyBtn" style="flex:1">📋 Copiar log</button></div>
+    <pre id="diagView" style="white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.5;color:#cdbffa;background:#141126;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;margin:10px 0 0">Todavía no hay eventos de reproducción en esta sesión.</pre>
+  </section>
 </div><!-- /settingsSheet -->
 
 <div id="eqSheet" aria-hidden="true">
