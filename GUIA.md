@@ -397,3 +397,10 @@ Estos cambios están preparados en una rama y deben pasar compilación Debug/Rel
 - Widgets, Android Auto y Chromecast.
 - Pruebas físicas de MP3, AAC y HLS, reconexión, Bluetooth/auriculares, permisos y consumo de batería.
 
+
+
+### Correccion CI — 2026-12-19
+- El primer workflow de PR #8 (run 50442268396) detecto una llamada de dos argumentos a `updateMediaMetadata`, cuyo metodo requiere titulo, artista y bytes de caratula.
+- Corregido el argumento faltante y movida la actualizacion de metadatos fuera de la dependencia del callback de la Activity: la sesion debe seguir actualizando titulo/artista aunque la interfaz este detenida o destruida.
+- Commit de correccion: 07ee46ca216dc4fc559e59496d1e0571c0167c95.
+- Pendiente: nueva ejecucion CI con pruebas, Debug y Release. No fusionar hasta que pase.
