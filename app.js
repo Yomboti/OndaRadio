@@ -164,8 +164,8 @@ function rbSyncUi46(playing){
     $("#miniPlay").classList.toggle("is-playing", !!playing);
     $("#playBtn").setAttribute("aria-label",playing?"Pausar":"Reproducir");
     $("#miniPlay").setAttribute("aria-label",playing?"Pausar":"Reproducir");
-    document.body.classList.toggle("playing-eq", !!playing);
-    const c=document.querySelector(".st.live"); if(c) c.classList.toggle("playing-eq", !!playing);
+    /* Paso51: barritas solo en la emisora que suena, nunca en todas */
+    document.querySelectorAll(".st.live").forEach(function(el){ el.classList.toggle("playing-eq", !!playing); });
   }catch(e){}
 }
 function onSound46(st){
@@ -431,7 +431,8 @@ function render(){
     const genreText=tags.length?tags.join(" · "):"Radio musical";
     const codec=String(s.codec||"").toUpperCase().replace("AAC+","AAC")||"Formato no indicado";
     const bitrate=Number(s.bitrate)>0?Number(s.bitrate)+" kbps":"Calidad no indicada";
-    return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}" aria-label="Reproducir ${escapeHtml(s.name)}">
+    const isLive=!!(current&&current.stationuuid===s.stationuuid);const hasMeta=stationHasLiveMeta(s);
+    return `<article class="st${isLive?" live":""}" data-i="${i}" aria-label="Reproducir ${escapeHtml(s.name)}">
       <div class="station-art">
         <img src="${escapeHtml(s.favicon||"")}" alt="Logo de ${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div class="fb">${escapeHtml((s.name||"R").trim().charAt(0).toUpperCase())}</div>
@@ -439,7 +440,7 @@ function render(){
       <div class="inf">
         <div class="nm">${escapeHtml(s.name)}</div>
         <div class="sb">${flag(s.countrycode)} ${escapeHtml(s.country||"País no indicado")} · ${escapeHtml(genreText)}</div>
-        <div class="badges"><span class="bdg ${q[1]}">${escapeHtml(q[0])}</span><span class="bdg">${escapeHtml(codec)}</span><span class="bdg">${escapeHtml(bitrate)}</span></div>
+        <div class="badges"><span class="bdg ${q[1]}">${escapeHtml(q[0])}</span><span class="bdg">${escapeHtml(codec)}</span><span class="bdg">${escapeHtml(bitrate)}</span>${isLive?' <span class="bdg live-bdg">● SONANDO</span>':''}<span class="bdg ${hasMeta?'meta-ok':'meta-no'}" title="${hasMeta?'Esta emisora publica titulo en vivo: OndaRadio muestra la cancion y busca su caratula':'Esta emisora no publica titulo en vivo: no hay cancion que mostrar ni caratula que buscar'}">${hasMeta?'♪ titulo + caratula':'sin titulo en vivo'}</span></div>
         <div class="eq"><i></i><i></i><i></i><i></i></div>
       </div>
       <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${escapeHtml(s.stationuuid)}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button>
@@ -448,6 +449,8 @@ function render(){
   list.querySelectorAll(".st").forEach(el=>{el.onclick=e=>{if(e.target.closest(".fav"))return;playStation(stations[+el.dataset.i],+el.dataset.i)}});
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
+const _metaOk51=new Set(); /* Paso51: emisoras que ya dieron titulo en vivo esta sesion */
+function stationHasLiveMeta(s){try{if(!s)return false;if(s.stationuuid&&_metaOk51.has(s.stationuuid))return true;const u=String(s.url_resolved||s.url||"").toLowerCase();if(u.indexOf("somafm.com")>=0||u.indexOf("radioparadise.com")>=0)return true;return false}catch(e){return false}}
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(isNonMusicStation(st)){delete favs[uuid];stationState.saveFavorites(favs);toast("Esta emisora no cumple la política musical de OndaRadio.");return}if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);applyClientFilters();render()}else render();syncFavBtn()}
 function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
@@ -829,6 +832,7 @@ async function applySong(raw,termOverride){
   let parsed=clean.split(/\s+-\s+/);let artist=parsed.length>1?parsed[0].trim():"",title=parsed.length>1?parsed.slice(1).join(" - ").trim():clean;
   $("#songArtist").textContent=artist?(artist+" · "+title):"Buscando carátula…";
   songInfo={raw:clean,artist,title};updateDownloadLinks();
+  if(current&&current.stationuuid){_metaOk51.add(current.stationuuid);const _el=document.querySelector('.st[data-i="'+currentIdx+'"] .bdg.meta-no');if(_el){_el.className="bdg meta-ok";_el.textContent="♪ titulo + caratula";_el.title="Ya dio titulo en vivo en esta sesion";}}
   try{const j=await(await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(term)+"&entity=song&limit=5")).json();if(!isCurrentLookup())return;const r=(j.results||[]).find(x=>x.previewUrl)||(j.results||[])[0];
     if(r){songInfo.art=r.artworkUrl100?r.artworkUrl100.replace("100x100bb.jpg","600x600bb.jpg"):"";songInfo.preview=r.previewUrl||"";songInfo.artist=r.artistName||artist;songInfo.title=r.trackName||title;songInfo.album=r.collectionName||"";if(songInfo.art)setArt(songInfo.art);$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();
     if("mediaSession"in navigator&&current){navigator.mediaSession.metadata=new MediaMetadata({title:songInfo.title,artist:songInfo.artist,album:songInfo.album||current.name,artwork:songInfo.art?[{src:songInfo.art,sizes:"600x600",type:"image/jpeg"}]:(current.favicon?[{src:current.favicon,sizes:"512x512"}]:[])})}
