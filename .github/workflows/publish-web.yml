@@ -59,7 +59,6 @@ jobs:
         with:
           path: dist/
       - name: Deploy to GitHub Pages
-        id: deploy_pages
         id: deployment
         uses: actions/deploy-pages@v4
 
@@ -76,7 +75,7 @@ jobs:
           LIVE_PROBE: ${{ steps.live_probe.outcome }}
           CONFIGURE_PAGES: ${{ steps.configure_pages.outcome }}
           UPLOAD_PAGES: ${{ steps.upload_pages.outcome }}
-          DEPLOY_PAGES: ${{ steps.deploy_pages.outcome }}
+          DEPLOY_PAGES: ${{ steps.deployment.outcome }}
         run: |
           {
             echo "checkout=$CHECKOUT"
