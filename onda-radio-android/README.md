@@ -56,3 +56,10 @@ No declarar terminado un módulo solo porque existe una clase o una pantalla. Ca
 - `MainActivity` dejó de crear su propio `IcyReader`. Consume los cambios de metadata publicados por `MediaController`, evitando dos conexiones ICY simultáneas y manteniendo el lector independiente del ciclo de vida de la pantalla.
 - El polling HTTP de API/status continúa temporalmente en `MainActivity`; todavía debe trasladarse al servicio antes de considerar terminada la migración de metadatos.
 - No se ha compilado ni ejecutado JUnit después de estos cambios. El audio y el flujo ICY deben probarse en el Xiaomi.
+
+
+### Sondeo HTTP de metadatos centralizado en PlaybackService
+
+El sondeo de respaldo para SomaFM, Radio Paradise, laut.fm, Icecast y SHOUTcast ahora vive en `StationMetadataPoller`, propiedad de `PlaybackService`. La Activity ya no inicia el hilo HTTP: recibe la metadata publicada por MediaSession. El sondeo se reinicia al cambiar de emisora o variante y se detiene al destruir el servicio. Las respuestas se validan por generación, identidad de emisora y URL efectiva. El sondeo HTTP no sobrescribe un título ICY recibido durante los últimos 45 segundos. Se añadieron pruebas unitarias para la precedencia ICY/HTTP.
+
+**Validación pendiente:** no se ha ejecutado Gradle/JUnit ni compilado el APK después de estos cambios. Tampoco se ha probado físicamente en el Xiaomi. La migración de propiedad está implementada en código, pero todavía necesita compilación y prueba de reproducción en segundo plano.
