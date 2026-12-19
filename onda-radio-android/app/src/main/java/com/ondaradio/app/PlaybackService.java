@@ -109,6 +109,7 @@ public class PlaybackService extends MediaSessionService {
     private List<Station> variants = new ArrayList<>();
     private String lastMetaTitle = "";
     private String lastMetaSubtitle = "";
+    private String lastMetaSource = "icy";
     private volatile Bitmap notificationArtwork;
     private String notificationArtworkUrl = "";
     private long notificationArtworkGeneration = 0;
@@ -758,6 +759,7 @@ public class PlaybackService extends MediaSessionService {
         if (variants == null || variants.isEmpty()) return;
         stopServiceIcyReader();
         stopServiceMetadataPoller();
+        lastIcyMetadataAtMs = 0L;
         int next = variantIndex + 1;
         if (next < variants.size()) {
             variantIndex = next;
@@ -826,6 +828,9 @@ public class PlaybackService extends MediaSessionService {
                     .setTitle(lastMetaTitle.isEmpty() ? null : lastMetaTitle)
                     .setDisplayTitle(lastMetaTitle.isEmpty() ? null : lastMetaTitle);
             metadata.setArtist(lastMetaSubtitle.isEmpty() ? null : lastMetaSubtitle);
+            Bundle metadataExtras = new Bundle();
+            metadataExtras.putString("ondaradio_meta_source", lastMetaSource);
+            metadata.setExtras(metadataExtras);
             // null = conservar carátula existente (p. ej. mientras se busca la canción);
             // cadena vacía = limpiar la carátula anterior al cambiar de emisora.
             if (artworkUrl != null) {
@@ -895,7 +900,7 @@ public class PlaybackService extends MediaSessionService {
             // El sondeo HTTP es respaldo: no debe sobrescribir ICY reciente del mismo flujo.
             if (!MetadataRequestGuard.shouldAcceptHttpFallback(lastIcyMetadataAtMs,
                     android.os.SystemClock.elapsedRealtime(), 45_000L)) return;
-            notifySong(title, expectedStation.name, expectedStation.favicon);
+            notifySong(title, expectedStation.name, expectedStation.favicon, source);
         }));
         serviceMetadataPoller.start();
     }
@@ -914,11 +919,16 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void notifySong(String title, String subtitle, String artworkUrl) {
+        notifySong(title, subtitle, artworkUrl, lastMetaSource);
+    }
+
+    public void notifySong(String title, String subtitle, String artworkUrl, String source) {
         if (callback != null) callback.onSongChanged(title);
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
         String safeTitle = title != null && !title.trim().isEmpty() ? title.trim() : stationName;
         String safeSubtitle = subtitle != null && !subtitle.trim().isEmpty()
                 ? subtitle.trim() : "En vivo · " + stationName;
+        lastMetaSource = source == null || source.trim().isEmpty() ? "icy" : source.trim();
         updateMediaMetadata(safeTitle, safeSubtitle, artworkUrl);
         updateNotificationArtwork(artworkUrl);
         if (session != null) triggerNotificationUpdate();
