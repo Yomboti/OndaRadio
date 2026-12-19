@@ -39,3 +39,31 @@ dependencies {
 
     testImplementation 'junit:junit:4.13.2'
 }
+
+tasks.register('verifyDiagnosticsIntegration') {
+    doLast {
+        def required = [
+            'src/main/java/com/ondaradio/app/CrashDiagnostics.java': 'class CrashDiagnostics',
+            'src/main/java/com/ondaradio/app/OndaRadioApplication.java': 'CrashDiagnostics.initialize',
+            'src/main/java/com/ondaradio/app/SettingsActivity.java': 'Compartir log',
+            'src/main/AndroidManifest.xml': 'androidx.core.content.FileProvider',
+            'src/main/res/xml/file_paths.xml': 'diagnostic_exports',
+            'src/main/java/com/ondaradio/app/MainActivity.java': 'SettingsActivity.class'
+        ]
+        required.each { path, marker ->
+            def source = file(path)
+            if (!source.isFile() || !source.getText('UTF-8').contains(marker)) {
+                throw new GradleException("Diagnóstico obligatorio ausente o incompleto: ${path}")
+            }
+        }
+        def manifest = file('src/main/AndroidManifest.xml').getText('UTF-8')
+        if (!manifest.contains('android:name=".OndaRadioApplication"') ||
+                !manifest.contains('android:resource="@xml/file_paths"')) {
+            throw new GradleException('La integración de diagnóstico no está registrada en el Manifest')
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(tasks.named('verifyDiagnosticsIntegration'))
+}
