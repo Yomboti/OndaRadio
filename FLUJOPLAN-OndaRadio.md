@@ -507,3 +507,25 @@ Commit validado: \`73af4bff7f613acec1c21fa45ddc67f22cc5d746\`.
 - Falta revisión visual final en el móvil y escritorio.
 - No se publicó GitHub Pages, no se tocó \`main\` y no se compiló APK. Publicar requiere autorización explícita.
 
+---
+
+## Auditoría adicional — lector ICY y propiedad de conexiones (18-12-2026)
+
+Se detectó un defecto en `app.js`: un lector ICY antiguo podía ejecutar `icyAbort = null` después de que se iniciara otro lector, eliminando la referencia al controlador nuevo. Además, el lector no liberaba siempre el cuerpo HTTP cuando la respuesta no incluía `icy-metaint`, ni limpiaba el estado al finalizar normalmente.
+
+### Corrección preparada
+
+Rama: `fix/icy-reader-ownership-20261219`
+
+Commit de código: `19009b655669c27982ed66875feb5e52cdc9c376`
+
+- Cada lector tiene identidad y generación propias.
+- Se valida también la generación de selección de emisora.
+- Un callback antiguo no puede limpiar el controlador del lector actual.
+- `stopIcyReader()` invalida la generación antes de abortar.
+- Se cancela el cuerpo HTTP cuando no hay metadatos ICY utilizables.
+- La finalización y los errores limpian el estado solamente si el controlador sigue siendo el propietario actual.
+- Se agregó una prueba unitaria para lectores antiguos, generaciones y selecciones.
+
+**Estado:** código preparado y revisado; las comprobaciones manuales de propiedad pasaron. La suite npm, las pruebas de navegador y la reproducción física todavía están pendientes para esta rama. No está fusionada en `web-release` ni publicada.
+
