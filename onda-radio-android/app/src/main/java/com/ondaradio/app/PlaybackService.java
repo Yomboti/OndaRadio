@@ -450,6 +450,12 @@ public class PlaybackService extends MediaSessionService {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        CrashDiagnostics.record("service.onTaskRemoved", "playerPresent=" + (player != null) + " playing=" + (player != null && player.isPlaying()));
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
     public void onDestroy() {
         CrashDiagnostics.record("service.onDestroy", "playerPresent=" + (player != null) + " playing=" + (player != null && player.isPlaying()));
         handler.removeCallbacksAndMessages(null);
