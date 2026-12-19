@@ -16,6 +16,9 @@ android {
 
     buildTypes {
         release {
+            // Signed with the CI-generated debug key so this personal/test APK can be sideloaded.
+            // Replace with a stable protected release keystore before public distribution.
+            signingConfig signingConfigs.debug
             minifyEnabled false
         }
         debug {
