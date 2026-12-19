@@ -36,6 +36,7 @@ public class IcyReader {
     }
 
     public void start() {
+        CrashDiagnostics.record("metadata.icy.start", "station=" + CrashDiagnostics.sanitize(stationName));
         stop();
         running = true;
         thread = new Thread(this::loop, "icy-reader");
@@ -44,6 +45,7 @@ public class IcyReader {
     }
 
     public void stop() {
+        CrashDiagnostics.record("metadata.icy.stop", "running=" + running);
         running = false;
         if (thread != null) {
             thread.interrupt();
@@ -61,6 +63,7 @@ public class IcyReader {
             conn.setRequestProperty("Icy-Metadata", "1");
             conn.setRequestProperty("User-Agent", "OndaRadio/1.0");
             int code = conn.getResponseCode();
+            CrashDiagnostics.record("metadata.icy.response", "httpStatus=" + code);
             if (code < 200 || code >= 300) return;
 
             Map<String, String> h = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -127,7 +130,8 @@ public class IcyReader {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception error) {
+            if (running) CrashDiagnostics.recordException("metadata.icy.error", error);
             // corriente cortada o sin ICY: el polling por API sigue su curso
         } finally {
             if (conn != null) conn.disconnect();
