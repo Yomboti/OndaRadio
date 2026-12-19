@@ -63,6 +63,8 @@ public class PlaybackService extends MediaSessionService {
     private List<Station> variants = new ArrayList<>();
     private String lastMetaTitle = "";
     private String lastMetaSubtitle = "";
+    // Paso 49: ultima cancion notificada; no reenviar duplicados a la Activity.
+    private String lastNotifiedSong = null;
     private int variantIndex = -1;
     private int netRetries = 0;
     private static final int MAX_NET_RETRY = 3;
@@ -324,6 +326,7 @@ public class PlaybackService extends MediaSessionService {
         }
         variantIndex = indexOfUrl(station.effectiveUrl());
         netRetries = 0;
+        lastNotifiedSong = null; // Paso 49: nueva emisora, permitir reaviso
         playUrl(station.effectiveUrl(), station);
     }
 
@@ -402,6 +405,11 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void notifySong(String songTitle) {
+        // Paso 49: corta el bucle metadata.song. La Activity reenviaba la
+        // misma cancion en cada applySong; si ya es la notificada, no se
+        // vuelve a avisar (evita el eco onSongChanged -> applySong -> aqui).
+        if (songTitle != null && songTitle.equals(lastNotifiedSong)) return;
+        lastNotifiedSong = songTitle;
         if (callback != null) callback.onSongChanged(songTitle);
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
         updateMediaMetadata(songTitle != null && !songTitle.isEmpty() ? songTitle : stationName,

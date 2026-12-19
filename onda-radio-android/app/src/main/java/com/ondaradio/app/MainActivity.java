@@ -93,6 +93,9 @@ public class MainActivity extends Activity {
     private String songTitle = "";
     private String songArtist = "";
     private String songSource = "";
+    // Paso 49: ultimo par artista/titulo ya aplicado a la UI (ver applySong).
+    private String lastAppliedArtist = null;
+    private String lastAppliedTitle = null;
     private boolean bestQualityPref = false;
     private boolean variantsLoading = false;
 
@@ -682,6 +685,8 @@ public class MainActivity extends Activity {
         songTitle = "";
         songArtist = "";
         songSource = "";
+        lastAppliedArtist = null; // Paso 49
+        lastAppliedTitle = null;
         songTitleView.setText("En vivo");
         songArtistView.setText("Buscando qué suena ahora…");
         songSrcView.setText("");
@@ -1221,17 +1226,39 @@ public class MainActivity extends Activity {
 
     private void applySong(String raw, String source) {
         if (raw == null || raw.trim().isEmpty() || isJunkTitle(raw)) return;
+        // Paso 49: corta el bucle metadata.song. Antes: esta cancion salia por
+        // notifySong ("Artista \u2014 Titulo", raya larga) y volvia por
+        // onSongChanged -> applySongTitle -> aqui; como splitArtistTitle solo
+        // parte por " - " (guion), la raya no se partia, el artista quedaba
+        // vacio, la UI se repintaba y notifySong/fetchArtwork se relanzaban
+        // cada ~10 ms alternando titulo largo (32) y titulo solo (13).
+        // Ahora: 1) splitArtistTitle tambien parte por raya larga/corta,
+        // 2) si artista+titulo ya son los mostrados no se hace nada,
+        // 3) un eco con solo el titulo no borra el artista ya conocido.
         String[] parts = splitArtistTitle(raw.trim());
-        songArtist = parts[0];
-        songTitle = parts[1];
+        String candArtist = parts[0];
+        String candTitle = parts[1];
+        if (candArtist.equals(lastAppliedArtist) && candTitle.equals(lastAppliedTitle)) return;
+        if (candArtist.isEmpty() && candTitle.equals(lastAppliedTitle)
+                && lastAppliedArtist != null && !lastAppliedArtist.isEmpty()) {
+            candArtist = lastAppliedArtist;
+            if (candArtist.equals(lastAppliedArtist) && candTitle.equals(lastAppliedTitle)) return;
+        }
+        lastAppliedArtist = candArtist;
+        lastAppliedTitle = candTitle;
+        songArtist = candArtist;
+        songTitle = candTitle;
         songSource = source;
+        final String showArtist = songArtist;
+        final String showTitle = songTitle;
+        final String showSource = songSource;
         ui.post(() -> {
-            if (songTitleView != null) songTitleView.setText(songTitle.isEmpty() ? "En vivo" : songTitle);
-            if (songArtistView != null) songArtistView.setText(songArtist.isEmpty() ? (current != null ? current.name : "") : songArtist + (songSource.isEmpty() ? "" : ""));
-            if (songSrcView != null) songSrcView.setText(songSource.isEmpty() ? "" : "♪ " + sourceLabel(songSource));
-            if (service != null) service.notifySong(songArtist.isEmpty() ? songTitle : songArtist + " — " + songTitle);
+            if (songTitleView != null) songTitleView.setText(showTitle.isEmpty() ? "En vivo" : showTitle);
+            if (songArtistView != null) songArtistView.setText(showArtist.isEmpty() ? (current != null ? current.name : "") : showArtist + (showSource.isEmpty() ? "" : ""));
+            if (songSrcView != null) songSrcView.setText(showSource.isEmpty() ? "" : "\u266a " + sourceLabel(showSource));
+            if (service != null) service.notifySong(showArtist.isEmpty() ? showTitle : showArtist + " \u2014 " + showTitle);
             // caratula iTunes (sin CORS aqui, directo)
-            String q = (songArtist + " " + songTitle).trim();
+            String q = (showArtist + " " + showTitle).trim();
             if (!q.isEmpty()) fetchArtwork(q);
         });
     }
@@ -1248,10 +1275,21 @@ public class MainActivity extends Activity {
     }
 
     private String[] splitArtistTitle(String raw) {
-        // "Artista - Titulo" separa; si no, todo es titulo
-        int idx = raw.indexOf(" - ");
-        if (idx > 0 && idx < raw.length() - 3) {
-            return new String[]{raw.substring(0, idx).trim(), raw.substring(idx + 3).trim()};
+        // "Artista - Titulo" separa; si no, todo es titulo. Paso 49: tambien
+        // aceptar la raya larga/corta con la que notifySong devuelve la
+        // cancion ("Artista \u2014 Titulo"); sin esto el eco nunca coincidia.
+        int bestIdx = -1, bestLen = 0;
+        String[] seps = {" - ", " \u2014 ", " \u2013 "};
+        for (String sep : seps) {
+            int idx = raw.indexOf(sep);
+            if (idx > 0 && idx < raw.length() - sep.length()
+                    && (bestIdx < 0 || idx < bestIdx)) {
+                bestIdx = idx;
+                bestLen = sep.length();
+            }
+        }
+        if (bestIdx >= 0) {
+            return new String[]{raw.substring(0, bestIdx).trim(), raw.substring(bestIdx + bestLen).trim()};
         }
         return new String[]{"", raw};
     }
