@@ -34,7 +34,7 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_HOME="$SDK_ROOT"
           export ANDROID_SDK_ROOT="$SDK_ROOT"
-          printf 'sdk.dir=%s\\n' "$SDK_ROOT" > local.properties
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Build debug and release APKs
