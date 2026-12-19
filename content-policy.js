@@ -142,8 +142,17 @@
     const padded = " " + normalize(haystack) + " ";
     return terms.some(term => padded.includes(" " + normalize(term) + " "));
   }
+  function isExcludedCountry(station){
+    const code=String(station.countrycode||station.country_code||"").trim().toUpperCase();
+    if(["IN","KR","KP"].includes(code)) return true;
+    const country=normalize(station.country||"");
+    return country==="india" || country==="south korea" || country==="north korea" ||
+      country==="republic of korea" || country==="korea republic of" ||
+      country==="democratic people s republic of korea" ||
+      country==="korea democratic people s republic of";
+  }
   function isAllowedMusicStation(station){
-    if(!station) return false;
+    if(!station || isExcludedCountry(station)) return false;
     const fields = [
       station.name, station.tags, station.genre, station.description,
       station.homepage, station.program, station.category
@@ -151,7 +160,7 @@
     if(!normalize(fields)) return false;
     return containsTerm(fields, MUSIC_TERMS) && !containsTerm(fields, RELIGIOUS_TERMS) && !containsTerm(fields, NON_MUSIC_TERMS);
   }
-  const api = { isAllowedMusicStation, normalize };
+  const api = { isAllowedMusicStation, isExcludedCountry, normalize };
   if(typeof module !== "undefined" && module.exports) module.exports = api;
   root.OndaContentPolicy = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
