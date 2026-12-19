@@ -28,7 +28,16 @@ jobs:
           echo "sdkmanager=$SM"
           yes | "$SM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
           "$SM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-      - name: Build debug APK
+      - name: Run unit tests
+        working-directory: onda-radio-android
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          printf 'sdk.dir=%s\\n' "$SDK_ROOT" > local.properties
+          [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
+          ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Build debug and release APKs
         working-directory: onda-radio-android
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -36,9 +45,14 @@ jobs:
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
-          ./gradlew :app:assembleDebug --stacktrace
-      - name: Upload APK
+          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: OndaRadio-debug-apk
           path: onda-radio-android/app/build/outputs/apk/debug/*.apk
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OndaRadio-release-apk
+          path: onda-radio-android/app/build/outputs/apk/release/*.apk
