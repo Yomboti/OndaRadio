@@ -193,6 +193,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7001);
+        }
         CrashDiagnostics.record("activity.onCreate", "main activity created");
         prefs = getSharedPreferences("ondaradio", MODE_PRIVATE);
         repo = new RadioBrowserRepository(prefs);
@@ -1392,6 +1396,7 @@ public class MainActivity extends Activity {
     private void setArt(String src) {
         if (artView == null) return;
         if (src == null || src.isEmpty()) {
+            artBitmap = null;
             artView.setImageBitmap(null);
             artView.setBackgroundColor(Color.rgb(30, 30, 44));
             return;
@@ -1401,6 +1406,7 @@ public class MainActivity extends Activity {
         if (cached != null) {
             artView.setImageBitmap(cached);
             artBitmap = cached;
+            if (service != null) service.updateMediaMetadata(songTitle.isEmpty() ? (current != null ? current.name : "OndaRadio") : songTitle, songArtist, artworkBytes());
             return;
         }
         new Thread(() -> {
