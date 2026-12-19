@@ -527,5 +527,5 @@ Commit de código: `19009b655669c27982ed66875feb5e52cdc9c376`
 - La finalización y los errores limpian el estado solamente si el controlador sigue siendo el propietario actual.
 - Se agregó una prueba unitaria para lectores antiguos, generaciones y selecciones.
 
-**Estado:** código preparado y revisado; las comprobaciones manuales de propiedad pasaron. La suite npm, las pruebas de navegador y la reproducción física todavía están pendientes para esta rama. No está fusionada en `web-release` ni publicada.
+**Estado actualizado:** código preparado y revisado. La ejecución `50429575219` pasó `npm test`, construcción estática, pruebas con Chromium, pruebas reales de navegador y comprobación live de SomaFM PLS/audio. La prueba física en teléfono sigue pendiente. No está fusionada en `web-release` ni publicada.
 
