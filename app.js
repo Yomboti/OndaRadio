@@ -310,7 +310,9 @@ function flag(cc){if(!cc||cc.length!==2)return"🌐";return cc.toUpperCase().spl
 function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "+b+" kbps","q2"];if(b>=192)return["Alta · "+b+" kbps","q1"];if(b>=128)return["Buena · "+b+" kbps",""];if(b>=64)return["Media · "+b+" kbps","q3"];return["Baja · "+b+" kbps","q4"]}
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
 function buildGenres(){$("#genreChips").innerHTML=GENRES.map(g=>`<button type="button" class="chip${g[0]===genre?" on":""}" data-g="${g[0]}">${g[1]}</button>`).join("");document.querySelectorAll("#genreChips .chip").forEach(c=>c.onclick=()=>{genre=c.dataset.g;shownOnlyFavs=(genre==="fav");buildGenres();load()})}
-async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");countries=countries.filter(c=>!window.OndaContentPolicy.isExcludedCountry({country:c.name,countrycode:c.iso_3166_1}));const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${escapeHtml(c.name)}">${flag(c.iso_3166_1)} ${escapeHtml(c.name)} (${Number(c.stationcount)||0})</option>`).join("")}catch(e){}}
+var KEEP_COUNTRIES=[/* Paso50: solo 26 paises elegidos por el usuario (2026-12-19) */"The United States Of America","Germany","France","Brazil","The Russian Federation","The United Kingdom Of Great Britain And Northern Ireland","Mexico","Spain","Canada","Colombia","Argentina","Chile","Belgium","Peru","Bolivarian Republic Of Venezuela","Uruguay","The Dominican Republic","Bolivia","Paraguay","Honduras","El Salvador","Guatemala","Panama","Nicaragua","Costa Rica","Puerto Rico"];
+function keepStationCountry(s){var c=(s&&s.country||"").trim();if(!c)return false;if(KEEP_COUNTRIES.indexOf(c)>=0)return true;var low=c.toLowerCase();for(var i=0;i<KEEP_COUNTRIES.length;i++){if(low.indexOf(KEEP_COUNTRIES[i].toLowerCase())>=0)return true}return false}
+async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");countries=countries.filter(c=>!window.OndaContentPolicy.isExcludedCountry({country:c.name,countrycode:c.iso_3166_1})&&KEEP_COUNTRIES.indexOf(c.name)>=0);const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${escapeHtml(c.name)}">${flag(c.iso_3166_1)} ${escapeHtml(c.name)} (${Number(c.stationcount)||0})</option>`).join("")}catch(e){}}
 function currentParams(){return window.OndaCatalogQuery.buildCatalogQuery({query:$("#q").value,country:$("#countrySel").value,genre:genre,sort:$("#sortSel").value,qualityTarget:qualityTarget})}
 
 /* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
@@ -390,7 +392,7 @@ async function load(){
 }
 function applyClientFilters(){
   const cod=$("#codecSel").value;
-  let filtered=stations.map(window.OndaStationModel.normalizeStation).filter(s=>s&&!isNonMusicStation(s)&&qualityInRange(s)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)));
+  let filtered=stations.map(window.OndaStationModel.normalizeStation).filter(s=>s&&keepStationCountry(s)&&!isNonMusicStation(s)&&qualityInRange(s)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)));
   if(qualityTarget>0){
     const groups=new Map();
     filtered.forEach(s=>{const key=baseName(s.name)||s.name;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)});
