@@ -1324,20 +1324,9 @@ public class MainActivity extends Activity {
     }
 
     private void startSongPoll(Station st) {
+        // El sondeo HTTP ahora pertenece a PlaybackService junto al lector ICY.
+        // La Activity solo consume MediaMetadata de MediaSession; no abre conexiones.
         stopSongPoll();
-        if (st == null) return;
-        final long generation = metadataPollGeneration;
-        songPollThread = new Thread(() -> {
-            // Primera pasada inmediata + cada 20s. Las respuestas tardías quedan invalidadas.
-            while (isMetadataPollCurrent(st, generation)
-                    && !Thread.currentThread().isInterrupted()) {
-                pollSongOnce(st, generation);
-                if (!isMetadataPollCurrent(st, generation)) break;
-                try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
-            }
-        }, "song-poll");
-        songPollThread.setDaemon(true);
-        songPollThread.start();
     }
 
     private void stopSongPoll() {
