@@ -1405,17 +1405,22 @@ public class MainActivity extends Activity {
     }
 
     private Bitmap downloadBitmap(String src, int timeoutMs) {
+        HttpURLConnection connection = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
-            c.setConnectTimeout(timeoutMs / 10);
-            c.setReadTimeout(timeoutMs / 10);
-            c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-            if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
-            try (InputStream in = c.getInputStream()) {
-                return BitmapFactory.decodeStream(in);
+            connection = (HttpURLConnection) new URL(src).openConnection();
+            connection.setConnectTimeout(timeoutMs / 10);
+            connection.setReadTimeout(timeoutMs / 10);
+            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) return null;
+            try (InputStream in = connection.getInputStream()) {
+                return decodeArtwork(readArtworkBytes(in));
             }
-        } catch (Exception e) {
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("artwork.download.error", error);
             return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
