@@ -574,3 +574,11 @@ La aplicación Android fue reportada por el usuario como funcionando bien hasta 
 - HTTP es fallback: si llegó metadata ICY en los últimos 45 segundos, se descarta el resultado HTTP. La regla está aislada en `MetadataRequestGuard.shouldAcceptHttpFallback` y tiene pruebas JUnit.
 - Commits de este bloque: `fba5ccd` (poller), `4a91c68` (integración servicio), `d6cb43f` (Activity), `3836c97`/`b09c57a` (guard), `2753ec1` (tests).
 - **Estado:** cambios de código realizados; compilación, JUnit, APK e instalación/prueba física aún no ejecutadas. No se afirma que compile hasta comprobarlo.
+
+
+### Ajustes finales del bloque de metadatos
+
+- Se eliminó el código HTTP de sondeo que había quedado sin uso en `MainActivity`; la Activity ya no contiene el bucle de consulta ni sus parsers.
+- La fuente del título se conserva en `MediaMetadata.extras` y la UI diferencia ICY/API/status.
+- Al saltar a otra variante se reinicia la ventana de frescura ICY, para que un título de la señal anterior no bloquee el respaldo HTTP de la nueva.
+- Confirmación de API: Media3 expone `MediaMetadata.Builder.setExtras(Bundle)` y `MediaMetadata.extras`; documentación oficial consultada. Aún falta compilar contra la dependencia fijada 1.4.1 y ejecutar JUnit.
