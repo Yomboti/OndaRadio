@@ -594,3 +594,42 @@ La aplicación Android fue reportada por el usuario como funcionando bien hasta 
 - Se agregó concurrencia de CI para mantener una única compilación APK activa y se retiró el push de la rama Android del workflow web, separando ambas comprobaciones.
 - Commits recientes: `305736b` (referencia obsoleta), `3ca5191` (callbacks ICY en hilo correcto), `ccdbaa3` (mirror Maven), `5b7d732` (serialización de build), `133a9be` (separación web/Android).
 - **Pendiente:** resultado verde de JUnit + APK en el HEAD actual `133a9be`, artefacto verificable e instalación/prueba física en Xiaomi.
+
+---
+
+## Continuación de auditoría Android y diagnóstico persistente (18-12-2026)
+
+Rama de trabajo: `work/ondaradio-audit-2026-12-18`
+
+### Diagnóstico persistente incorporado
+
+Archivos:
+- `CrashDiagnostics.java`
+- `OndaRadioApplication.java`
+
+La aplicación registra inicio del proceso, ciclo de vida de Activity y Service, estado de ExoPlayer, cambios de emisora, errores, decisiones y demoras de reintento, cambios de red, fuente de metadatos, generaciones, heartbeat del servicio y presión de memoria.
+
+También consulta `ApplicationExitInfo` en Android 11 o superior para recuperar el motivo registrado por el sistema de la terminación anterior. Los registros rotan en tres archivos acotados, incluyen memoria Java/nativa y protegen URLs y credenciales. El reproductor incorpora el botón **Compartir diagnóstico**.
+
+### Protección de memoria de carátulas
+
+En `MainActivity.java`:
+- `artCache` cambió de un `HashMap` sin límite a `LruCache` de 16 MB.
+- Las imágenes se limitan a 4 MB descargados y aproximadamente 512 px por lado.
+- La caché se vacía ante avisos de presión de memoria.
+- Las conexiones HTTP de imágenes se desconectan en `finally`.
+
+### Estado de pruebas
+
+La implementación inicial del diagnóstico pasó la compilación y las pruebas unitarias en el run `50429049392` (commit `f253e077`). Ese run precede a la protección final de memoria de carátulas.
+
+La compilación correspondiente al estado posterior de auditoría está pendiente en GitHub Actions. No hay todavía confirmación de instalación ni de prueba física en el Xiaomi Mi 10T Pro.
+
+### Causa del cierre inesperado
+
+**Sigue sin estar determinada.** El registro nuevo debe instalarse y probarse reproduciendo música en primer plano durante al menos 10 minutos. Si se produce otro cierre, abrir OndaRadio y compartir el diagnóstico antes de limpiar datos o desinstalar la aplicación.
+
+Pendiente adicional: `StationMetadataPoller.stop()` interrumpe el hilo, pero todavía no desconecta directamente una conexión HTTP activa; sus timeouts actuales limitan la espera. Revisar la cancelación explícita en una corrección separada.
+
+No se ha cambiado el motor ExoPlayer ni se ha fusionado o publicado esta rama.
+
