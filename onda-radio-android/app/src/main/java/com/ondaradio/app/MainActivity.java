@@ -189,7 +189,11 @@ public class MainActivity extends Activity {
             if (title != null && title.length() > 0 && current != null) {
                 String value = title.toString().trim();
                 if (!value.isEmpty() && !value.equals(songTitle)) {
-                    applySong(value, "icy", current);
+                    String source = "icy";
+                    if (metadata.extras != null) {
+                        source = metadata.extras.getString("ondaradio_meta_source", "icy");
+                    }
+                    applySong(value, source, current);
                 }
             }
         }
