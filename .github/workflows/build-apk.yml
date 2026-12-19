@@ -1,4 +1,9 @@
 name: Build OndaRadio APK
+
+# Mantener una sola compilación Android activa para evitar descargas duplicadas.
+concurrency:
+  group: ondaradio-android-audit-build
+  cancel-in-progress: true
 on:
   # Compilar cada actualización de la rama de auditoría autorizada por el usuario.
   push:
