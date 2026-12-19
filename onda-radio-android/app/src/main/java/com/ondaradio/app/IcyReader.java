@@ -24,6 +24,7 @@ public class IcyReader {
     }
 
     private Thread thread;
+    private volatile HttpURLConnection activeConnection;
     private volatile boolean running = false;
     private final Listener listener;
     private final String url;
@@ -51,6 +52,9 @@ public class IcyReader {
             thread.interrupt();
             thread = null;
         }
+        HttpURLConnection connection = activeConnection;
+        activeConnection = null;
+        if (connection != null) connection.disconnect();
     }
 
     private void loop() {
@@ -58,6 +62,7 @@ public class IcyReader {
         try {
             URL u = new URL(icyHttpsUrl(url));
             conn = (HttpURLConnection) u.openConnection();
+            activeConnection = conn;
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(15000);
             conn.setRequestProperty("Icy-Metadata", "1");
@@ -135,6 +140,7 @@ public class IcyReader {
             // corriente cortada o sin ICY: el polling por API sigue su curso
         } finally {
             if (conn != null) conn.disconnect();
+            if (activeConnection == conn) activeConnection = null;
         }
     }
 
