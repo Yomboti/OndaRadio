@@ -705,6 +705,7 @@ public class MainActivity extends Activity {
 
     private void playStation(Station st) {
         if (st == null) return;
+        CrashDiagnostics.record("station.selected", "name=" + CrashDiagnostics.sanitize(st.name) + " bitrate=" + st.bitrate);
         st = applyPreferredStream(st);
         current = st;
         songTitle = "";
@@ -1271,6 +1272,7 @@ public class MainActivity extends Activity {
         }
         lastAppliedArtist = candArtist;
         lastAppliedTitle = candTitle;
+        CrashDiagnostics.record("metadata.songAccepted", "source=" + source + " artistLength=" + candArtist.length() + " titleLength=" + candTitle.length());
         songArtist = candArtist;
         songTitle = candTitle;
         songSource = source;
