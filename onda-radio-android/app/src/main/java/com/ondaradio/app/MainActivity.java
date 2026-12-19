@@ -585,7 +585,8 @@ public class MainActivity extends Activity {
         if (loadingBar != null) loadingBar.setVisibility(View.VISIBLE);
         if (countText != null) countText.setText("Escaneando emisoras…");
         if (onlyFavs) {
-            stations = new ArrayList<>(favs.values());
+            stations = new ArrayList<>();
+            for (Station s : favs.values()) if (RadioBrowserRepository.keepCountry(s)) stations.add(s); // Paso50
             sortStations();
             adapter.setStations(stations);
             finishLoad();

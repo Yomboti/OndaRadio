@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OndaRadio — Radio de música del mundo</title>
+<!-- Paso50: solo 26 paises (seleccion del usuario) -->
 <meta name="description" content="Escucha radios de música de todos los países. Filtra por género y calidad, mira qué suena ahora y descarga la canción con tu bot de Telegram.">
 <meta name="theme-color" content="#0b0a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -847,7 +848,9 @@ function flag(cc){if(!cc||cc.length!==2)return"🌐";return cc.toUpperCase().spl
 function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "+b+" kbps","q2"];if(b>=192)return["Alta · "+b+" kbps","q1"];if(b>=128)return["Buena · "+b+" kbps",""];if(b>=64)return["Media · "+b+" kbps","q3"];return["Baja · "+b+" kbps","q4"]}
 const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
 function buildGenres(){$("#genreChips").innerHTML=GENRES.map(g=>`<button type="button" class="chip${g[0]===genre?" on":""}" data-g="${g[0]}">${g[1]}</button>`).join("");document.querySelectorAll("#genreChips .chip").forEach(c=>c.onclick=()=>{genre=c.dataset.g;shownOnlyFavs=(genre==="fav");buildGenres();load()})}
-async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${c.name}">${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString()})</option>`).join("")}catch(e){}}
+const KEEP_COUNTRIES=["The United States Of America","Germany","France","Brazil","The Russian Federation","The United Kingdom Of Great Britain And Northern Ireland","Mexico","Spain","Canada","Colombia","Argentina","Chile","Belgium","Peru","Bolivarian Republic Of Venezuela","Uruguay","The Dominican Republic","Bolivia","Paraguay","Honduras","El Salvador","Guatemala","Panama","Nicaragua","Costa Rica","Puerto Rico"]; /* Paso50: seleccion del usuario (26); el resto se elimina de la lista */
+function keepCountryName(n){return KEEP_COUNTRIES.indexOf(n)>=0}
+async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");countries=countries.filter(c=>keepCountryName(c.name));const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${c.name}">${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString()})</option>`).join("")}catch(e){}}
 function currentParams(){const p=new URLSearchParams();p.set("hidebroken","true");p.set("limit","80");p.set("order",$("#sortSel").value);if($("#sortSel").value!=="name")p.set("reverse","true");const q=$("#q").value.trim(),ct=$("#countrySel").value;let mode="topvote";if(q||ct||(genre&&genre!=="fav")){mode="search";if(q)p.set("name",q);if(ct)p.set("country",ct);if(genre&&genre!=="fav"){p.set("tag",genre);p.set("tagExact","false")}}return{mode,qs:p.toString()}}
 
 /* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
@@ -930,7 +933,14 @@ async function load(){
     if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
   }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
 }
-function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
+function keepStationCountry(s){ /* Paso50: solo los 26 paises elegidos por el usuario */
+  var c=(s&&s.country||"").trim(); if(!c) return false;
+  if(KEEP_COUNTRIES.indexOf(c)>=0) return true;
+  /* laut.fm usa location libre (ciudad/pais en texto): aceptar si menciona un pais guardado */
+  var low=c.toLowerCase(); for(var i=0;i<KEEP_COUNTRIES.length;i++){ if(low.indexOf(KEEP_COUNTRIES[i].toLowerCase())>=0) return true; }
+  return false;
+}
+function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>keepStationCountry(s)&&(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
 function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
