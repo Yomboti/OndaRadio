@@ -103,6 +103,9 @@ public class PlaybackService extends MediaSessionService {
     // El servicio es el propietario del lector ICY: debe sobrevivir a la Activity.
     private IcyReader serviceIcyReader;
     private long serviceIcyGeneration = 0;
+    private StationMetadataPoller serviceMetadataPoller;
+    private long serviceMetadataGeneration = 0;
+    private volatile long lastIcyMetadataAtMs = 0L;
     private List<Station> variants = new ArrayList<>();
     private String lastMetaTitle = "";
     private String lastMetaSubtitle = "";
@@ -687,6 +690,8 @@ public class PlaybackService extends MediaSessionService {
         handler.removeCallbacksAndMessages(null);
 
         stopServiceIcyReader();
+        stopServiceMetadataPoller();
+        lastIcyMetadataAtMs = 0L;
         currentStation = station;
         bufferingRetries = 0;
         bufferingWatchdog = null;
@@ -730,6 +735,7 @@ public class PlaybackService extends MediaSessionService {
     private void playUrl(String url, Station station) {
         if (player == null || url == null || url.isEmpty()) return;
         startServiceIcyReader(url, station);
+        startServiceMetadataPoller(url, station);
         cancelBufferingWatchdog();
         lastFailurePermanentHttp = false;
         try { player.stop(); } catch (Exception ignored) {}
@@ -751,6 +757,7 @@ public class PlaybackService extends MediaSessionService {
     private void playNextVariant() {
         if (variants == null || variants.isEmpty()) return;
         stopServiceIcyReader();
+        stopServiceMetadataPoller();
         int next = variantIndex + 1;
         if (next < variants.size()) {
             variantIndex = next;
@@ -852,6 +859,7 @@ public class PlaybackService extends MediaSessionService {
                 if (!MetadataRequestGuard.isCurrent(generation, serviceIcyGeneration,
                         currentStation == expectedStation, expectedUrl,
                         currentStation != null ? currentStation.effectiveUrl() : null)) return;
+                lastIcyMetadataAtMs = android.os.SystemClock.elapsedRealtime();
                 notifySong(title, expectedStation.name, expectedStation.favicon);
             }
 
@@ -869,6 +877,34 @@ public class PlaybackService extends MediaSessionService {
         if (serviceIcyReader != null) {
             serviceIcyReader.stop();
             serviceIcyReader = null;
+        }
+    }
+
+    private void startServiceMetadataPoller(String streamUrl, Station station) {
+        stopServiceMetadataPoller();
+        if (streamUrl == null || streamUrl.trim().isEmpty() || station == null) return;
+        String lower = streamUrl.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains(".m3u8") || lower.endsWith(".m3u") || lower.endsWith(".pls")) return;
+        final long generation = serviceMetadataGeneration;
+        final Station expectedStation = station;
+        final String expectedUrl = streamUrl;
+        serviceMetadataPoller = new StationMetadataPoller(station, (title, source) -> handler.post(() -> {
+            if (!MetadataRequestGuard.isCurrent(generation, serviceMetadataGeneration,
+                    currentStation == expectedStation, expectedUrl,
+                    currentStation != null ? currentStation.effectiveUrl() : null)) return;
+            // El sondeo HTTP es respaldo: no debe sobrescribir ICY reciente del mismo flujo.
+            long icyAge = android.os.SystemClock.elapsedRealtime() - lastIcyMetadataAtMs;
+            if (lastIcyMetadataAtMs > 0L && icyAge < 45_000L) return;
+            notifySong(title, expectedStation.name, expectedStation.favicon);
+        }));
+        serviceMetadataPoller.start();
+    }
+
+    private void stopServiceMetadataPoller() {
+        serviceMetadataGeneration++;
+        if (serviceMetadataPoller != null) {
+            serviceMetadataPoller.stop();
+            serviceMetadataPoller = null;
         }
     }
 
@@ -978,6 +1014,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onDestroy() {
         stopServiceIcyReader();
+        stopServiceMetadataPoller();
         handler.removeCallbacksAndMessages(null);
         sleepHandler.removeCallbacksAndMessages(null);
         sleepTimerRunnable = null;
