@@ -69,3 +69,15 @@ La UI también conserva la fuente real de cada título (ICY, API o status) en lo
 
 
 La rama de auditoría `work/ondaradio-audit-2026-12-18` ejecuta automáticamente el workflow Android en cada push para comprobar JUnit y generar el APK debug. Las ejecuciones manuales siguen disponibles y requieren marcar la aprobación.
+
+
+### Correcciones de compilación y robustez del servicio
+
+- Se eliminó la última referencia a `metadataPollGeneration` que había quedado en `applySong` después de retirar el sondeo de la Activity.
+- Los callbacks de `IcyReader` ahora se publican en el looper principal de `PlaybackService` y se vuelven a validar por generación, estación y URL antes de tocar ExoPlayer/MediaSession.
+- Al cambiar a una variante por failover se reinicia también la fuente de metadata para no heredar la fuente de la emisora anterior.
+- La primera compilación detectó el símbolo obsoleto y falló; la siguiente no pudo resolver dependencias porque Maven Central devolvió HTTP 429. Se añadió el espejo público GCS de Maven Central antes del repositorio central, conservando Maven Central como respaldo.
+- Se serializaron las compilaciones Android de la rama para evitar ejecuciones duplicadas que consuman descargas simultáneas.
+- La workflow de web ya no se ejecuta en cada push de la rama Android; sigue comprobando las PR dirigidas a `main`.
+
+**Estado de validación:** el workflow debe completar JUnit y `assembleDebug` en el commit actual. No se declara APK válido hasta que GitHub Actions confirme ambas tareas y suba el artefacto.
