@@ -27,6 +27,16 @@ jobs:
           node --version
           npm --version
 
+  runner-ubuntu-24-04-probe:
+    name: Verify ubuntu-24.04 runner without deployment environment
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "runner-ubuntu-24-04=ok"
+          echo "ref=$GITHUB_REF"
+          node --version
+
   build-and-deploy:
     needs: runner-preflight
     environment:
