@@ -116,9 +116,7 @@ public class MainActivity extends Activity {
     // Controlador Media3: conexión real con la MediaSession del servicio.
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
-    private Thread songPollThread;
     // Invalida respuestas HTTP de metadatos que terminan después de cambiar de emisora.
-    private volatile long metadataPollGeneration = 0;
 
     // vistas lista
     private EditText searchInput;
@@ -1328,153 +1326,13 @@ public class MainActivity extends Activity {
     }
 
     private void startSongPoll(Station st) {
-        // El sondeo HTTP ahora pertenece a PlaybackService junto al lector ICY.
-        // La Activity solo consume MediaMetadata de MediaSession; no abre conexiones.
+        // El sondeo HTTP pertenece a PlaybackService y sobrevive a la Activity.
         stopSongPoll();
     }
 
     private void stopSongPoll() {
-        metadataPollGeneration++;
-        Thread old = songPollThread;
-        songPollThread = null;
-        if (old != null) old.interrupt();
-    }
-
-    private boolean isMetadataPollCurrent(Station st, long generation) {
-        return st != null && current != null && MetadataRequestGuard.isCurrent(
-                generation, metadataPollGeneration, sameStation(current, st),
-                st.effectiveUrl(), current.effectiveUrl());
-    }
-
-    private void pollSongOnce(Station st, long generation) {
-        if (!isMetadataPollCurrent(st, generation)) return;
-        String[] hit = pollSongViaApi(st);
-        if (!isMetadataPollCurrent(st, generation)) return;
-        if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
-            final String song = hit[0].trim();
-            final String src = hit.length > 1 ? hit[1] : "api";
-            applySong(song, src, st, generation, -1L);
-            return;
-        }
-        // status-json.xsl / currentsong como respaldo
-        String viaStatus = pollSongViaStatus(st);
-        if (!isMetadataPollCurrent(st, generation)) return;
-        if (viaStatus != null && !isJunkTitle(viaStatus)) {
-            applySong(viaStatus, "status", st, generation, -1L);
-        }
-    }
-
-    /** Devuelve {cancion, fuente} o null. SomaFM lastPlaying / Paradise aren't CORS here: native reads direct. */
-    private String[] pollSongViaApi(Station st) {
-        try {
-            URL u = new URL(st.effectiveUrl());
-            String host = u.getHost().toLowerCase(Locale.ROOT);
-            if (host.contains("somafm.com")) {
-                String id = stationSlugFromUrl(u);
-                // Los flujos directos añaden -<bitrate>-<codec> al ID del canal.
-                id = id.replaceFirst("(?i)-(?:32|64|128|256)-(?:mp3|aac)$", "");
-                String text = repo.getText("https://somafm.com/channels.json");
-                if (text != null) {
-                    JSONArray chans = new JSONObject(text).optJSONArray("channels");
-                    if (chans != null) {
-                        for (int i = 0; i < chans.length(); i++) {
-                            JSONObject c = chans.optJSONObject(i);
-                            if (c != null && id.equals(c.optString("id", ""))) {
-                                String lp = c.optString("lastPlaying", "");
-                                if (!lp.isEmpty()) return new String[]{lp, "api"};
-                            }
-                        }
-                    }
-                }
-                return null;
-            }
-            if (host.contains("radioparadise.com")) {
-                String chan = (u.getPath().contains("mellow") || u.getPath().contains("world") || u.getPath().contains("rock")) ? "1" : "main";
-                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan);
-                if (text != null) {
-                    JSONObject o = new JSONObject(text);
-                    String title = o.optString("title", "");
-                    String artist = o.optString("artist", "");
-                    if (!title.isEmpty()) return new String[]{(artist.isEmpty() ? "" : artist + " - ") + title, "api"};
-                }
-                return null;
-            }
-            if (host.contains("laut.fm")) {
-                String slug = stationSlugFromUrl(u);
-                if (!slug.isEmpty()) {
-                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json");
-                    if (text != null) {
-                        JSONObject o = new JSONObject(text);
-                        String title = o.optString("title", "");
-                        String artist = o.optString("artist", "");
-                        // laut current_song a veces trae {song:{title,artist}} segun version
-                        JSONObject song = o.optJSONObject("current_song");
-                        if (song != null) {
-                            title = song.optString("title", title);
-                            artist = song.optString("artist", artist);
-                        }
-                        JSONObject s2 = o.optJSONObject("song");
-                        if (s2 != null) {
-                            title = s2.optString("title", title);
-                            artist = s2.optString("artist", artist);
-                        }
-                        if (!title.isEmpty()) return new String[]{(artist.isEmpty() ? "" : artist + " - ") + title, "api"};
-                    }
-                }
-                return null;
-            }
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
-
-    private String pollSongViaStatus(Station st) {
-        try {
-            URL u = new URL(st.effectiveUrl());
-            String base = u.getProtocol() + "://" + u.getAuthority();
-            // Icecast status-json.xsl por mount exacto
-            String text = repo.getText(base + "/status-json.xsl");
-            if (text != null) {
-                JSONObject root = new JSONObject(text);
-                JSONObject stats = root.optJSONObject("icestats");
-                if (stats != null) {
-                    Object srcObj = stats.opt("source");
-                    JSONArray arr;
-                    if (srcObj instanceof JSONArray) arr = (JSONArray) srcObj;
-                    else if (srcObj instanceof JSONObject) { arr = new JSONArray(); arr.put((JSONObject) srcObj); }
-                    else arr = null;
-                    if (arr != null) {
-                        String mount = u.getPath();
-                        for (int i = 0; i < arr.length(); i++) {
-                            JSONObject s = arr.optJSONObject(i);
-                            if (s == null) continue;
-                            String listen = s.optString("listenurl", "");
-                            if (listen.endsWith(mount) || mount.endsWith(pathOf(listen))) {
-                                String title = s.optString("title", "");
-                                if (!title.isEmpty() && !isJunkTitle(title)) return title;
-                            }
-                        }
-                    }
-                }
-            }
-            // SHOUTcast /currentsong?sid=
-            String cs = repo.getText(base + "/currentsong?sid=1");
-            if (cs != null && !cs.trim().isEmpty() && !isJunkTitle(cs.trim())) return cs.trim();
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
-
-    private String pathOf(String url) {
-        try { return new URL(url).getPath(); } catch (Exception e) { return url; }
-    }
-
-    private String stationSlugFromUrl(URL u) {
-        String p = u.getPath();
-        if (p == null) return "";
-        String[] parts = p.split("/");
-        for (String part : parts) if (!part.isEmpty()) return part;
-        return "";
+        // Punto de compatibilidad para los cambios de emisora en la UI.
+        // No hay hilos ni peticiones HTTP de metadatos propiedad de la Activity.
     }
 
     private void applySong(String raw, String source) {
