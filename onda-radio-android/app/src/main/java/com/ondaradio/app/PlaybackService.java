@@ -693,6 +693,7 @@ public class PlaybackService extends MediaSessionService {
         stopServiceIcyReader();
         stopServiceMetadataPoller();
         lastIcyMetadataAtMs = 0L;
+        lastMetaSource = "icy";
         currentStation = station;
         bufferingRetries = 0;
         bufferingWatchdog = null;
