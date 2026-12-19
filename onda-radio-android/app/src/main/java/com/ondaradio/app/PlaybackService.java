@@ -356,7 +356,10 @@ public class PlaybackService extends MediaSessionService {
         player.prepare();
         player.setPlayWhenReady(true);
         updateMediaMetadata(station != null ? station.name : "", "");
-        startForegroundNotification(station);
+        // MediaSessionService administra la notificación y el estado foreground.
+        // No llamar a startForeground() manualmente: el gestor interno de Media3
+        // debe conocer el estado foreground para conservar el servicio al quitar
+        // la tarea de Recientes (onTaskRemoved).
     }
 
     private void playNextVariant() {
