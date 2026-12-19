@@ -23,4 +23,20 @@ public class MetadataRequestGuardTest {
         assertFalse(MetadataRequestGuard.isCurrent(7, 7, true, null, "https://radio.test/live"));
         assertFalse(MetadataRequestGuard.isCurrent(7, 7, true, "", ""));
     }
+    @Test public void acceptsHttpFallbackWhenNoIcyTitleHasArrived() {
+        assertTrue(MetadataRequestGuard.shouldAcceptHttpFallback(0L, 100_000L, 45_000L));
+    }
+
+    @Test public void rejectsHttpFallbackWhileIcyTitleIsFresh() {
+        assertFalse(MetadataRequestGuard.shouldAcceptHttpFallback(80_000L, 100_000L, 45_000L));
+    }
+
+    @Test public void acceptsHttpFallbackAfterIcyFreshnessWindowExpires() {
+        assertTrue(MetadataRequestGuard.shouldAcceptHttpFallback(50_000L, 100_000L, 45_000L));
+    }
+
+    @Test public void treatsClockBeforeIcyTimestampAsFresh() {
+        assertFalse(MetadataRequestGuard.shouldAcceptHttpFallback(110_000L, 100_000L, 45_000L));
+    }
+
 }
