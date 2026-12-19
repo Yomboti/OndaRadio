@@ -1358,6 +1358,7 @@ public class MainActivity extends Activity {
     }
 
     private void fetchArtwork(String query) {
+        CrashDiagnostics.record("artwork.search", "queryLength=" + (query == null ? 0 : query.length()));
         new Thread(() -> {
             String art = null;
             try {
@@ -1380,7 +1381,8 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                CrashDiagnostics.recordException("artwork.search.error", error);
             }
             if (art != null && !art.isEmpty()) {
                 final String fin = art;
