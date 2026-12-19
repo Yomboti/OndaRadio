@@ -1340,20 +1340,15 @@ public class MainActivity extends Activity {
     }
 
     private void applySong(String raw, String source, Station expectedStation) {
-        applySong(raw, source, expectedStation, -1L, -1L);
-    }
-
-    private void applySong(String raw, String source, Station expectedStation, long expectedPollGeneration) {
-        applySong(raw, source, expectedStation, expectedPollGeneration, -1L);
+        applySong(raw, source, expectedStation, -1L);
     }
 
     private void applySong(String raw, String source, Station expectedStation,
-                           long expectedPollGeneration, long expectedIcyGeneration) {
+                           long expectedIcyGeneration) {
         if (raw == null || raw.trim().isEmpty() || isJunkTitle(raw)) return;
         final String[] parts = splitArtistTitle(raw.trim());
         final String src = source != null ? source : "";
         ui.post(() -> {
-            if (expectedPollGeneration >= 0 && expectedPollGeneration != metadataPollGeneration) return;
             if (expectedIcyGeneration >= 0 && expectedIcyGeneration != icyGeneration) return;
             if (expectedStation != null && (!sameStation(current, expectedStation)
                     || current == null
