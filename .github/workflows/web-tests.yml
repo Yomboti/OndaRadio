@@ -1,9 +1,6 @@
 name: OndaRadio web tests and build
 
 on:
-  push:
-    branches:
-      - work/ondaradio-audit-2026-12-18
   pull_request:
     branches:
       - main
