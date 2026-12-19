@@ -22,32 +22,80 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout web release
+        id: checkout
         uses: actions/checkout@v4
       - name: Set up Node
+        id: setup_node
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install dependencies
+        id: install_deps
         run: npm install
       - name: Install Chromium
+        id: install_chromium
         run: npx playwright install --with-deps chromium
       - name: Run automated tests
+        id: unit_tests
         run: npm test
       - name: Build static website
+        id: build_web
         run: npm run build:web
       - name: Run browser smoke tests
+        id: browser_tests
         run: npm run test:browser
       - name: Probe live SomaFM endpoints
+        id: live_probe
         continue-on-error: true
         run: npm run test:live
       - name: Configure GitHub Pages
+        id: configure_pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
       - name: Upload Pages artifact
+        id: upload_pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/
       - name: Deploy to GitHub Pages
+        id: deploy_pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Save deployment diagnostics
+        if: always()
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          SETUP_NODE: ${{ steps.setup_node.outcome }}
+          INSTALL_DEPS: ${{ steps.install_deps.outcome }}
+          INSTALL_CHROMIUM: ${{ steps.install_chromium.outcome }}
+          UNIT_TESTS: ${{ steps.unit_tests.outcome }}
+          BUILD_WEB: ${{ steps.build_web.outcome }}
+          BROWSER_TESTS: ${{ steps.browser_tests.outcome }}
+          LIVE_PROBE: ${{ steps.live_probe.outcome }}
+          CONFIGURE_PAGES: ${{ steps.configure_pages.outcome }}
+          UPLOAD_PAGES: ${{ steps.upload_pages.outcome }}
+          DEPLOY_PAGES: ${{ steps.deploy_pages.outcome }}
+        run: |
+          {
+            echo "checkout=$CHECKOUT"
+            echo "setup_node=$SETUP_NODE"
+            echo "install_deps=$INSTALL_DEPS"
+            echo "install_chromium=$INSTALL_CHROMIUM"
+            echo "unit_tests=$UNIT_TESTS"
+            echo "build_web=$BUILD_WEB"
+            echo "browser_tests=$BROWSER_TESTS"
+            echo "live_probe=$LIVE_PROBE"
+            echo "configure_pages=$CONFIGURE_PAGES"
+            echo "upload_pages=$UPLOAD_PAGES"
+            echo "deploy_pages=$DEPLOY_PAGES"
+          } | tee "$RUNNER_TEMP/ondaradio-deploy-diagnostics.txt"
+      - name: Upload deployment diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ondaradio-deploy-diagnostics
+          path: ${{ runner.temp }}/ondaradio-deploy-diagnostics.txt
+          if-no-files-found: error
+          retention-days: 14
