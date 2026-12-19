@@ -1,1 +1,89 @@
-cGFja2FnZSBjb20ub25kYXJhZGlvLmFwcDsKCmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuQ29udGV4dDsKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuQ2FudmFzOwppbXBvcnQgYW5kcm9pZC5ncmFwaGljcy5Db2xvcjsKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuUGFpbnQ7CmltcG9ydCBhbmRyb2lkLm1lZGlhLkF1ZGlvTWFuYWdlcjsKaW1wb3J0IGFuZHJvaWQudmlldy5Nb3Rpb25FdmVudDsKaW1wb3J0IGFuZHJvaWQudmlldy5WaWV3OwoKLyoqCiAqIFNsaWRlciBkZSB2b2x1bWVuIHBlcnNvbmFsaXphZG8gKHN1c3RpdHV5ZSBhbCBTZWVrQmFyIG5hdGl2byk6CiAqIHBpc3RhIHJlZG9uZGVhZGEsIHJlbGxlbm8gY29uIGRlZ3JhZGFkbyB2aW9sZXRhIHkgcHVsZ2FyIGNpcmN1bGFyLgogKiBMZWUvZXNjcmliZSBTVFJFQU1fTVVTSUMuCiAqLwpwdWJsaWMgY2xhc3MgVm9sdW1lU2xpZGVyVmlldyBleHRlbmRzIFZpZXcgewogICAgcHJpdmF0ZSBmaW5hbCBQYWludCBwYWludCA9IG5ldyBQYWludChQYWludC5BTlRJX0FMSUFTX0ZMQUcpOwogICAgcHJpdmF0ZSBmaW5hbCBBdWRpb01hbmFnZXIgYW07CiAgICBwcml2YXRlIGZpbmFsIGludCBtYXhWb2w7CiAgICBwcml2YXRlIGZsb2F0IGZyYWN0aW9uID0gMC43ZjsKCiAgICBwdWJsaWMgVm9sdW1lU2xpZGVyVmlldyhDb250ZXh0IGN0eCkgewogICAgICAgIHN1cGVyKGN0eCk7CiAgICAgICAgYW0gPSAoQXVkaW9NYW5hZ2VyKSBjdHguZ2V0U3lzdGVtU2VydmljZShDb250ZXh0LkFVRElPX1NFUlZJQ0UpOwogICAgICAgIG1heFZvbCA9IGFtICE9IG51bGwgPyBhbS5nZXRTdHJlYW1NYXhWb2x1bWUoQXVkaW9NYW5hZ2VyLlNUUkVBTV9NVVNJQykgOiAyNTsKICAgICAgICBpbnQgY3VyID0gYW0gIT0gbnVsbCA/IGFtLmdldFN0cmVhbVZvbHVtZShBdWRpb01hbmFnZXIuU1RSRUFNX01VU0lDKSA6IE1hdGgucm91bmQobWF4Vm9sICogMC43Zik7CiAgICAgICAgZnJhY3Rpb24gPSBtYXhWb2wgPiAwID8gKGZsb2F0KSBjdXIgLyBtYXhWb2wgOiAwLjdmOwogICAgICAgIHNldEZvY3VzYWJsZSh0cnVlKTsKICAgIH0KCiAgICBwdWJsaWMgdm9pZCByZWZyZXNoKCkgewogICAgICAgIGlmIChhbSAhPSBudWxsICYmIG1heFZvbCA+IDApIHsKICAgICAgICAgICAgZnJhY3Rpb24gPSAoZmxvYXQpIGFtLmdldFN0cmVhbVZvbHVtZShBdWRpb01hbmFnZXIuU1RSRUFNX01VU0lDKSAvIG1heFZvbDsKICAgICAgICAgICAgaW52YWxpZGF0ZSgpOwogICAgICAgIH0KICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHByb3RlY3RlZCB2b2lkIG9uRHJhdyhDYW52YXMgYykgewogICAgICAgIHN1cGVyLm9uRHJhdyhjKTsKICAgICAgICBmbG9hdCB3ID0gZ2V0V2lkdGgoKSwgaCA9IGdldEhlaWdodCgpOwogICAgICAgIGZsb2F0IGN5ID0gaCAvIDJmOwogICAgICAgIGZsb2F0IHRodW1iUiA9IGRwKDExKTsKICAgICAgICBmbG9hdCBsZWZ0ID0gdGh1bWJSICsgZHAoMik7CiAgICAgICAgZmxvYXQgcmlnaHQgPSB3IC0gdGh1bWJSIC0gZHAoMik7CiAgICAgICAgaWYgKHJpZ2h0IDw9IGxlZnQpIHJldHVybjsKICAgICAgICBmbG9hdCB0cmFja0ggPSBkcCg1KTsKICAgICAgICBmbG9hdCB4ID0gbGVmdCArIGZyYWN0aW9uICogKHJpZ2h0IC0gbGVmdCk7CgogICAgICAgIC8vIHBpc3RhCiAgICAgICAgcGFpbnQuc2V0Q29sb3IoQ29sb3IucmdiKDU1LCA1MiwgNzgpKTsKICAgICAgICBjLmRyYXdSb3VuZFJlY3QobGVmdCwgY3kgLSB0cmFja0ggLyAyZiwgcmlnaHQsIGN5ICsgdHJhY2tIIC8gMmYsIHRyYWNrSCwgdHJhY2tILCBwYWludCk7CiAgICAgICAgLy8gcmVsbGVubwogICAgICAgIHBhaW50LnNldENvbG9yKENvbG9yLnJnYigxNTUsIDEwNSwgMjU1KSk7CiAgICAgICAgaWYgKHggPiBsZWZ0KSBjLmRyYXdSb3VuZFJlY3QobGVmdCwgY3kgLSB0cmFja0ggLyAyZiwgeCwgY3kgKyB0cmFja0ggLyAyZiwgdHJhY2tILCB0cmFja0gsIHBhaW50KTsKICAgICAgICAvLyBwdWxnYXIgY29uIHNvbWJyYQogICAgICAgIHBhaW50LnNldENvbG9yKENvbG9yLmFyZ2IoNjAsIDAsIDAsIDApKTsKICAgICAgICBjLmRyYXdDaXJjbGUoeCwgY3kgKyBkcCgyKSwgdGh1bWJSLCBwYWludCk7CiAgICAgICAgcGFpbnQuc2V0Q29sb3IoQ29sb3IuV0hJVEUpOwogICAgICAgIGMuZHJhd0NpcmNsZSh4LCBjeSwgdGh1bWJSLCBwYWludCk7CiAgICAgICAgcGFpbnQuc2V0Q29sb3IoQ29sb3IucmdiKDEyNCwgNTgsIDIzNykpOwogICAgICAgIGMuZHJhd0NpcmNsZSh4LCBjeSwgdGh1bWJSICogMC40NWYsIHBhaW50KTsKICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyBib29sZWFuIG9uVG91Y2hFdmVudChNb3Rpb25FdmVudCBlKSB7CiAgICAgICAgZmxvYXQgdyA9IGdldFdpZHRoKCk7CiAgICAgICAgZmxvYXQgdGh1bWJSID0gZHAoMTEpOwogICAgICAgIGZsb2F0IGxlZnQgPSB0aHVtYlIgKyBkcCgyKTsKICAgICAgICBmbG9hdCByaWdodCA9IHcgLSB0aHVtYlIgLSBkcCgyKTsKICAgICAgICBpZiAocmlnaHQgPD0gbGVmdCkgcmV0dXJuIHRydWU7CiAgICAgICAgc3dpdGNoIChlLmdldEFjdGlvbigpKSB7CiAgICAgICAgICAgIGNhc2UgTW90aW9uRXZlbnQuQUNUSU9OX0RPV046CiAgICAgICAgICAgIGNhc2UgTW90aW9uRXZlbnQuQUNUSU9OX01PVkU6CiAgICAgICAgICAgICAgICBmcmFjdGlvbiA9IE1hdGgubWF4KDBmLCBNYXRoLm1pbigxZiwgKGUuZ2V0WCgpIC0gbGVmdCkgLyAocmlnaHQgLSBsZWZ0KSkpOwogICAgICAgICAgICAgICAgaW52YWxpZGF0ZSgpOwogICAgICAgICAgICAgICAgaWYgKGFtICE9IG51bGwgJiYgbWF4Vm9sID4gMCkgewogICAgICAgICAgICAgICAgICAgIGFtLnNldFN0cmVhbVZvbHVtZShBdWRpb01hbmFnZXIuU1RSRUFNX01VU0lDLCBNYXRoLnJvdW5kKGZyYWN0aW9uICogbWF4Vm9sKSwgMCk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICByZXR1cm4gdHJ1ZTsKICAgICAgICAgICAgZGVmYXVsdDoKICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIGludCBkcChkb3VibGUgdikgewogICAgICAgIHJldHVybiAoaW50KSAodiAqIGdldFJlc291cmNlcygpLmdldERpc3BsYXlNZXRyaWNzKCkuZGVuc2l0eSArIDAuNSk7CiAgICB9Cn0K
+package com.ondaradio.app;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.media.AudioManager;
+import android.view.MotionEvent;
+import android.view.View;
+
+/**
+ * Slider de volumen personalizado (sustituye al SeekBar nativo):
+ * pista redondeada, relleno con degradado violeta y pulgar circular.
+ * Lee/escribe STREAM_MUSIC.
+ */
+public class VolumeSliderView extends View {
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final AudioManager am;
+    private final int maxVol;
+    private float fraction = 0.7f;
+
+    public VolumeSliderView(Context ctx) {
+        super(ctx);
+        am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        maxVol = am != null ? am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) : 25;
+        int cur = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : Math.round(maxVol * 0.7f);
+        fraction = maxVol > 0 ? (float) cur / maxVol : 0.7f;
+        setFocusable(true);
+    }
+
+    public void refresh() {
+        if (am != null && maxVol > 0) {
+            fraction = (float) am.getStreamVolume(AudioManager.STREAM_MUSIC) / maxVol;
+            invalidate();
+        }
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        super.onDraw(c);
+        float w = getWidth(), h = getHeight();
+        float cy = h / 2f;
+        float thumbR = dp(11);
+        float left = thumbR + dp(2);
+        float right = w - thumbR - dp(2);
+        if (right <= left) return;
+        float trackH = dp(5);
+        float x = left + fraction * (right - left);
+
+        // pista
+        paint.setColor(Color.rgb(55, 52, 78));
+        c.drawRoundRect(left, cy - trackH / 2f, right, cy + trackH / 2f, trackH, trackH, paint);
+        // relleno
+        paint.setColor(Color.rgb(155, 105, 255));
+        if (x > left) c.drawRoundRect(left, cy - trackH / 2f, x, cy + trackH / 2f, trackH, trackH, paint);
+        // pulgar con sombra
+        paint.setColor(Color.argb(60, 0, 0, 0));
+        c.drawCircle(x, cy + dp(2), thumbR, paint);
+        paint.setColor(Color.WHITE);
+        c.drawCircle(x, cy, thumbR, paint);
+        paint.setColor(Color.rgb(124, 58, 237));
+        c.drawCircle(x, cy, thumbR * 0.45f, paint);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        float w = getWidth();
+        float thumbR = dp(11);
+        float left = thumbR + dp(2);
+        float right = w - thumbR - dp(2);
+        if (right <= left) return true;
+        switch (e.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_MOVE:
+                fraction = Math.max(0f, Math.min(1f, (e.getX() - left) / (right - left)));
+                invalidate();
+                if (am != null && maxVol > 0) {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(fraction * maxVol), 0);
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private int dp(double v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5);
+    }
+}

@@ -1,1 +1,495 @@
-cGFja2FnZSBjb20ub25kYXJhZGlvLmFwcDsKCmltcG9ydCBhbmRyb2lkLmFwcC5Ob3RpZmljYXRpb247CmltcG9ydCBhbmRyb2lkLmFwcC5Ob3RpZmljYXRpb25DaGFubmVsOwppbXBvcnQgYW5kcm9pZC5hcHAuTm90aWZpY2F0aW9uTWFuYWdlcjsKaW1wb3J0IGFuZHJvaWQuYXBwLlBlbmRpbmdJbnRlbnQ7CmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuSW50ZW50OwppbXBvcnQgYW5kcm9pZC5tZWRpYS5BdWRpb01hbmFnZXI7CmltcG9ydCBhbmRyb2lkLm1lZGlhLmF1ZGlvZnguRHluYW1pY3NQcm9jZXNzaW5nOwppbXBvcnQgYW5kcm9pZC5vcy5CaW5kZXI7CmltcG9ydCBhbmRyb2lkLm9zLkJ1aWxkOwppbXBvcnQgYW5kcm9pZC5vcy5JQmluZGVyOwppbXBvcnQgYW5kcm9pZC5vcy5CdW5kbGU7CgppbXBvcnQgYW5kcm9pZHguY29yZS5hcHAuTm90aWZpY2F0aW9uQ29tcGF0OwppbXBvcnQgYW5kcm9pZHgubWVkaWEzLmNvbW1vbi5NZWRpYUl0ZW07CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuY29tbW9uLk1lZGlhTWV0YWRhdGE7CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuY29tbW9uLlBsYXliYWNrRXhjZXB0aW9uOwppbXBvcnQgYW5kcm9pZHgubWVkaWEzLmNvbW1vbi5QbGF5ZXI7CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuY29tbW9uLnV0aWwuVW5zdGFibGVBcGk7CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuZGF0YXNvdXJjZS5EZWZhdWx0SHR0cERhdGFTb3VyY2U7CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuZXhvcGxheWVyLkV4b1BsYXllcjsKaW1wb3J0IGFuZHJvaWR4Lm1lZGlhMy5leG9wbGF5ZXIuc291cmNlLkRlZmF1bHRNZWRpYVNvdXJjZUZhY3Rvcnk7CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuc2Vzc2lvbi5NZWRpYVNlc3Npb247CmltcG9ydCBhbmRyb2lkeC5tZWRpYTMuc2Vzc2lvbi5NZWRpYVNlc3Npb25TZXJ2aWNlOwoKaW1wb3J0IGphdmEudXRpbC5BcnJheUxpc3Q7CmltcG9ydCBqYXZhLnV0aWwuTGlzdDsKCi8qKgogKiBTZXJ2aWNpbyBkZSByZXByb2R1Y2Npb24gKE1lZGlhU2Vzc2lvbik6IEV4b1BsYXllciBkZXRyYXMsIG5vdGlmaWNhY2lvbgogKiBlbiBwYW50YWxsYSBibG9xdWVhZGEgeSBjb250cm9sZXMgZGVsIHNpc3RlbWEuIFNpbiBDT1JTLCBzaW4gcGVzdGFuYXMuCiAqIExvcyBmYWxsb3Mgc2FsdGFuIHNvbG9zIGEgbGEgc2lndWllbnRlIHZhcmlhbnRlIChmYWlsU3RlcCBlcXVpdmFsZW50ZSkuCiAqLwpAVW5zdGFibGVBcGkKcHVibGljIGNsYXNzIFBsYXliYWNrU2VydmljZSBleHRlbmRzIE1lZGlhU2Vzc2lvblNlcnZpY2UgewoKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgU3RyaW5nIEFDVElPTl9QTEFZX1NUQVRJT04gPSAiY29tLm9uZGFyYWRpby5hcHAuUExBWV9TVEFUSU9OIjsKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgU3RyaW5nIEFDVElPTl9QTEFZX1VSTCA9ICJjb20ub25kYXJhZGlvLmFwcC5QTEFZX1VSTCI7CiAgICBwdWJsaWMgc3RhdGljIGZpbmFsIFN0cmluZyBBQ1RJT05fU0VUX0VRID0gImNvbS5vbmRhcmFkaW8uYXBwLlNFVF9FUSI7CiAgICBwdWJsaWMgc3RhdGljIGZpbmFsIFN0cmluZyBFWFRSQV9FUV9FTkFCTEVEID0gImVxX2VuYWJsZWQiOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBTdHJpbmcgRVhUUkFfRVFfQkFORFMgPSAiZXFfYmFuZHMiOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBTdHJpbmcgRVhUUkFfTkFNRSA9ICJuYW1lIjsKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgU3RyaW5nIEVYVFJBX1VSTCA9ICJ1cmwiOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBTdHJpbmcgRVhUUkFfVVVJRCA9ICJ1dWlkIjsKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgU3RyaW5nIEVYVFJBX0hMUyA9ICJobHMiOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBTdHJpbmcgRVhUUkFfVkFSSUFOVFMgPSAidmFyaWFudHMiOwoKICAgIC8qKiBCaW5kZXIgbG9jYWw6IHBlcm1pdGUgZW5sYXphciBsYSBBY3Rpdml0eSB5IHJlY2liaXIgY2FsbGJhY2tzIHJlYWxlcy4gKi8KICAgIHB1YmxpYyBjbGFzcyBMb2NhbEJpbmRlciBleHRlbmRzIEJpbmRlciB7CiAgICAgICAgcHVibGljIFBsYXliYWNrU2VydmljZSBnZXRTZXJ2aWNlKCkgeyByZXR1cm4gUGxheWJhY2tTZXJ2aWNlLnRoaXM7IH0KICAgIH0KCiAgICBwcml2YXRlIGZpbmFsIExvY2FsQmluZGVyIGJpbmRlciA9IG5ldyBMb2NhbEJpbmRlcigpOwoKICAgIEBPdmVycmlkZQogICAgcHVibGljIElCaW5kZXIgb25CaW5kKEludGVudCBpbnRlbnQpIHsKICAgICAgICByZXR1cm4gYmluZGVyOwogICAgfQoKICAgIHB1YmxpYyBpbnRlcmZhY2UgQ2FsbGJhY2sgewogICAgICAgIHZvaWQgb25TdGF0ZUNoYW5nZWQoYm9vbGVhbiBwbGF5aW5nLCBTdHJpbmcgdGl0bGUpOwogICAgICAgIHZvaWQgb25FcnJvcihTdHJpbmcgbWVzc2FnZSk7CiAgICAgICAgdm9pZCBvblNvbmdDaGFuZ2VkKFN0cmluZyB0aXRsZSk7CiAgICB9CgogICAgcHJpdmF0ZSBNZWRpYVNlc3Npb24gc2Vzc2lvbjsKICAgIHByaXZhdGUgRXhvUGxheWVyIHBsYXllcjsKICAgIHByaXZhdGUgQ2FsbGJhY2sgY2FsbGJhY2s7CiAgICBwcml2YXRlIER5bmFtaWNzUHJvY2Vzc2luZyBkeW5hbWljc1Byb2Nlc3Npbmc7CiAgICBwcml2YXRlIGludCBhdWRpb1Nlc3Npb25JZCA9IDA7CiAgICBwcml2YXRlIGJvb2xlYW4gZXFFbmFibGVkID0gZmFsc2U7CiAgICBwcml2YXRlIGZsb2F0W10gZXFHYWlucyA9IG5ldyBmbG9hdFtdezAsMCwwLDAsMCwwLDAsMCwwLDB9OwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgZmxvYXRbXSBFUV9GUkVRVUVOQ0lFUyA9IG5ldyBmbG9hdFtdezMxLjI1Ziw2Mi41ZiwxMjVmLDI1MGYsNTAwZiwxMDAwZiwyMDAwZiw0MDAwZiw4MDAwZiwxNjAwMGZ9OwoKICAgIHByaXZhdGUgU3RhdGlvbiBjdXJyZW50U3RhdGlvbjsKICAgIHByaXZhdGUgTGlzdDxTdGF0aW9uPiB2YXJpYW50cyA9IG5ldyBBcnJheUxpc3Q8PigpOwogICAgcHJpdmF0ZSBTdHJpbmcgbGFzdE1ldGFUaXRsZSA9ICIiOwogICAgcHJpdmF0ZSBTdHJpbmcgbGFzdE1ldGFTdWJ0aXRsZSA9ICIiOwogICAgLy8gUGFzbyA0OTogdWx0aW1hIGNhbmNpb24gbm90aWZpY2FkYTsgbm8gcmVlbnZpYXIgZHVwbGljYWRvcyBhIGxhIEFjdGl2aXR5LgogICAgcHJpdmF0ZSBTdHJpbmcgbGFzdE5vdGlmaWVkU29uZyA9IG51bGw7CiAgICBwcml2YXRlIGludCB2YXJpYW50SW5kZXggPSAtMTsKICAgIHByaXZhdGUgaW50IG5ldFJldHJpZXMgPSAwOwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgaW50IE1BWF9ORVRfUkVUUlkgPSAzOwoKICAgIHByaXZhdGUgZmluYWwgUGxheWVyLkxpc3RlbmVyIHBsYXllckxpc3RlbmVyID0gbmV3IFBsYXllci5MaXN0ZW5lcigpIHsKICAgICAgICBAT3ZlcnJpZGUKICAgICAgICBwdWJsaWMgdm9pZCBvblBsYXliYWNrU3RhdGVDaGFuZ2VkKGludCBzdGF0ZSkgewogICAgICAgICAgICBDcmFzaERpYWdub3N0aWNzLnJlY29yZCgicGxheWVyLnN0YXRlIiwgInN0YXRlPSIgKyBzdGF0ZSArICIgcGxheWluZz0iICsgKHBsYXllciAhPSBudWxsICYmIHBsYXllci5pc1BsYXlpbmcoKSkgKyAiIHBsYXlXaGVuUmVhZHk9IiArIChwbGF5ZXIgIT0gbnVsbCAmJiBwbGF5ZXIuZ2V0UGxheVdoZW5SZWFkeSgpKSk7CiAgICAgICAgICAgIGlmIChjYWxsYmFjayA9PSBudWxsKSByZXR1cm47CiAgICAgICAgICAgIGJvb2xlYW4gcGxheWluZyA9IHBsYXllciAhPSBudWxsICYmIHBsYXllci5pc1BsYXlpbmcoKTsKICAgICAgICAgICAgU3RyaW5nIHRpdGxlID0gY3VycmVudFN0YXRpb24gIT0gbnVsbCA/IGN1cnJlbnRTdGF0aW9uLm5hbWUgOiAiIjsKICAgICAgICAgICAgY2FsbGJhY2sub25TdGF0ZUNoYW5nZWQocGxheWluZywgdGl0bGUpOwogICAgICAgICAgICBpZiAoc3RhdGUgPT0gUGxheWVyLlNUQVRFX1JFQURZICYmIHBsYXllciAhPSBudWxsICYmIHBsYXllci5nZXRQbGF5V2hlblJlYWR5KCkpIHsKICAgICAgICAgICAgICAgIG5ldFJldHJpZXMgPSAwOwogICAgICAgICAgICAgICAgdXBkYXRlTWVkaWFNZXRhZGF0YSh0aXRsZSwgIiIpOwogICAgICAgICAgICB9CiAgICAgICAgfQoKICAgICAgICBAT3ZlcnJpZGUKICAgICAgICBwdWJsaWMgdm9pZCBvblBsYXllckVycm9yKFBsYXliYWNrRXhjZXB0aW9uIGVycm9yKSB7CiAgICAgICAgICAgIENyYXNoRGlhZ25vc3RpY3MucmVjb3JkRXhjZXB0aW9uKCJwbGF5ZXIuZXJyb3IiLCAiY29kZT0iICsgZXJyb3IuZXJyb3JDb2RlICsgIiBuYW1lPSIgKyBlcnJvci5nZXRFcnJvckNvZGVOYW1lKCksIGVycm9yKTsKICAgICAgICAgICAgaWYgKGNhbGxiYWNrICE9IG51bGwpIGNhbGxiYWNrLm9uRXJyb3IoIkVycm9yIGRlIHNlw7FhbCAoIiArIGVycm9yVHlwZU5hbWUoZXJyb3IpICsgIikiKTsKICAgICAgICAgICAgLy8gc2FsdG8gYXV0b21hdGljbzogcmVpbnRlbnRvIGRlIHJlZCAoUkIgZmFpbFN0ZXApIHkgbHVlZ28gc2lndWllbnRlIHZhcmlhbnRlCiAgICAgICAgICAgIGludCBjb2RlID0gZXJyb3IuZXJyb3JDb2RlOwogICAgICAgICAgICBib29sZWFuIGlzTmV0ID0gY29kZSA9PSBQbGF5YmFja0V4Y2VwdGlvbi5FUlJPUl9DT0RFX0lPX05FVFdPUktfQ09OTkVDVElPTl9GQUlMRUQKICAgICAgICAgICAgICAgICAgICB8fCBjb2RlID09IFBsYXliYWNrRXhjZXB0aW9uLkVSUk9SX0NPREVfSU9fQkFEX0hUVFBfU1RBVFVTCiAgICAgICAgICAgICAgICAgICAgfHwgY29kZSA9PSBQbGF5YmFja0V4Y2VwdGlvbi5FUlJPUl9DT0RFX0lPX1VOU1BFQ0lGSUVEOwogICAgICAgICAgICBpZiAoaXNOZXQgJiYgbmV0UmV0cmllcyA8IE1BWF9ORVRfUkVUUlkpIHsKICAgICAgICAgICAgICAgIG5ldFJldHJpZXMrKzsKICAgICAgICAgICAgICAgIGxvbmcgd2FpdCA9IChsb25nKSAoTWF0aC5wb3coMiwgbmV0UmV0cmllcykgKiAxMDAwKTsKICAgICAgICAgICAgICAgIGhhbmRsZXIucG9zdERlbGF5ZWQoKCkgLT4gewogICAgICAgICAgICAgICAgICAgIGlmIChwbGF5ZXIgIT0gbnVsbCAmJiBjdXJyZW50U3RhdGlvbiAhPSBudWxsKSBwbGF5VXJsKGN1cnJlbnRTdGF0aW9uLmVmZmVjdGl2ZVVybCgpLCBjdXJyZW50U3RhdGlvbik7CiAgICAgICAgICAgICAgICB9LCB3YWl0KTsKICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgfQogICAgICAgICAgICBwbGF5TmV4dFZhcmlhbnQoKTsKICAgICAgICB9CgogICAgICAgIEBPdmVycmlkZQogICAgICAgIHB1YmxpYyB2b2lkIG9uUGxheVdoZW5SZWFkeUNoYW5nZWQoYm9vbGVhbiBwbGF5V2hlblJlYWR5LCBpbnQgcmVhc29uKSB7CiAgICAgICAgICAgIGlmIChjYWxsYmFjayAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICBib29sZWFuIHBsYXlpbmcgPSBwbGF5ZXIgIT0gbnVsbCAmJiBwbGF5ZXIuaXNQbGF5aW5nKCk7CiAgICAgICAgICAgICAgICBjYWxsYmFjay5vblN0YXRlQ2hhbmdlZChwbGF5aW5nLCBjdXJyZW50U3RhdGlvbiAhPSBudWxsID8gY3VycmVudFN0YXRpb24ubmFtZSA6ICIiKTsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH07CgogICAgcHJpdmF0ZSBmaW5hbCBhbmRyb2lkLm9zLkhhbmRsZXIgaGFuZGxlciA9IG5ldyBhbmRyb2lkLm9zLkhhbmRsZXIoYW5kcm9pZC5vcy5Mb29wZXIuZ2V0TWFpbkxvb3BlcigpKTsKCiAgICBwcml2YXRlIFN0cmluZyBlcnJvclR5cGVOYW1lKFBsYXliYWNrRXhjZXB0aW9uIGUpIHsKICAgICAgICBzd2l0Y2ggKGUuZXJyb3JDb2RlKSB7CiAgICAgICAgICAgIGNhc2UgUGxheWJhY2tFeGNlcHRpb24uRVJST1JfQ09ERV9JT19ORVRXT1JLX0NPTk5FQ1RJT05fRkFJTEVEOgogICAgICAgICAgICBjYXNlIFBsYXliYWNrRXhjZXB0aW9uLkVSUk9SX0NPREVfSU9fQkFEX0hUVFBfU1RBVFVTOgogICAgICAgICAgICBjYXNlIFBsYXliYWNrRXhjZXB0aW9uLkVSUk9SX0NPREVfSU9fVU5TUEVDSUZJRUQ6CiAgICAgICAgICAgICAgICByZXR1cm4gInJlZCI7CiAgICAgICAgICAgIGNhc2UgUGxheWJhY2tFeGNlcHRpb24uRVJST1JfQ09ERV9QQVJTSU5HX0NPTlRBSU5FUl9NQUxGT1JNRUQ6CiAgICAgICAgICAgIGNhc2UgUGxheWJhY2tFeGNlcHRpb24uRVJST1JfQ09ERV9QQVJTSU5HX01BTklGRVNUX01BTEZPUk1FRDoKICAgICAgICAgICAgY2FzZSBQbGF5YmFja0V4Y2VwdGlvbi5FUlJPUl9DT0RFX1BBUlNJTkdfTUFOSUZFU1RfVU5TVVBQT1JURUQ6CiAgICAgICAgICAgICAgICByZXR1cm4gImZvcm1hdG8iOwogICAgICAgICAgICBjYXNlIFBsYXliYWNrRXhjZXB0aW9uLkVSUk9SX0NPREVfREVDT0RFUl9JTklUX0ZBSUxFRDoKICAgICAgICAgICAgY2FzZSBQbGF5YmFja0V4Y2VwdGlvbi5FUlJPUl9DT0RFX0RFQ09ESU5HX0ZBSUxFRDoKICAgICAgICAgICAgICAgIHJldHVybiAiY29kZWMiOwogICAgICAgICAgICBkZWZhdWx0OgogICAgICAgICAgICAgICAgcmV0dXJuICJkZXNjb25vY2lkbyI7CiAgICAgICAgfQogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHVibGljIHZvaWQgb25DcmVhdGUoKSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoKTsKICAgICAgICBDcmFzaERpYWdub3N0aWNzLnJlY29yZCgic2VydmljZS5vbkNyZWF0ZSIsICJwbGF5YmFjayBzZXJ2aWNlIGNyZWF0ZWQiKTsKICAgICAgICBjcmVhdGVDaGFubmVsKCk7CgogICAgICAgIERlZmF1bHRIdHRwRGF0YVNvdXJjZS5GYWN0b3J5IGh0dHBGYWN0b3J5ID0gbmV3IERlZmF1bHRIdHRwRGF0YVNvdXJjZS5GYWN0b3J5KCkKICAgICAgICAgICAgICAgIC5zZXRVc2VyQWdlbnQoIk9uZGFSYWRpby8xLjAgKEFuZHJvaWQpIikKICAgICAgICAgICAgICAgIC5zZXRDb25uZWN0VGltZW91dE1zKDE1MDAwKQogICAgICAgICAgICAgICAgLnNldFJlYWRUaW1lb3V0TXMoMTUwMDApCiAgICAgICAgICAgICAgICAuc2V0QWxsb3dDcm9zc1Byb3RvY29sUmVkaXJlY3RzKHRydWUpOwoKICAgICAgICBEZWZhdWx0TWVkaWFTb3VyY2VGYWN0b3J5IG1lZGlhRmFjdG9yeSA9IG5ldyBEZWZhdWx0TWVkaWFTb3VyY2VGYWN0b3J5KHRoaXMpCiAgICAgICAgICAgICAgICAuc2V0RGF0YVNvdXJjZUZhY3RvcnkoaHR0cEZhY3RvcnkpOwoKICAgICAgICBwbGF5ZXIgPSBuZXcgRXhvUGxheWVyLkJ1aWxkZXIodGhpcykKICAgICAgICAgICAgICAgIC5zZXRNZWRpYVNvdXJjZUZhY3RvcnkobWVkaWFGYWN0b3J5KQogICAgICAgICAgICAgICAgLmJ1aWxkKCk7CiAgICAgICAgcGxheWVyLmFkZExpc3RlbmVyKHBsYXllckxpc3RlbmVyKTsKICAgICAgICBpbml0aWFsaXplQXVkaW9FZmZlY3RzKCk7CgogICAgICAgIHNlc3Npb24gPSBuZXcgTWVkaWFTZXNzaW9uLkJ1aWxkZXIodGhpcywgcGxheWVyKS5idWlsZCgpOwogICAgfQoKCiAgICBwcml2YXRlIHZvaWQgaW5pdGlhbGl6ZUF1ZGlvRWZmZWN0cygpIHsKICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UIDwgMjggfHwgcGxheWVyID09IG51bGwpIHJldHVybjsKICAgICAgICB0cnkgewogICAgICAgICAgICBBdWRpb01hbmFnZXIgYW0gPSAoQXVkaW9NYW5hZ2VyKSBnZXRTeXN0ZW1TZXJ2aWNlKEFVRElPX1NFUlZJQ0UpOwogICAgICAgICAgICBpZiAoYW0gPT0gbnVsbCkgcmV0dXJuOwogICAgICAgICAgICBhdWRpb1Nlc3Npb25JZCA9IGFtLmdlbmVyYXRlQXVkaW9TZXNzaW9uSWQoKTsKICAgICAgICAgICAgaWYgKGF1ZGlvU2Vzc2lvbklkIDw9IDApIHJldHVybjsKICAgICAgICAgICAgcGxheWVyLnNldEF1ZGlvU2Vzc2lvbklkKGF1ZGlvU2Vzc2lvbklkKTsKCiAgICAgICAgICAgIGFuZHJvaWQuY29udGVudC5TaGFyZWRQcmVmZXJlbmNlcyBwID0gZ2V0U2hhcmVkUHJlZmVyZW5jZXMoIm9uZGFyYWRpbyIsIE1PREVfUFJJVkFURSk7CiAgICAgICAgICAgIGVxRW5hYmxlZCA9IHAuZ2V0Qm9vbGVhbigiZXFfZW5hYmxlZCIsIGZhbHNlKTsKICAgICAgICAgICAgU3RyaW5nIHNhdmVkID0gcC5nZXRTdHJpbmcoImVxX2JhbmRzIiwgIjAsMCwwLDAsMCwwLDAsMCwwLDAiKTsKICAgICAgICAgICAgU3RyaW5nW10gcGFydHMgPSBzYXZlZC5zcGxpdCgiLCIpOwogICAgICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IGVxR2FpbnMubGVuZ3RoICYmIGkgPCBwYXJ0cy5sZW5ndGg7IGkrKykgewogICAgICAgICAgICAgICAgdHJ5IHsgZXFHYWluc1tpXSA9IE1hdGgubWF4KC0xMmYsIE1hdGgubWluKDEyZiwgRmxvYXQucGFyc2VGbG9hdChwYXJ0c1tpXSkpKTsgfQogICAgICAgICAgICAgICAgY2F0Y2ggKEV4Y2VwdGlvbiBpZ25vcmVkKSB7IGVxR2FpbnNbaV0gPSAwZjsgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIGNyZWF0ZUR5bmFtaWNzUHJvY2Vzc2luZygpOwogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSBlKSB7CiAgICAgICAgICAgIGFuZHJvaWQudXRpbC5Mb2cudygiT25kYVJhZGlvIiwgIk5vIHNlIHB1ZG8gaW5pY2lhbGl6YXIgZWwgZWN1YWxpemFkb3IiLCBlKTsKICAgICAgICAgICAgZHluYW1pY3NQcm9jZXNzaW5nID0gbnVsbDsKICAgICAgICB9CiAgICB9CgogICAgcHJpdmF0ZSB2b2lkIGNyZWF0ZUR5bmFtaWNzUHJvY2Vzc2luZygpIHsKICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UIDwgMjggfHwgYXVkaW9TZXNzaW9uSWQgPD0gMCkgcmV0dXJuOwogICAgICAgIHRyeSB7CiAgICAgICAgICAgIER5bmFtaWNzUHJvY2Vzc2luZy5FcSBlcSA9IG5ldyBEeW5hbWljc1Byb2Nlc3NpbmcuRXEodHJ1ZSwgdHJ1ZSwgRVFfRlJFUVVFTkNJRVMubGVuZ3RoKTsKICAgICAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBFUV9GUkVRVUVOQ0lFUy5sZW5ndGg7IGkrKykgewogICAgICAgICAgICAgICAgZXEuc2V0QmFuZChpLCBuZXcgRHluYW1pY3NQcm9jZXNzaW5nLkVxQmFuZCh0cnVlLCBFUV9GUkVRVUVOQ0lFU1tpXSwgZXFHYWluc1tpXSkpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIER5bmFtaWNzUHJvY2Vzc2luZy5Db25maWcgY2ZnID0gbmV3IER5bmFtaWNzUHJvY2Vzc2luZy5Db25maWcuQnVpbGRlcigKICAgICAgICAgICAgICAgICAgICBEeW5hbWljc1Byb2Nlc3NpbmcuVkFSSUFOVF9GQVZPUl9GUkVRVUVOQ1lfUkVTT0xVVElPTiwKICAgICAgICAgICAgICAgICAgICAyLCBmYWxzZSwgMCwgZmFsc2UsIDAsIHRydWUsIEVRX0ZSRVFVRU5DSUVTLmxlbmd0aCwgZmFsc2UpCiAgICAgICAgICAgICAgICAgICAgLnNldFBvc3RFcUJ5Q2hhbm5lbEluZGV4KDAsIGVxKQogICAgICAgICAgICAgICAgICAgIC5zZXRQb3N0RXFCeUNoYW5uZWxJbmRleCgxLCBlcSkKICAgICAgICAgICAgICAgICAgICAuYnVpbGQoKTsKICAgICAgICAgICAgaWYgKGR5bmFtaWNzUHJvY2Vzc2luZyAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICBkeW5hbWljc1Byb2Nlc3NpbmcucmVsZWFzZSgpOwogICAgICAgICAgICAgICAgZHluYW1pY3NQcm9jZXNzaW5nID0gbnVsbDsKICAgICAgICAgICAgfQogICAgICAgICAgICBkeW5hbWljc1Byb2Nlc3NpbmcgPSBuZXcgRHluYW1pY3NQcm9jZXNzaW5nKDAsIGF1ZGlvU2Vzc2lvbklkLCBjZmcpOwogICAgICAgICAgICBkeW5hbWljc1Byb2Nlc3Npbmcuc2V0RW5hYmxlZChlcUVuYWJsZWQpOwogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSBlKSB7CiAgICAgICAgICAgIGFuZHJvaWQudXRpbC5Mb2cudygiT25kYVJhZGlvIiwgIkR5bmFtaWNzUHJvY2Vzc2luZyBubyBkaXNwb25pYmxlIiwgZSk7CiAgICAgICAgICAgIGR5bmFtaWNzUHJvY2Vzc2luZyA9IG51bGw7CiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgdm9pZCBhcHBseUVxdWFsaXplclNldHRpbmdzKGJvb2xlYW4gZW5hYmxlZCwgZmxvYXRbXSBnYWlucykgewogICAgICAgIGVxRW5hYmxlZCA9IGVuYWJsZWQ7CiAgICAgICAgaWYgKGdhaW5zICE9IG51bGwgJiYgZ2FpbnMubGVuZ3RoID09IEVRX0ZSRVFVRU5DSUVTLmxlbmd0aCkgewogICAgICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IGVxR2FpbnMubGVuZ3RoOyBpKyspIHsKICAgICAgICAgICAgICAgIGVxR2FpbnNbaV0gPSBNYXRoLm1heCgtMTJmLCBNYXRoLm1pbigxMmYsIGdhaW5zW2ldKSk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgU3RyaW5nQnVpbGRlciBlbmNvZGVkID0gbmV3IFN0cmluZ0J1aWxkZXIoKTsKICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IGVxR2FpbnMubGVuZ3RoOyBpKyspIHsKICAgICAgICAgICAgaWYgKGkgPiAwKSBlbmNvZGVkLmFwcGVuZCgnLCcpOwogICAgICAgICAgICBlbmNvZGVkLmFwcGVuZChlcUdhaW5zW2ldKTsKICAgICAgICB9CiAgICAgICAgZ2V0U2hhcmVkUHJlZmVyZW5jZXMoIm9uZGFyYWRpbyIsIE1PREVfUFJJVkFURSkuZWRpdCgpCiAgICAgICAgICAgICAgICAucHV0Qm9vbGVhbigiZXFfZW5hYmxlZCIsIGVxRW5hYmxlZCkKICAgICAgICAgICAgICAgIC5wdXRTdHJpbmcoImVxX2JhbmRzIiwgZW5jb2RlZC50b1N0cmluZygpKQogICAgICAgICAgICAgICAgLmFwcGx5KCk7CgogICAgICAgIGlmIChkeW5hbWljc1Byb2Nlc3NpbmcgPT0gbnVsbCkgewogICAgICAgICAgICBjcmVhdGVEeW5hbWljc1Byb2Nlc3NpbmcoKTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KICAgICAgICB0cnkgewogICAgICAgICAgICBmb3IgKGludCBjaCA9IDA7IGNoIDwgMjsgY2grKykgewogICAgICAgICAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBFUV9GUkVRVUVOQ0lFUy5sZW5ndGg7IGkrKykgewogICAgICAgICAgICAgICAgICAgIGR5bmFtaWNzUHJvY2Vzc2luZy5zZXRQb3N0RXFCYW5kQnlDaGFubmVsSW5kZXgoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBjaCwgaSwgbmV3IER5bmFtaWNzUHJvY2Vzc2luZy5FcUJhbmQodHJ1ZSwgRVFfRlJFUVVFTkNJRVNbaV0sIGVxR2FpbnNbaV0pKTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBkeW5hbWljc1Byb2Nlc3Npbmcuc2V0RW5hYmxlZChlcUVuYWJsZWQpOwogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSBlKSB7CiAgICAgICAgICAgIGFuZHJvaWQudXRpbC5Mb2cudygiT25kYVJhZGlvIiwgIk5vIHNlIHB1ZG8gYXBsaWNhciBlbCBlY3VhbGl6YWRvciIsIGUpOwogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIHZvaWQgY3JlYXRlQ2hhbm5lbCgpIHsKICAgICAgICBOb3RpZmljYXRpb25NYW5hZ2VyIG5tID0gZ2V0U3lzdGVtU2VydmljZShOb3RpZmljYXRpb25NYW5hZ2VyLmNsYXNzKTsKICAgICAgICBpZiAobm0gPT0gbnVsbCkgcmV0dXJuOwogICAgICAgIE5vdGlmaWNhdGlvbkNoYW5uZWwgY2ggPSBuZXcgTm90aWZpY2F0aW9uQ2hhbm5lbCgicGxheWJhY2siLCAiUmVwcm9kdWNjacOzbiIsIE5vdGlmaWNhdGlvbk1hbmFnZXIuSU1QT1JUQU5DRV9MT1cpOwogICAgICAgIGNoLnNldERlc2NyaXB0aW9uKCJPbmRhUmFkaW8gc29uYW5kbyIpOwogICAgICAgIG5tLmNyZWF0ZU5vdGlmaWNhdGlvbkNoYW5uZWwoY2gpOwogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHVibGljIE1lZGlhU2Vzc2lvbiBvbkdldFNlc3Npb24oTWVkaWFTZXNzaW9uLkNvbnRyb2xsZXJJbmZvIGNvbnRyb2xsZXJJbmZvKSB7CiAgICAgICAgcmV0dXJuIHNlc3Npb247CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgaW50IG9uU3RhcnRDb21tYW5kKEludGVudCBpbnRlbnQsIGludCBmbGFncywgaW50IHN0YXJ0SWQpIHsKICAgICAgICBpZiAoaW50ZW50ICE9IG51bGwpIHsKICAgICAgICAgICAgU3RyaW5nIGFjdGlvbiA9IGludGVudC5nZXRBY3Rpb24oKTsKICAgICAgICAgICAgaWYgKEFDVElPTl9QTEFZX1NUQVRJT04uZXF1YWxzKGFjdGlvbikpIHsKICAgICAgICAgICAgICAgIHBsYXlTdGF0aW9uRnJvbUludGVudChpbnRlbnQpOwogICAgICAgICAgICB9IGVsc2UgaWYgKEFDVElPTl9QTEFZX1VSTC5lcXVhbHMoYWN0aW9uKSkgewogICAgICAgICAgICAgICAgU3RyaW5nIHVybCA9IGludGVudC5nZXRTdHJpbmdFeHRyYShFWFRSQV9VUkwpOwogICAgICAgICAgICAgICAgU3RyaW5nIG5hbWUgPSBpbnRlbnQuZ2V0U3RyaW5nRXh0cmEoRVhUUkFfTkFNRSk7CiAgICAgICAgICAgICAgICBpZiAodXJsICE9IG51bGwgJiYgIXVybC5pc0VtcHR5KCkpIHsKICAgICAgICAgICAgICAgICAgICBTdGF0aW9uIHMgPSBuZXcgU3RhdGlvbigpOwogICAgICAgICAgICAgICAgICAgIHMubmFtZSA9IG5hbWUgIT0gbnVsbCA/IG5hbWUgOiAiUmFkaW8iOwogICAgICAgICAgICAgICAgICAgIHMudXJsID0gdXJsOwogICAgICAgICAgICAgICAgICAgIHMuaGxzID0gaW50ZW50LmdldEludEV4dHJhKEVYVFJBX0hMUywgMCk7CiAgICAgICAgICAgICAgICAgICAgcGxheVN0YXRpb24ocywgbnVsbCk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0gZWxzZSBpZiAoQUNUSU9OX1NFVF9FUS5lcXVhbHMoYWN0aW9uKSkgewogICAgICAgICAgICAgICAgYm9vbGVhbiBlbmFibGVkID0gaW50ZW50LmdldEJvb2xlYW5FeHRyYShFWFRSQV9FUV9FTkFCTEVELCBmYWxzZSk7CiAgICAgICAgICAgICAgICBmbG9hdFtdIGdhaW5zID0gaW50ZW50LmdldEZsb2F0QXJyYXlFeHRyYShFWFRSQV9FUV9CQU5EUyk7CiAgICAgICAgICAgICAgICBhcHBseUVxdWFsaXplclNldHRpbmdzKGVuYWJsZWQsIGdhaW5zKTsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICByZXR1cm4gc3VwZXIub25TdGFydENvbW1hbmQoaW50ZW50LCBmbGFncywgc3RhcnRJZCk7CiAgICB9CgogICAgcHJpdmF0ZSB2b2lkIHBsYXlTdGF0aW9uRnJvbUludGVudChJbnRlbnQgaW50ZW50KSB7CiAgICAgICAgU3RhdGlvbiBzID0gbmV3IFN0YXRpb24oKTsKICAgICAgICBzLm5hbWUgPSBpbnRlbnQuZ2V0U3RyaW5nRXh0cmEoRVhUUkFfTkFNRSk7CiAgICAgICAgcy51cmwgPSBpbnRlbnQuZ2V0U3RyaW5nRXh0cmEoRVhUUkFfVVJMKTsKICAgICAgICBzLnV1aWQgPSBpbnRlbnQuZ2V0U3RyaW5nRXh0cmEoRVhUUkFfVVVJRCk7CiAgICAgICAgcy5obHMgPSBpbnRlbnQuZ2V0SW50RXh0cmEoRVhUUkFfSExTLCAwKTsKICAgICAgICBBcnJheUxpc3Q8U3RyaW5nPiB2YXJzID0gaW50ZW50LmdldFN0cmluZ0FycmF5TGlzdEV4dHJhKEVYVFJBX1ZBUklBTlRTKTsKICAgICAgICBMaXN0PFN0YXRpb24+IHZhckxpc3QgPSBudWxsOwogICAgICAgIGlmICh2YXJzICE9IG51bGwgJiYgIXZhcnMuaXNFbXB0eSgpKSB7CiAgICAgICAgICAgIHZhckxpc3QgPSBuZXcgQXJyYXlMaXN0PD4oKTsKICAgICAgICAgICAgZm9yIChTdHJpbmcgdSA6IHZhcnMpIHsKICAgICAgICAgICAgICAgIGlmICh1ID09IG51bGwgfHwgdS5pc0VtcHR5KCkpIGNvbnRpbnVlOwogICAgICAgICAgICAgICAgU3RhdGlvbiB2ID0gbmV3IFN0YXRpb24oKTsKICAgICAgICAgICAgICAgIHYubmFtZSA9IHMubmFtZTsKICAgICAgICAgICAgICAgIHYudXJsID0gdTsKICAgICAgICAgICAgICAgIHYudXVpZCA9IHMudXVpZDsKICAgICAgICAgICAgICAgIHZhckxpc3QuYWRkKHYpOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHBsYXlTdGF0aW9uKHMsIHZhckxpc3QpOwogICAgfQoKICAgIHB1YmxpYyB2b2lkIHNldENhbGxiYWNrKENhbGxiYWNrIGNiKSB7CiAgICAgICAgdGhpcy5jYWxsYmFjayA9IGNiOwogICAgfQoKICAgIHB1YmxpYyBDYWxsYmFjayBnZXRDYWxsYmFjaygpIHsKICAgICAgICByZXR1cm4gY2FsbGJhY2s7CiAgICB9CgogICAgcHVibGljIFN0YXRpb24gY3VycmVudFN0YXRpb24oKSB7CiAgICAgICAgcmV0dXJuIGN1cnJlbnRTdGF0aW9uOwogICAgfQoKICAgIHB1YmxpYyBFeG9QbGF5ZXIgcGxheWVyKCkgewogICAgICAgIHJldHVybiBwbGF5ZXI7CiAgICB9CgogICAgcHVibGljIHZvaWQgcGxheVN0YXRpb24oU3RhdGlvbiBzdGF0aW9uLCBMaXN0PFN0YXRpb24+IHZhcmlhbnRMaXN0KSB7CiAgICAgICAgQ3Jhc2hEaWFnbm9zdGljcy5yZWNvcmQoInBsYXliYWNrLnN0YXRpb25TZWxlY3RlZCIsICJzdGF0aW9uUHJlc2VudD0iICsgKHN0YXRpb24gIT0gbnVsbCkgKyAiIHZhcmlhbnRzPSIgKyAodmFyaWFudExpc3QgPT0gbnVsbCA/IDAgOiB2YXJpYW50TGlzdC5zaXplKCkpKTsKICAgICAgICBpZiAoc3RhdGlvbiA9PSBudWxsIHx8IHN0YXRpb24uZWZmZWN0aXZlVXJsKCkgPT0gbnVsbCB8fCBzdGF0aW9uLmVmZmVjdGl2ZVVybCgpLmlzRW1wdHkoKSkgcmV0dXJuOwogICAgICAgIGN1cnJlbnRTdGF0aW9uID0gc3RhdGlvbjsKICAgICAgICB2YXJpYW50cyA9IHZhcmlhbnRMaXN0ICE9IG51bGwgPyBuZXcgQXJyYXlMaXN0PD4odmFyaWFudExpc3QpIDogbmV3IEFycmF5TGlzdDw+KCk7CiAgICAgICAgaWYgKCF2YXJpYW50cy5jb250YWlucyhzdGF0aW9uKSkgewogICAgICAgICAgICAvLyBhc2VndXJhciBxdWUgbGEgZXN0YWNpb24gYWN0dWFsIGVzdGEgZW4gbGEgbGlzdGEgZGUgdmFyaWFudGVzCiAgICAgICAgICAgIGJvb2xlYW4gZm91bmQgPSBmYWxzZTsKICAgICAgICAgICAgU3RyaW5nIGN1ciA9IHN0YXRpb24uZWZmZWN0aXZlVXJsKCk7CiAgICAgICAgICAgIGZvciAoU3RhdGlvbiB2IDogdmFyaWFudHMpIGlmIChjdXIuZXF1YWxzKHYuZWZmZWN0aXZlVXJsKCkpKSB7IGZvdW5kID0gdHJ1ZTsgYnJlYWs7IH0KICAgICAgICAgICAgaWYgKCFmb3VuZCkgdmFyaWFudHMuYWRkKDAsIHN0YXRpb24pOwogICAgICAgIH0KICAgICAgICB2YXJpYW50SW5kZXggPSBpbmRleE9mVXJsKHN0YXRpb24uZWZmZWN0aXZlVXJsKCkpOwogICAgICAgIG5ldFJldHJpZXMgPSAwOwogICAgICAgIGxhc3ROb3RpZmllZFNvbmcgPSBudWxsOyAvLyBQYXNvIDQ5OiBudWV2YSBlbWlzb3JhLCBwZXJtaXRpciByZWF2aXNvCiAgICAgICAgcGxheVVybChzdGF0aW9uLmVmZmVjdGl2ZVVybCgpLCBzdGF0aW9uKTsKICAgIH0KCiAgICBwcml2YXRlIGludCBpbmRleE9mVXJsKFN0cmluZyB1cmwpIHsKICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IHZhcmlhbnRzLnNpemUoKTsgaSsrKSB7CiAgICAgICAgICAgIGlmICh1cmwuZXF1YWxzKHZhcmlhbnRzLmdldChpKS5lZmZlY3RpdmVVcmwoKSkpIHJldHVybiBpOwogICAgICAgIH0KICAgICAgICByZXR1cm4gLTE7CiAgICB9CgogICAgcHJpdmF0ZSB2b2lkIHBsYXlVcmwoU3RyaW5nIHVybCwgU3RhdGlvbiBzdGF0aW9uKSB7CiAgICAgICAgQ3Jhc2hEaWFnbm9zdGljcy5yZWNvcmQoInBsYXliYWNrLnN0cmVhbUF0dGVtcHQiLCAic3RhdGlvblByZXNlbnQ9IiArIChzdGF0aW9uICE9IG51bGwpICsgIiB2YXJpYW50SW5kZXg9IiArIHZhcmlhbnRJbmRleCk7CiAgICAgICAgaWYgKHBsYXllciA9PSBudWxsIHx8IHVybCA9PSBudWxsIHx8IHVybC5pc0VtcHR5KCkpIHJldHVybjsKICAgICAgICB0cnkgeyBwbGF5ZXIuc3RvcCgpOyB9IGNhdGNoIChFeGNlcHRpb24gaWdub3JlZCkge30KICAgICAgICBNZWRpYUl0ZW0gaXRlbSA9IG5ldyBNZWRpYUl0ZW0uQnVpbGRlcigpCiAgICAgICAgICAgICAgICAuc2V0VXJpKHVybCkKICAgICAgICAgICAgICAgIC5zZXRNZWRpYU1ldGFkYXRhKG5ldyBNZWRpYU1ldGFkYXRhLkJ1aWxkZXIoKQogICAgICAgICAgICAgICAgICAgICAgICAuc2V0VGl0bGUoc3RhdGlvbiAhPSBudWxsICYmIHN0YXRpb24ubmFtZSAhPSBudWxsID8gc3RhdGlvbi5uYW1lIDogIlJhZGlvIikKICAgICAgICAgICAgICAgICAgICAgICAgLnNldERpc3BsYXlUaXRsZShzdGF0aW9uICE9IG51bGwgJiYgc3RhdGlvbi5uYW1lICE9IG51bGwgPyBzdGF0aW9uLm5hbWUgOiAiUmFkaW8iKQogICAgICAgICAgICAgICAgICAgICAgICAuYnVpbGQoKSkKICAgICAgICAgICAgICAgIC5idWlsZCgpOwogICAgICAgIHBsYXllci5zZXRNZWRpYUl0ZW0oaXRlbSk7CiAgICAgICAgcGxheWVyLnByZXBhcmUoKTsKICAgICAgICBwbGF5ZXIuc2V0UGxheVdoZW5SZWFkeSh0cnVlKTsKICAgICAgICB1cGRhdGVNZWRpYU1ldGFkYXRhKHN0YXRpb24gIT0gbnVsbCA/IHN0YXRpb24ubmFtZSA6ICIiLCAiIik7CiAgICAgICAgLy8gTWVkaWFTZXNzaW9uU2VydmljZSBhZG1pbmlzdHJhIGxhIG5vdGlmaWNhY2nDs24geSBlbCBlc3RhZG8gZm9yZWdyb3VuZC4KICAgICAgICAvLyBObyBsbGFtYXIgYSBzdGFydEZvcmVncm91bmQoKSBtYW51YWxtZW50ZTogZWwgZ2VzdG9yIGludGVybm8gZGUgTWVkaWEzCiAgICAgICAgLy8gZGViZSBjb25vY2VyIGVsIGVzdGFkbyBmb3JlZ3JvdW5kIHBhcmEgY29uc2VydmFyIGVsIHNlcnZpY2lvIGFsIHF1aXRhcgogICAgICAgIC8vIGxhIHRhcmVhIGRlIFJlY2llbnRlcyAob25UYXNrUmVtb3ZlZCkuCiAgICB9CgogICAgcHJpdmF0ZSB2b2lkIHBsYXlOZXh0VmFyaWFudCgpIHsKICAgICAgICBDcmFzaERpYWdub3N0aWNzLnJlY29yZCgicGxheWJhY2sudmFyaWFudEZhbGxiYWNrIiwgInZhcmlhbnRJbmRleD0iICsgdmFyaWFudEluZGV4ICsgIiB2YXJpYW50Q291bnQ9IiArICh2YXJpYW50cyA9PSBudWxsID8gMCA6IHZhcmlhbnRzLnNpemUoKSkpOwogICAgICAgIGlmICh2YXJpYW50cyA9PSBudWxsIHx8IHZhcmlhbnRzLmlzRW1wdHkoKSkgcmV0dXJuOwogICAgICAgIGludCBuZXh0ID0gdmFyaWFudEluZGV4ICsgMTsKICAgICAgICBpZiAobmV4dCA8IHZhcmlhbnRzLnNpemUoKSkgewogICAgICAgICAgICB2YXJpYW50SW5kZXggPSBuZXh0OwogICAgICAgICAgICBTdGF0aW9uIG54dCA9IHZhcmlhbnRzLmdldChuZXh0KTsKICAgICAgICAgICAgaWYgKG54dC5lZmZlY3RpdmVVcmwoKS5lcXVhbHMoY3VycmVudFN0YXRpb24gIT0gbnVsbCA/IGN1cnJlbnRTdGF0aW9uLmVmZmVjdGl2ZVVybCgpIDogIiIpKSB7CiAgICAgICAgICAgICAgICBwbGF5TmV4dFZhcmlhbnQoKTsKICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgfQogICAgICAgICAgICBjdXJyZW50U3RhdGlvbiA9IG54dDsKICAgICAgICAgICAgbmV0UmV0cmllcyA9IDA7CiAgICAgICAgICAgIGhhbmRsZXIucG9zdERlbGF5ZWQoKCkgLT4gcGxheVVybChueHQuZWZmZWN0aXZlVXJsKCksIG54dCksIDM1MCk7CiAgICAgICAgfSBlbHNlIGlmIChjYWxsYmFjayAhPSBudWxsKSB7CiAgICAgICAgICAgIGNhbGxiYWNrLm9uRXJyb3IoIk5pbmd1bmEgc2XDsWFsIHJlc3BvbmRpw7MiKTsKICAgICAgICB9CiAgICB9CgogICAgcHVibGljIHZvaWQgcGxheSgpIHsKICAgICAgICBpZiAocGxheWVyICE9IG51bGwpIHBsYXllci5zZXRQbGF5V2hlblJlYWR5KHRydWUpOwogICAgfQoKICAgIHB1YmxpYyB2b2lkIHBhdXNlKCkgewogICAgICAgIGlmIChwbGF5ZXIgIT0gbnVsbCkgcGxheWVyLnNldFBsYXlXaGVuUmVhZHkoZmFsc2UpOwogICAgfQoKICAgIHB1YmxpYyBib29sZWFuIGlzUGxheWluZygpIHsKICAgICAgICByZXR1cm4gcGxheWVyICE9IG51bGwgJiYgcGxheWVyLmlzUGxheWluZygpOwogICAgfQoKICAgIHB1YmxpYyBTdGF0aW9uIG5leHRWYXJpYW50U3RhdGlvbigpIHsKICAgICAgICBpZiAodmFyaWFudHMgPT0gbnVsbCB8fCB2YXJpYW50SW5kZXggKyAxID49IHZhcmlhbnRzLnNpemUoKSkgcmV0dXJuIG51bGw7CiAgICAgICAgcmV0dXJuIHZhcmlhbnRzLmdldCh2YXJpYW50SW5kZXggKyAxKTsKICAgIH0KCiAgICBwdWJsaWMgaW50IHZhcmlhbnRJbmRleCgpIHsKICAgICAgICByZXR1cm4gdmFyaWFudEluZGV4OwogICAgfQoKICAgIHB1YmxpYyBMaXN0PFN0YXRpb24+IHZhcmlhbnRzKCkgewogICAgICAgIHJldHVybiB2YXJpYW50czsKICAgIH0KCiAgICBwcml2YXRlIHZvaWQgdXBkYXRlTWVkaWFNZXRhZGF0YShTdHJpbmcgdGl0bGUsIFN0cmluZyBzdWJ0aXRsZSkgewogICAgICAgIC8vIE1lZGlhMyAxLjQuMTogZWwgUGxheWVyIG5vIGV4cG9uZSBzZXRNZWRpYU1ldGFkYXRhOyBlbCB0aXR1bG8KICAgICAgICAvLyB2aXNpYmxlIHZhIGVuIGVsIE1lZGlhSXRlbSBhbCByZXByb2R1Y2lyIHkgZW4gbGEgbm90aWZpY2FjaW9uLgogICAgICAgIGxhc3RNZXRhVGl0bGUgPSB0aXRsZTsKICAgICAgICBsYXN0TWV0YVN1YnRpdGxlID0gc3VidGl0bGU7CiAgICB9CgogICAgcHVibGljIHZvaWQgbm90aWZ5U29uZyhTdHJpbmcgc29uZ1RpdGxlKSB7CiAgICAgICAgQ3Jhc2hEaWFnbm9zdGljcy5yZWNvcmQoIm1ldGFkYXRhLnNvbmciLCAidGl0bGVMZW5ndGg9IiArIChzb25nVGl0bGUgPT0gbnVsbCA/IDAgOiBzb25nVGl0bGUubGVuZ3RoKCkpKTsKICAgICAgICAvLyBQYXNvIDQ5OiBjb3J0YSBlbCBidWNsZSBtZXRhZGF0YS5zb25nLiBMYSBBY3Rpdml0eSByZWVudmlhYmEgbGEKICAgICAgICAvLyBtaXNtYSBjYW5jaW9uIGVuIGNhZGEgYXBwbHlTb25nOyBzaSB5YSBlcyBsYSBub3RpZmljYWRhLCBubyBzZQogICAgICAgIC8vIHZ1ZWx2ZSBhIGF2aXNhciAoZXZpdGEgZWwgZWNvIG9uU29uZ0NoYW5nZWQgLT4gYXBwbHlTb25nIC0+IGFxdWkpLgogICAgICAgIGlmIChzb25nVGl0bGUgIT0gbnVsbCAmJiBzb25nVGl0bGUuZXF1YWxzKGxhc3ROb3RpZmllZFNvbmcpKSByZXR1cm47CiAgICAgICAgbGFzdE5vdGlmaWVkU29uZyA9IHNvbmdUaXRsZTsKICAgICAgICBpZiAoY2FsbGJhY2sgIT0gbnVsbCkgY2FsbGJhY2sub25Tb25nQ2hhbmdlZChzb25nVGl0bGUpOwogICAgICAgIFN0cmluZyBzdGF0aW9uTmFtZSA9IGN1cnJlbnRTdGF0aW9uICE9IG51bGwgPyBjdXJyZW50U3RhdGlvbi5uYW1lIDogIk9uZGFSYWRpbyI7CiAgICAgICAgdXBkYXRlTWVkaWFNZXRhZGF0YShzb25nVGl0bGUgIT0gbnVsbCAmJiAhc29uZ1RpdGxlLmlzRW1wdHkoKSA/IHNvbmdUaXRsZSA6IHN0YXRpb25OYW1lLAogICAgICAgICAgICAgICAgc29uZ1RpdGxlICE9IG51bGwgJiYgIXNvbmdUaXRsZS5pc0VtcHR5KCkgPyBzdGF0aW9uTmFtZSA6ICIiKTsKICAgIH0KCiAgICBwcml2YXRlIHZvaWQgc3RhcnRGb3JlZ3JvdW5kTm90aWZpY2F0aW9uKFN0YXRpb24gc3RhdGlvbikgewogICAgICAgIHRyeSB7CiAgICAgICAgICAgIEludGVudCBsYXVuY2ggPSBuZXcgSW50ZW50KHRoaXMsIE1haW5BY3Rpdml0eS5jbGFzcyk7CiAgICAgICAgICAgIGxhdW5jaC5zZXRGbGFncyhJbnRlbnQuRkxBR19BQ1RJVklUWV9ORVdfVEFTSyB8IEludGVudC5GTEFHX0FDVElWSVRZX1NJTkdMRV9UT1ApOwogICAgICAgICAgICBQZW5kaW5nSW50ZW50IHBpID0gUGVuZGluZ0ludGVudC5nZXRBY3Rpdml0eSh0aGlzLCAwLCBsYXVuY2gsCiAgICAgICAgICAgICAgICAgICAgUGVuZGluZ0ludGVudC5GTEFHX1VQREFURV9DVVJSRU5UIHwgUGVuZGluZ0ludGVudC5GTEFHX0lNTVVUQUJMRSk7CgogICAgICAgICAgICBTdHJpbmcgdGl0bGUgPSBzdGF0aW9uICE9IG51bGwgJiYgc3RhdGlvbi5uYW1lICE9IG51bGwgPyBzdGF0aW9uLm5hbWUgOiAiT25kYVJhZGlvIjsKICAgICAgICAgICAgTm90aWZpY2F0aW9uIG4gPSBuZXcgTm90aWZpY2F0aW9uQ29tcGF0LkJ1aWxkZXIodGhpcywgInBsYXliYWNrIikKICAgICAgICAgICAgICAgICAgICAuc2V0U21hbGxJY29uKGFuZHJvaWQuUi5kcmF3YWJsZS5pY19tZWRpYV9wbGF5KQogICAgICAgICAgICAgICAgICAgIC5zZXRDb250ZW50VGl0bGUodGl0bGUpCiAgICAgICAgICAgICAgICAgICAgLnNldENvbnRlbnRUZXh0KCJFbiB2aXZvIMK3IE9uZGFSYWRpbyIpCiAgICAgICAgICAgICAgICAgICAgLnNldENvbnRlbnRJbnRlbnQocGkpCiAgICAgICAgICAgICAgICAgICAgLnNldE9uZ29pbmcodHJ1ZSkKICAgICAgICAgICAgICAgICAgICAuc2V0VmlzaWJpbGl0eShOb3RpZmljYXRpb25Db21wYXQuVklTSUJJTElUWV9QVUJMSUMpCiAgICAgICAgICAgICAgICAgICAgLmJ1aWxkKCk7CgogICAgICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IDI5KSB7CiAgICAgICAgICAgICAgICBzdGFydEZvcmVncm91bmQoMTAwMSwgbiwgYW5kcm9pZC5jb250ZW50LnBtLlNlcnZpY2VJbmZvLkZPUkVHUk9VTkRfU0VSVklDRV9UWVBFX01FRElBX1BMQVlCQUNLKTsKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIHN0YXJ0Rm9yZWdyb3VuZCgxMDAxLCBuKTsKICAgICAgICAgICAgfQogICAgICAgIH0gY2F0Y2ggKEV4Y2VwdGlvbiBpZ25vcmVkKSB7CiAgICAgICAgfQogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHVibGljIHZvaWQgb25UYXNrUmVtb3ZlZChJbnRlbnQgcm9vdEludGVudCkgewogICAgICAgIENyYXNoRGlhZ25vc3RpY3MucmVjb3JkKCJzZXJ2aWNlLm9uVGFza1JlbW92ZWQiLCAicGxheWVyUHJlc2VudD0iICsgKHBsYXllciAhPSBudWxsKSArICIgcGxheWluZz0iICsgKHBsYXllciAhPSBudWxsICYmIHBsYXllci5pc1BsYXlpbmcoKSkpOwogICAgICAgIHN1cGVyLm9uVGFza1JlbW92ZWQocm9vdEludGVudCk7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBvbkRlc3Ryb3koKSB7CiAgICAgICAgQ3Jhc2hEaWFnbm9zdGljcy5yZWNvcmQoInNlcnZpY2Uub25EZXN0cm95IiwgInBsYXllclByZXNlbnQ9IiArIChwbGF5ZXIgIT0gbnVsbCkgKyAiIHBsYXlpbmc9IiArIChwbGF5ZXIgIT0gbnVsbCAmJiBwbGF5ZXIuaXNQbGF5aW5nKCkpKTsKICAgICAgICBoYW5kbGVyLnJlbW92ZUNhbGxiYWNrc0FuZE1lc3NhZ2VzKG51bGwpOwogICAgICAgIGlmIChzZXNzaW9uICE9IG51bGwpIHsKICAgICAgICAgICAgc2Vzc2lvbi5yZWxlYXNlKCk7CiAgICAgICAgICAgIHNlc3Npb24gPSBudWxsOwogICAgICAgIH0KICAgICAgICBpZiAoZHluYW1pY3NQcm9jZXNzaW5nICE9IG51bGwpIHsKICAgICAgICAgICAgdHJ5IHsgZHluYW1pY3NQcm9jZXNzaW5nLnNldEVuYWJsZWQoZmFsc2UpOyBkeW5hbWljc1Byb2Nlc3NpbmcucmVsZWFzZSgpOyB9IGNhdGNoIChFeGNlcHRpb24gaWdub3JlZCkge30KICAgICAgICAgICAgZHluYW1pY3NQcm9jZXNzaW5nID0gbnVsbDsKICAgICAgICB9CiAgICAgICAgaWYgKHBsYXllciAhPSBudWxsKSB7CiAgICAgICAgICAgIHBsYXllci5yZW1vdmVMaXN0ZW5lcihwbGF5ZXJMaXN0ZW5lcik7CiAgICAgICAgICAgIHBsYXllci5yZWxlYXNlKCk7CiAgICAgICAgICAgIHBsYXllciA9IG51bGw7CiAgICAgICAgfQogICAgICAgIHN1cGVyLm9uRGVzdHJveSgpOwogICAgfQp9Cgo=
+package com.ondaradio.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.media.AudioManager;
+import android.media.audiofx.DynamicsProcessing;
+import android.os.Binder;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.Bundle;
+
+import androidx.core.app.NotificationCompat;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.session.MediaSession;
+import androidx.media3.session.MediaSessionService;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Servicio de reproduccion (MediaSession): ExoPlayer detras, notificacion
+ * en pantalla bloqueada y controles del sistema. Sin CORS, sin pestanas.
+ * Los fallos saltan solos a la siguiente variante (failStep equivalente).
+ */
+@UnstableApi
+public class PlaybackService extends MediaSessionService {
+
+    public static final String ACTION_PLAY_STATION = "com.ondaradio.app.PLAY_STATION";
+    public static final String ACTION_PLAY_URL = "com.ondaradio.app.PLAY_URL";
+    public static final String ACTION_SET_EQ = "com.ondaradio.app.SET_EQ";
+    public static final String EXTRA_EQ_ENABLED = "eq_enabled";
+    public static final String EXTRA_EQ_BANDS = "eq_bands";
+    public static final String EXTRA_NAME = "name";
+    public static final String EXTRA_URL = "url";
+    public static final String EXTRA_UUID = "uuid";
+    public static final String EXTRA_HLS = "hls";
+    public static final String EXTRA_VARIANTS = "variants";
+
+    /** Binder local: permite enlazar la Activity y recibir callbacks reales. */
+    public class LocalBinder extends Binder {
+        public PlaybackService getService() { return PlaybackService.this; }
+    }
+
+    private final LocalBinder binder = new LocalBinder();
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return binder;
+    }
+
+    public interface Callback {
+        void onStateChanged(boolean playing, String title);
+        void onError(String message);
+        void onSongChanged(String title);
+    }
+
+    private MediaSession session;
+    private ExoPlayer player;
+    private Callback callback;
+    private DynamicsProcessing dynamicsProcessing;
+    private int audioSessionId = 0;
+    private boolean eqEnabled = false;
+    private float[] eqGains = new float[]{0,0,0,0,0,0,0,0,0,0};
+    private static final float[] EQ_FREQUENCIES = new float[]{31.25f,62.5f,125f,250f,500f,1000f,2000f,4000f,8000f,16000f};
+
+    private Station currentStation;
+    private List<Station> variants = new ArrayList<>();
+    private String lastMetaTitle = "";
+    private String lastMetaSubtitle = "";
+    // Paso 49: ultima cancion notificada; no reenviar duplicados a la Activity.
+    private String lastNotifiedSong = null;
+    private int variantIndex = -1;
+    private int netRetries = 0;
+    private static final int MAX_NET_RETRY = 3;
+
+    private final Player.Listener playerListener = new Player.Listener() {
+        @Override
+        public void onPlaybackStateChanged(int state) {
+            CrashDiagnostics.record("player.state", "state=" + state + " playing=" + (player != null && player.isPlaying()) + " playWhenReady=" + (player != null && player.getPlayWhenReady()));
+            if (callback == null) return;
+            boolean playing = player != null && player.isPlaying();
+            String title = currentStation != null ? currentStation.name : "";
+            callback.onStateChanged(playing, title);
+            if (state == Player.STATE_READY && player != null && player.getPlayWhenReady()) {
+                netRetries = 0;
+                updateMediaMetadata(title, "");
+            }
+        }
+
+        @Override
+        public void onPlayerError(PlaybackException error) {
+            CrashDiagnostics.recordException("player.error", "code=" + error.errorCode + " name=" + error.getErrorCodeName(), error);
+            if (callback != null) callback.onError("Error de señal (" + errorTypeName(error) + ")");
+            // salto automatico: reintento de red (RB failStep) y luego siguiente variante
+            int code = error.errorCode;
+            boolean isNet = code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+                    || code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                    || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED;
+            if (isNet && netRetries < MAX_NET_RETRY) {
+                netRetries++;
+                long wait = (long) (Math.pow(2, netRetries) * 1000);
+                handler.postDelayed(() -> {
+                    if (player != null && currentStation != null) playUrl(currentStation.effectiveUrl(), currentStation);
+                }, wait);
+                return;
+            }
+            playNextVariant();
+        }
+
+        @Override
+        public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+            if (callback != null) {
+                boolean playing = player != null && player.isPlaying();
+                callback.onStateChanged(playing, currentStation != null ? currentStation.name : "");
+            }
+        }
+    };
+
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private String errorTypeName(PlaybackException e) {
+        switch (e.errorCode) {
+            case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
+            case PlaybackException.ERROR_CODE_IO_UNSPECIFIED:
+                return "red";
+            case PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED:
+            case PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED:
+            case PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED:
+                return "formato";
+            case PlaybackException.ERROR_CODE_DECODER_INIT_FAILED:
+            case PlaybackException.ERROR_CODE_DECODING_FAILED:
+                return "codec";
+            default:
+                return "desconocido";
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        CrashDiagnostics.record("service.onCreate", "playback service created");
+        createChannel();
+
+        DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
+                .setUserAgent("OndaRadio/1.0 (Android)")
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(15000)
+                .setAllowCrossProtocolRedirects(true);
+
+        DefaultMediaSourceFactory mediaFactory = new DefaultMediaSourceFactory(this)
+                .setDataSourceFactory(httpFactory);
+
+        player = new ExoPlayer.Builder(this)
+                .setMediaSourceFactory(mediaFactory)
+                .build();
+        player.addListener(playerListener);
+        initializeAudioEffects();
+
+        session = new MediaSession.Builder(this, player).build();
+    }
+
+
+    private void initializeAudioEffects() {
+        if (Build.VERSION.SDK_INT < 28 || player == null) return;
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            audioSessionId = am.generateAudioSessionId();
+            if (audioSessionId <= 0) return;
+            player.setAudioSessionId(audioSessionId);
+
+            android.content.SharedPreferences p = getSharedPreferences("ondaradio", MODE_PRIVATE);
+            eqEnabled = p.getBoolean("eq_enabled", false);
+            String saved = p.getString("eq_bands", "0,0,0,0,0,0,0,0,0,0");
+            String[] parts = saved.split(",");
+            for (int i = 0; i < eqGains.length && i < parts.length; i++) {
+                try { eqGains[i] = Math.max(-12f, Math.min(12f, Float.parseFloat(parts[i]))); }
+                catch (Exception ignored) { eqGains[i] = 0f; }
+            }
+            createDynamicsProcessing();
+        } catch (Throwable e) {
+            android.util.Log.w("OndaRadio", "No se pudo inicializar el ecualizador", e);
+            dynamicsProcessing = null;
+        }
+    }
+
+    private void createDynamicsProcessing() {
+        if (Build.VERSION.SDK_INT < 28 || audioSessionId <= 0) return;
+        try {
+            DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(true, true, EQ_FREQUENCIES.length);
+            for (int i = 0; i < EQ_FREQUENCIES.length; i++) {
+                eq.setBand(i, new DynamicsProcessing.EqBand(true, EQ_FREQUENCIES[i], eqGains[i]));
+            }
+            DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    2, false, 0, false, 0, true, EQ_FREQUENCIES.length, false)
+                    .setPostEqByChannelIndex(0, eq)
+                    .setPostEqByChannelIndex(1, eq)
+                    .build();
+            if (dynamicsProcessing != null) {
+                dynamicsProcessing.release();
+                dynamicsProcessing = null;
+            }
+            dynamicsProcessing = new DynamicsProcessing(0, audioSessionId, cfg);
+            dynamicsProcessing.setEnabled(eqEnabled);
+        } catch (Throwable e) {
+            android.util.Log.w("OndaRadio", "DynamicsProcessing no disponible", e);
+            dynamicsProcessing = null;
+        }
+    }
+
+    private void applyEqualizerSettings(boolean enabled, float[] gains) {
+        eqEnabled = enabled;
+        if (gains != null && gains.length == EQ_FREQUENCIES.length) {
+            for (int i = 0; i < eqGains.length; i++) {
+                eqGains[i] = Math.max(-12f, Math.min(12f, gains[i]));
+            }
+        }
+        StringBuilder encoded = new StringBuilder();
+        for (int i = 0; i < eqGains.length; i++) {
+            if (i > 0) encoded.append(',');
+            encoded.append(eqGains[i]);
+        }
+        getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                .putBoolean("eq_enabled", eqEnabled)
+                .putString("eq_bands", encoded.toString())
+                .apply();
+
+        if (dynamicsProcessing == null) {
+            createDynamicsProcessing();
+            return;
+        }
+        try {
+            for (int ch = 0; ch < 2; ch++) {
+                for (int i = 0; i < EQ_FREQUENCIES.length; i++) {
+                    dynamicsProcessing.setPostEqBandByChannelIndex(
+                            ch, i, new DynamicsProcessing.EqBand(true, EQ_FREQUENCIES[i], eqGains[i]));
+                }
+            }
+            dynamicsProcessing.setEnabled(eqEnabled);
+        } catch (Throwable e) {
+            android.util.Log.w("OndaRadio", "No se pudo aplicar el ecualizador", e);
+        }
+    }
+
+    private void createChannel() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel ch = new NotificationChannel("playback", "Reproducción", NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription("OndaRadio sonando");
+        nm.createNotificationChannel(ch);
+    }
+
+    @Override
+    public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
+        return session;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null) {
+            String action = intent.getAction();
+            if (ACTION_PLAY_STATION.equals(action)) {
+                playStationFromIntent(intent);
+            } else if (ACTION_PLAY_URL.equals(action)) {
+                String url = intent.getStringExtra(EXTRA_URL);
+                String name = intent.getStringExtra(EXTRA_NAME);
+                if (url != null && !url.isEmpty()) {
+                    Station s = new Station();
+                    s.name = name != null ? name : "Radio";
+                    s.url = url;
+                    s.hls = intent.getIntExtra(EXTRA_HLS, 0);
+                    playStation(s, null);
+                }
+            } else if (ACTION_SET_EQ.equals(action)) {
+                boolean enabled = intent.getBooleanExtra(EXTRA_EQ_ENABLED, false);
+                float[] gains = intent.getFloatArrayExtra(EXTRA_EQ_BANDS);
+                applyEqualizerSettings(enabled, gains);
+            }
+        }
+        return super.onStartCommand(intent, flags, startId);
+    }
+
+    private void playStationFromIntent(Intent intent) {
+        Station s = new Station();
+        s.name = intent.getStringExtra(EXTRA_NAME);
+        s.url = intent.getStringExtra(EXTRA_URL);
+        s.uuid = intent.getStringExtra(EXTRA_UUID);
+        s.hls = intent.getIntExtra(EXTRA_HLS, 0);
+        ArrayList<String> vars = intent.getStringArrayListExtra(EXTRA_VARIANTS);
+        List<Station> varList = null;
+        if (vars != null && !vars.isEmpty()) {
+            varList = new ArrayList<>();
+            for (String u : vars) {
+                if (u == null || u.isEmpty()) continue;
+                Station v = new Station();
+                v.name = s.name;
+                v.url = u;
+                v.uuid = s.uuid;
+                varList.add(v);
+            }
+        }
+        playStation(s, varList);
+    }
+
+    public void setCallback(Callback cb) {
+        this.callback = cb;
+    }
+
+    public Callback getCallback() {
+        return callback;
+    }
+
+    public Station currentStation() {
+        return currentStation;
+    }
+
+    public ExoPlayer player() {
+        return player;
+    }
+
+    public void playStation(Station station, List<Station> variantList) {
+        CrashDiagnostics.record("playback.stationSelected", "stationPresent=" + (station != null) + " variants=" + (variantList == null ? 0 : variantList.size()));
+        if (station == null || station.effectiveUrl() == null || station.effectiveUrl().isEmpty()) return;
+        currentStation = station;
+        variants = variantList != null ? new ArrayList<>(variantList) : new ArrayList<>();
+        if (!variants.contains(station)) {
+            // asegurar que la estacion actual esta en la lista de variantes
+            boolean found = false;
+            String cur = station.effectiveUrl();
+            for (Station v : variants) if (cur.equals(v.effectiveUrl())) { found = true; break; }
+            if (!found) variants.add(0, station);
+        }
+        variantIndex = indexOfUrl(station.effectiveUrl());
+        netRetries = 0;
+        lastNotifiedSong = null; // Paso 49: nueva emisora, permitir reaviso
+        playUrl(station.effectiveUrl(), station);
+    }
+
+    private int indexOfUrl(String url) {
+        for (int i = 0; i < variants.size(); i++) {
+            if (url.equals(variants.get(i).effectiveUrl())) return i;
+        }
+        return -1;
+    }
+
+    private void playUrl(String url, Station station) {
+        CrashDiagnostics.record("playback.streamAttempt", "stationPresent=" + (station != null) + " variantIndex=" + variantIndex);
+        if (player == null || url == null || url.isEmpty()) return;
+        try { player.stop(); } catch (Exception ignored) {}
+        MediaItem item = new MediaItem.Builder()
+                .setUri(url)
+                .setMediaMetadata(new MediaMetadata.Builder()
+                        .setTitle(station != null && station.name != null ? station.name : "Radio")
+                        .setDisplayTitle(station != null && station.name != null ? station.name : "Radio")
+                        .build())
+                .build();
+        player.setMediaItem(item);
+        player.prepare();
+        player.setPlayWhenReady(true);
+        updateMediaMetadata(station != null ? station.name : "", "");
+        // MediaSessionService administra la notificación y el estado foreground.
+        // No llamar a startForeground() manualmente: el gestor interno de Media3
+        // debe conocer el estado foreground para conservar el servicio al quitar
+        // la tarea de Recientes (onTaskRemoved).
+    }
+
+    private void playNextVariant() {
+        CrashDiagnostics.record("playback.variantFallback", "variantIndex=" + variantIndex + " variantCount=" + (variants == null ? 0 : variants.size()));
+        if (variants == null || variants.isEmpty()) return;
+        int next = variantIndex + 1;
+        if (next < variants.size()) {
+            variantIndex = next;
+            Station nxt = variants.get(next);
+            if (nxt.effectiveUrl().equals(currentStation != null ? currentStation.effectiveUrl() : "")) {
+                playNextVariant();
+                return;
+            }
+            currentStation = nxt;
+            netRetries = 0;
+            handler.postDelayed(() -> playUrl(nxt.effectiveUrl(), nxt), 350);
+        } else if (callback != null) {
+            callback.onError("Ninguna señal respondió");
+        }
+    }
+
+    public void play() {
+        if (player != null) player.setPlayWhenReady(true);
+    }
+
+    public void pause() {
+        if (player != null) player.setPlayWhenReady(false);
+    }
+
+    public boolean isPlaying() {
+        return player != null && player.isPlaying();
+    }
+
+    public Station nextVariantStation() {
+        if (variants == null || variantIndex + 1 >= variants.size()) return null;
+        return variants.get(variantIndex + 1);
+    }
+
+    public int variantIndex() {
+        return variantIndex;
+    }
+
+    public List<Station> variants() {
+        return variants;
+    }
+
+    private void updateMediaMetadata(String title, String subtitle) {
+        // Media3 1.4.1: el Player no expone setMediaMetadata; el titulo
+        // visible va en el MediaItem al reproducir y en la notificacion.
+        lastMetaTitle = title;
+        lastMetaSubtitle = subtitle;
+    }
+
+    public void notifySong(String songTitle) {
+        CrashDiagnostics.record("metadata.song", "titleLength=" + (songTitle == null ? 0 : songTitle.length()));
+        // Paso 49: corta el bucle metadata.song. La Activity reenviaba la
+        // misma cancion en cada applySong; si ya es la notificada, no se
+        // vuelve a avisar (evita el eco onSongChanged -> applySong -> aqui).
+        if (songTitle != null && songTitle.equals(lastNotifiedSong)) return;
+        lastNotifiedSong = songTitle;
+        if (callback != null) callback.onSongChanged(songTitle);
+        String stationName = currentStation != null ? currentStation.name : "OndaRadio";
+        updateMediaMetadata(songTitle != null && !songTitle.isEmpty() ? songTitle : stationName,
+                songTitle != null && !songTitle.isEmpty() ? stationName : "");
+    }
+
+    private void startForegroundNotification(Station station) {
+        try {
+            Intent launch = new Intent(this, MainActivity.class);
+            launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, launch,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            String title = station != null && station.name != null ? station.name : "OndaRadio";
+            Notification n = new NotificationCompat.Builder(this, "playback")
+                    .setSmallIcon(android.R.drawable.ic_media_play)
+                    .setContentTitle(title)
+                    .setContentText("En vivo · OndaRadio")
+                    .setContentIntent(pi)
+                    .setOngoing(true)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .build();
+
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(1001, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(1001, n);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        CrashDiagnostics.record("service.onTaskRemoved", "playerPresent=" + (player != null) + " playing=" + (player != null && player.isPlaying()));
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
+    public void onDestroy() {
+        CrashDiagnostics.record("service.onDestroy", "playerPresent=" + (player != null) + " playing=" + (player != null && player.isPlaying()));
+        handler.removeCallbacksAndMessages(null);
+        if (session != null) {
+            session.release();
+            session = null;
+        }
+        if (dynamicsProcessing != null) {
+            try { dynamicsProcessing.setEnabled(false); dynamicsProcessing.release(); } catch (Exception ignored) {}
+            dynamicsProcessing = null;
+        }
+        if (player != null) {
+            player.removeListener(playerListener);
+            player.release();
+            player = null;
+        }
+        super.onDestroy();
+    }
+}
+

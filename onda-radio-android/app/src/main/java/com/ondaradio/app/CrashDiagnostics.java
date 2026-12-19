@@ -1,1 +1,192 @@
-cGFja2FnZSBjb20ub25kYXJhZGlvLmFwcDsKCmltcG9ydCBhbmRyb2lkLmFwcC5BY3Rpdml0eU1hbmFnZXI7CmltcG9ydCBhbmRyb2lkLmFwcC5BcHBsaWNhdGlvbkV4aXRJbmZvOwppbXBvcnQgYW5kcm9pZC5jb250ZW50LkNvbnRleHQ7CmltcG9ydCBhbmRyb2lkLm9zLkJ1aWxkOwppbXBvcnQgYW5kcm9pZC5vcy5EZWJ1ZzsKaW1wb3J0IGFuZHJvaWQub3MuUHJvY2VzczsKCmltcG9ydCBqYXZhLmlvLkZpbGU7CmltcG9ydCBqYXZhLmlvLkZpbGVJbnB1dFN0cmVhbTsKaW1wb3J0IGphdmEuaW8uRmlsZU91dHB1dFN0cmVhbTsKaW1wb3J0IGphdmEuaW8uSW5wdXRTdHJlYW1SZWFkZXI7CmltcG9ydCBqYXZhLmlvLlByaW50V3JpdGVyOwppbXBvcnQgamF2YS5pby5TdHJpbmdXcml0ZXI7CmltcG9ydCBqYXZhLm5pby5jaGFyc2V0LlN0YW5kYXJkQ2hhcnNldHM7CmltcG9ydCBqYXZhLnRleHQuU2ltcGxlRGF0ZUZvcm1hdDsKaW1wb3J0IGphdmEudXRpbC5EYXRlOwppbXBvcnQgamF2YS51dGlsLkxpc3Q7CmltcG9ydCBqYXZhLnV0aWwuTG9jYWxlOwppbXBvcnQgamF2YS51dGlsLnJlZ2V4LlBhdHRlcm47CgovKiogUGVyc2lzdGVudCwgYm91bmRlZCBhbmQgcHJpdmFjeS1maWx0ZXJlZCBkaWFnbm9zdGljIGxvZy4gKi8KcHVibGljIGZpbmFsIGNsYXNzIENyYXNoRGlhZ25vc3RpY3MgewogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgT2JqZWN0IExPQ0sgPSBuZXcgT2JqZWN0KCk7CiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBTdHJpbmcgTE9HX05BTUUgPSAib25kYXJhZGlvLWRpYWdub3N0aWNzLmxvZyI7CiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBsb25nIE1BWF9GSUxFX0JZVEVTID0gMjU2TCAqIDEwMjRMOwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgaW50IE1BWF9TSEFSRV9DSEFSUyA9IDEyMF8wMDA7CiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBQYXR0ZXJuIFVSTF9QQVRURVJOID0gUGF0dGVybi5jb21waWxlKCIoP2kpaHR0cHM/Oi8vW15cXHNcXFwiJzw+XSsiKTsKICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIFBhdHRlcm4gQVVUSF9QQVRURVJOID0gUGF0dGVybi5jb21waWxlKCIoP2kpKGF1dGhvcml6YXRpb25cXHMqWzo9XVxccyopKD86YmVhcmVyXFxzKyk/W15cXHMsOyZdKyIpOwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgUGF0dGVybiBTRUNSRVRfUEFUVEVSTiA9IFBhdHRlcm4uY29tcGlsZSgiKD9pKShhdXRob3JpemF0aW9ufGNvb2tpZXxzZXQtY29va2llfGFjY2Vzc190b2tlbnxyZWZyZXNoX3Rva2VufHRva2VufGFwaVtfLV0/a2V5fHBhc3N3b3JkfHNlY3JldCkoXFxzKls6PV1cXHMqKShbXlxccyw7JlxcXCInXSspIik7CgogICAgcHJpdmF0ZSBzdGF0aWMgdm9sYXRpbGUgQ29udGV4dCBhcHBDb250ZXh0OwogICAgcHJpdmF0ZSBzdGF0aWMgYm9vbGVhbiBpbml0aWFsaXplZDsKICAgIHByaXZhdGUgc3RhdGljIFRocmVhZC5VbmNhdWdodEV4Y2VwdGlvbkhhbmRsZXIgcHJldmlvdXNIYW5kbGVyOwoKICAgIHByaXZhdGUgQ3Jhc2hEaWFnbm9zdGljcygpIHt9CgogICAgcHVibGljIHN0YXRpYyB2b2lkIGluaXRpYWxpemUoQ29udGV4dCBjb250ZXh0KSB7CiAgICAgICAgaWYgKGNvbnRleHQgPT0gbnVsbCkgcmV0dXJuOwogICAgICAgIHN5bmNocm9uaXplZCAoTE9DSykgewogICAgICAgICAgICBpZiAoaW5pdGlhbGl6ZWQpIHJldHVybjsKICAgICAgICAgICAgYXBwQ29udGV4dCA9IGNvbnRleHQuZ2V0QXBwbGljYXRpb25Db250ZXh0KCk7CiAgICAgICAgICAgIHByZXZpb3VzSGFuZGxlciA9IFRocmVhZC5nZXREZWZhdWx0VW5jYXVnaHRFeGNlcHRpb25IYW5kbGVyKCk7CiAgICAgICAgICAgIFRocmVhZC5zZXREZWZhdWx0VW5jYXVnaHRFeGNlcHRpb25IYW5kbGVyKCh0aHJlYWQsIGVycm9yKSAtPiB7CiAgICAgICAgICAgICAgICByZWNvcmRFeGNlcHRpb24oInByb2Nlc3MudW5jYXVnaHRFeGNlcHRpb24iLAogICAgICAgICAgICAgICAgICAgICAgICAidGhyZWFkPSIgKyAodGhyZWFkID09IG51bGwgPyAidW5rbm93biIgOiB0aHJlYWQuZ2V0TmFtZSgpKSwgZXJyb3IpOwogICAgICAgICAgICAgICAgaWYgKHByZXZpb3VzSGFuZGxlciAhPSBudWxsKSBwcmV2aW91c0hhbmRsZXIudW5jYXVnaHRFeGNlcHRpb24odGhyZWFkLCBlcnJvcik7CiAgICAgICAgICAgICAgICBlbHNlIHsKICAgICAgICAgICAgICAgICAgICBQcm9jZXNzLmtpbGxQcm9jZXNzKFByb2Nlc3MubXlQaWQoKSk7CiAgICAgICAgICAgICAgICAgICAgU3lzdGVtLmV4aXQoMTApOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9KTsKICAgICAgICAgICAgaW5pdGlhbGl6ZWQgPSB0cnVlOwogICAgICAgIH0KICAgICAgICByZWNvcmQoInByb2Nlc3Muc3RhcnQiLCAicGlkPSIgKyBQcm9jZXNzLm15UGlkKCkKICAgICAgICAgICAgICAgICsgIiBtb2RlbD0iICsgQnVpbGQuTU9ERUwgKyAiIG1hbnVmYWN0dXJlcj0iICsgQnVpbGQuTUFOVUZBQ1RVUkVSCiAgICAgICAgICAgICAgICArICIgc2RrPSIgKyBCdWlsZC5WRVJTSU9OLlNES19JTlQgKyAiIGFwcD0iICsgY29udGV4dC5nZXRQYWNrYWdlTmFtZSgpKTsKICAgICAgICByZWNvcmRQcmV2aW91c0V4aXRSZWFzb25zKCk7CiAgICB9CgogICAgcHVibGljIHN0YXRpYyB2b2lkIHJlY29yZChTdHJpbmcgZXZlbnQsIFN0cmluZyBkZXRhaWwpIHsKICAgICAgICBDb250ZXh0IGNvbnRleHQgPSBhcHBDb250ZXh0OwogICAgICAgIGlmIChjb250ZXh0ID09IG51bGwpIHJldHVybjsKICAgICAgICB0cnkgewogICAgICAgICAgICBTdHJpbmcgc2FmZUV2ZW50ID0gc2FuaXRpemUoZXZlbnQgPT0gbnVsbCA/ICJ1bmtub3duIiA6IGV2ZW50KTsKICAgICAgICAgICAgU3RyaW5nIHNhZmVEZXRhaWwgPSBzYW5pdGl6ZShkZXRhaWwgPT0gbnVsbCA/ICIiIDogZGV0YWlsKQogICAgICAgICAgICAgICAgICAgIC5yZXBsYWNlKCdccicsICcgJykucmVwbGFjZSgnXG4nLCAnICcpOwogICAgICAgICAgICBSdW50aW1lIHJ1bnRpbWUgPSBSdW50aW1lLmdldFJ1bnRpbWUoKTsKICAgICAgICAgICAgbG9uZyB1c2VkTWIgPSAocnVudGltZS50b3RhbE1lbW9yeSgpIC0gcnVudGltZS5mcmVlTWVtb3J5KCkpIC8gKDEwMjRMICogMTAyNEwpOwogICAgICAgICAgICBsb25nIG1heE1iID0gcnVudGltZS5tYXhNZW1vcnkoKSAvICgxMDI0TCAqIDEwMjRMKTsKICAgICAgICAgICAgbG9uZyBuYXRpdmVNYiA9IERlYnVnLmdldE5hdGl2ZUhlYXBBbGxvY2F0ZWRTaXplKCkgLyAoMTAyNEwgKiAxMDI0TCk7CiAgICAgICAgICAgIEFjdGl2aXR5TWFuYWdlciBhbSA9IChBY3Rpdml0eU1hbmFnZXIpIGNvbnRleHQuZ2V0U3lzdGVtU2VydmljZShDb250ZXh0LkFDVElWSVRZX1NFUlZJQ0UpOwogICAgICAgICAgICBBY3Rpdml0eU1hbmFnZXIuTWVtb3J5SW5mbyBtaSA9IG5ldyBBY3Rpdml0eU1hbmFnZXIuTWVtb3J5SW5mbygpOwogICAgICAgICAgICBpZiAoYW0gIT0gbnVsbCkgYW0uZ2V0TWVtb3J5SW5mbyhtaSk7CiAgICAgICAgICAgIGxvbmcgYXZhaWxNYiA9IG1pLmF2YWlsTWVtIC8gKDEwMjRMICogMTAyNEwpOwogICAgICAgICAgICBTdHJpbmcgdGltZSA9IG5ldyBTaW1wbGVEYXRlRm9ybWF0KCJ5eXl5LU1NLWRkJ1QnSEg6bW06c3MuU1NTWiIsIExvY2FsZS5VUykKICAgICAgICAgICAgICAgICAgICAuZm9ybWF0KG5ldyBEYXRlKCkpOwogICAgICAgICAgICBTdHJpbmcgbGluZSA9IHRpbWUgKyAiIHwgIiArIHNhZmVFdmVudAogICAgICAgICAgICAgICAgICAgICsgIiB8IHRocmVhZD0iICsgc2FuaXRpemUoVGhyZWFkLmN1cnJlbnRUaHJlYWQoKS5nZXROYW1lKCkpCiAgICAgICAgICAgICAgICAgICAgKyAiIHwgaGVhcD0iICsgdXNlZE1iICsgIi8iICsgbWF4TWIgKyAiTUIiCiAgICAgICAgICAgICAgICAgICAgKyAiIG5hdGl2ZT0iICsgbmF0aXZlTWIgKyAiTUIgc3lzdGVtQXZhaWxhYmxlPSIgKyBhdmFpbE1iICsgIk1CIgogICAgICAgICAgICAgICAgICAgICsgIiBsb3dNZW1vcnk9IiArIG1pLmxvd01lbW9yeSArICIgfCAiICsgc2FmZURldGFpbCArICJcbiI7CiAgICAgICAgICAgIGFwcGVuZChjb250ZXh0LCBsaW5lKTsKICAgICAgICB9IGNhdGNoIChUaHJvd2FibGUgaWdub3JlZCkgewogICAgICAgICAgICAvLyBEaWFnbm9zdGljcyBtdXN0IG5ldmVyIGNyYXNoIHBsYXliYWNrIG9yIHRoZSBhcHAuCiAgICAgICAgfQogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgdm9pZCByZWNvcmRFeGNlcHRpb24oU3RyaW5nIGV2ZW50LCBUaHJvd2FibGUgZXJyb3IpIHsKICAgICAgICByZWNvcmRFeGNlcHRpb24oZXZlbnQsICIiLCBlcnJvcik7CiAgICB9CgogICAgcHVibGljIHN0YXRpYyB2b2lkIHJlY29yZEV4Y2VwdGlvbihTdHJpbmcgZXZlbnQsIFN0cmluZyBkZXRhaWwsIFRocm93YWJsZSBlcnJvcikgewogICAgICAgIHRyeSB7CiAgICAgICAgICAgIFN0cmluZ1dyaXRlciBidWZmZXIgPSBuZXcgU3RyaW5nV3JpdGVyKCk7CiAgICAgICAgICAgIGlmIChlcnJvciAhPSBudWxsKSBlcnJvci5wcmludFN0YWNrVHJhY2UobmV3IFByaW50V3JpdGVyKGJ1ZmZlcikpOwogICAgICAgICAgICBTdHJpbmcgc3RhY2sgPSBidWZmZXIudG9TdHJpbmcoKTsKICAgICAgICAgICAgaWYgKHN0YWNrLmxlbmd0aCgpID4gMjRfMDAwKSBzdGFjayA9IHN0YWNrLnN1YnN0cmluZygwLCAyNF8wMDApICsgIlxuW3N0YWNrIHRydW5jYXRlZF0iOwogICAgICAgICAgICByZWNvcmQoZXZlbnQsIGRldGFpbCArICIgZXhjZXB0aW9uPSIgKyAoZXJyb3IgPT0gbnVsbCA/ICJ1bmtub3duIiA6IGVycm9yKQogICAgICAgICAgICAgICAgICAgICsgIiBzdGFjaz0iICsgc3RhY2spOwogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSBpZ25vcmVkKSB7fQogICAgfQoKICAgIHN0YXRpYyBTdHJpbmcgc2FuaXRpemUoU3RyaW5nIHZhbHVlKSB7CiAgICAgICAgaWYgKHZhbHVlID09IG51bGwpIHJldHVybiAiIjsKICAgICAgICBTdHJpbmcgc2FmZSA9IEFVVEhfUEFUVEVSTi5tYXRjaGVyKHZhbHVlKS5yZXBsYWNlQWxsKCIkMVtSRURBQ1RFRF0iKTsKICAgICAgICBzYWZlID0gU0VDUkVUX1BBVFRFUk4ubWF0Y2hlcihzYWZlKS5yZXBsYWNlQWxsKCIkMSQyW1JFREFDVEVEXSIpOwogICAgICAgIHJldHVybiBVUkxfUEFUVEVSTi5tYXRjaGVyKHNhZmUpLnJlcGxhY2VBbGwoIltVUkxfUkVEQUNURURdIik7CiAgICB9CgogICAgcHJpdmF0ZSBzdGF0aWMgdm9pZCBhcHBlbmQoQ29udGV4dCBjb250ZXh0LCBTdHJpbmcgbGluZSkgdGhyb3dzIEV4Y2VwdGlvbiB7CiAgICAgICAgc3luY2hyb25pemVkIChMT0NLKSB7CiAgICAgICAgICAgIEZpbGUgZGlyID0gbmV3IEZpbGUoY29udGV4dC5nZXRGaWxlc0RpcigpLCAiZGlhZ25vc3RpY3MiKTsKICAgICAgICAgICAgaWYgKCFkaXIuZXhpc3RzKCkgJiYgIWRpci5ta2RpcnMoKSkgcmV0dXJuOwogICAgICAgICAgICBGaWxlIGN1cnJlbnQgPSBuZXcgRmlsZShkaXIsIExPR19OQU1FKTsKICAgICAgICAgICAgYnl0ZVtdIGJ5dGVzID0gbGluZS5nZXRCeXRlcyhTdGFuZGFyZENoYXJzZXRzLlVURl84KTsKICAgICAgICAgICAgaWYgKGN1cnJlbnQuZXhpc3RzKCkgJiYgY3VycmVudC5sZW5ndGgoKSArIGJ5dGVzLmxlbmd0aCA+IE1BWF9GSUxFX0JZVEVTKSB7CiAgICAgICAgICAgICAgICBGaWxlIG9sZGVzdCA9IG5ldyBGaWxlKGRpciwgTE9HX05BTUUgKyAiLjIiKTsKICAgICAgICAgICAgICAgIEZpbGUgcHJldmlvdXMgPSBuZXcgRmlsZShkaXIsIExPR19OQU1FICsgIi4xIik7CiAgICAgICAgICAgICAgICBpZiAob2xkZXN0LmV4aXN0cygpKSBvbGRlc3QuZGVsZXRlKCk7CiAgICAgICAgICAgICAgICBpZiAocHJldmlvdXMuZXhpc3RzKCkpIHByZXZpb3VzLnJlbmFtZVRvKG9sZGVzdCk7CiAgICAgICAgICAgICAgICBpZiAoY3VycmVudC5leGlzdHMoKSkgY3VycmVudC5yZW5hbWVUbyhwcmV2aW91cyk7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgdHJ5IChGaWxlT3V0cHV0U3RyZWFtIG91dHB1dCA9IG5ldyBGaWxlT3V0cHV0U3RyZWFtKGN1cnJlbnQsIHRydWUpKSB7CiAgICAgICAgICAgICAgICBvdXRwdXQud3JpdGUoYnl0ZXMpOwogICAgICAgICAgICAgICAgb3V0cHV0LmZsdXNoKCk7CiAgICAgICAgICAgICAgICBvdXRwdXQuZ2V0RkQoKS5zeW5jKCk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgcHVibGljIHN0YXRpYyBTdHJpbmcgcmVhZFJlY2VudCgpIHsKICAgICAgICBDb250ZXh0IGNvbnRleHQgPSBhcHBDb250ZXh0OwogICAgICAgIGlmIChjb250ZXh0ID09IG51bGwpIHJldHVybiAiT25kYVJhZGlvOiBkaWFnbsOzc3RpY28gbm8gaW5pY2lhbGl6YWRvLiI7CiAgICAgICAgc3luY2hyb25pemVkIChMT0NLKSB7CiAgICAgICAgICAgIEZpbGUgZGlyID0gbmV3IEZpbGUoY29udGV4dC5nZXRGaWxlc0RpcigpLCAiZGlhZ25vc3RpY3MiKTsKICAgICAgICAgICAgRmlsZVtdIGZpbGVzID0ge25ldyBGaWxlKGRpciwgTE9HX05BTUUgKyAiLjIiKSwKICAgICAgICAgICAgICAgICAgICBuZXcgRmlsZShkaXIsIExPR19OQU1FICsgIi4xIiksIG5ldyBGaWxlKGRpciwgTE9HX05BTUUpfTsKICAgICAgICAgICAgU3RyaW5nQnVpbGRlciByZXN1bHQgPSBuZXcgU3RyaW5nQnVpbGRlcigpOwogICAgICAgICAgICBmb3IgKEZpbGUgZmlsZSA6IGZpbGVzKSB7CiAgICAgICAgICAgICAgICBpZiAoIWZpbGUuaXNGaWxlKCkpIGNvbnRpbnVlOwogICAgICAgICAgICAgICAgdHJ5IChGaWxlSW5wdXRTdHJlYW0gaW5wdXQgPSBuZXcgRmlsZUlucHV0U3RyZWFtKGZpbGUpOwogICAgICAgICAgICAgICAgICAgICBJbnB1dFN0cmVhbVJlYWRlciByZWFkZXIgPSBuZXcgSW5wdXRTdHJlYW1SZWFkZXIoaW5wdXQsIFN0YW5kYXJkQ2hhcnNldHMuVVRGXzgpKSB7CiAgICAgICAgICAgICAgICAgICAgY2hhcltdIGJ1ZmZlciA9IG5ldyBjaGFyWzQwOTZdOwogICAgICAgICAgICAgICAgICAgIGludCBjb3VudDsKICAgICAgICAgICAgICAgICAgICB3aGlsZSAoKGNvdW50ID0gcmVhZGVyLnJlYWQoYnVmZmVyKSkgPj0gMCkgewogICAgICAgICAgICAgICAgICAgICAgICByZXN1bHQuYXBwZW5kKGJ1ZmZlciwgMCwgY291bnQpOwogICAgICAgICAgICAgICAgICAgICAgICBpZiAocmVzdWx0Lmxlbmd0aCgpID4gTUFYX1NIQVJFX0NIQVJTKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICByZXN1bHQuZGVsZXRlKDAsIHJlc3VsdC5sZW5ndGgoKSAtIE1BWF9TSEFSRV9DSEFSUyk7CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9IGNhdGNoIChFeGNlcHRpb24gaWdub3JlZCkge30KICAgICAgICAgICAgfQogICAgICAgICAgICBpZiAocmVzdWx0Lmxlbmd0aCgpID09IDApIHJldHVybiAiT25kYVJhZGlvOiB0b2RhdsOtYSBubyBoYXkgZXZlbnRvcyByZWdpc3RyYWRvcy4iOwogICAgICAgICAgICByZXR1cm4gcmVzdWx0LnRvU3RyaW5nKCk7CiAgICAgICAgfQogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgRmlsZSBleHBvcnRSZWNlbnQoQ29udGV4dCBjb250ZXh0KSB0aHJvd3MgRXhjZXB0aW9uIHsKICAgICAgICBpZiAoY29udGV4dCA9PSBudWxsKSB0aHJvdyBuZXcgSWxsZWdhbEFyZ3VtZW50RXhjZXB0aW9uKCJjb250ZXh0IGlzIG51bGwiKTsKICAgICAgICBGaWxlIG91dCA9IG5ldyBGaWxlKGNvbnRleHQuZ2V0Q2FjaGVEaXIoKSwgIm9uZGFyYWRpby1kaWFnbm9zdGljcy50eHQiKTsKICAgICAgICBieXRlW10gYnl0ZXMgPSByZWFkUmVjZW50KCkuZ2V0Qnl0ZXMoU3RhbmRhcmRDaGFyc2V0cy5VVEZfOCk7CiAgICAgICAgdHJ5IChGaWxlT3V0cHV0U3RyZWFtIHN0cmVhbSA9IG5ldyBGaWxlT3V0cHV0U3RyZWFtKG91dCwgZmFsc2UpKSB7CiAgICAgICAgICAgIHN0cmVhbS53cml0ZShieXRlcyk7CiAgICAgICAgICAgIHN0cmVhbS5mbHVzaCgpOwogICAgICAgIH0KICAgICAgICByZXR1cm4gb3V0OwogICAgfQoKICAgIHByaXZhdGUgc3RhdGljIHZvaWQgcmVjb3JkUHJldmlvdXNFeGl0UmVhc29ucygpIHsKICAgICAgICBDb250ZXh0IGNvbnRleHQgPSBhcHBDb250ZXh0OwogICAgICAgIGlmIChjb250ZXh0ID09IG51bGwgfHwgQnVpbGQuVkVSU0lPTi5TREtfSU5UIDwgMzApIHJldHVybjsKICAgICAgICB0cnkgewogICAgICAgICAgICBBY3Rpdml0eU1hbmFnZXIgbWFuYWdlciA9IChBY3Rpdml0eU1hbmFnZXIpIGNvbnRleHQuZ2V0U3lzdGVtU2VydmljZShDb250ZXh0LkFDVElWSVRZX1NFUlZJQ0UpOwogICAgICAgICAgICBpZiAobWFuYWdlciA9PSBudWxsKSByZXR1cm47CiAgICAgICAgICAgIExpc3Q8QXBwbGljYXRpb25FeGl0SW5mbz4gZXhpdHMgPQogICAgICAgICAgICAgICAgICAgIG1hbmFnZXIuZ2V0SGlzdG9yaWNhbFByb2Nlc3NFeGl0UmVhc29ucyhjb250ZXh0LmdldFBhY2thZ2VOYW1lKCksIDAsIDUpOwogICAgICAgICAgICBpZiAoZXhpdHMgPT0gbnVsbCkgcmV0dXJuOwogICAgICAgICAgICBmb3IgKEFwcGxpY2F0aW9uRXhpdEluZm8gZXhpdCA6IGV4aXRzKSB7CiAgICAgICAgICAgICAgICBpZiAoZXhpdCA9PSBudWxsKSBjb250aW51ZTsKICAgICAgICAgICAgICAgIHJlY29yZCgicHJvY2Vzcy5wcmV2aW91c0V4aXQiLCAicmVhc29uPSIgKyBleGl0LmdldFJlYXNvbigpCiAgICAgICAgICAgICAgICAgICAgICAgICsgIiBzdGF0dXM9IiArIGV4aXQuZ2V0U3RhdHVzKCkgKyAiIHRpbWVzdGFtcD0iICsgZXhpdC5nZXRUaW1lc3RhbXAoKQogICAgICAgICAgICAgICAgICAgICAgICArICIgcHNzS2I9IiArIGV4aXQuZ2V0UHNzKCkgKyAiIHJzc0tiPSIgKyBleGl0LmdldFJzcygpCiAgICAgICAgICAgICAgICAgICAgICAgICsgIiBkZXNjcmlwdGlvbj0iICsgZXhpdC5nZXREZXNjcmlwdGlvbigpKTsKICAgICAgICAgICAgfQogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSBlcnJvcikgewogICAgICAgICAgICByZWNvcmRFeGNlcHRpb24oInByb2Nlc3MuZXhpdEhpc3RvcnkuZXJyb3IiLCBlcnJvcik7CiAgICAgICAgfQogICAgfQp9Cgo=
+package com.ondaradio.app;
+
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
+import android.content.Context;
+import android.os.Build;
+import android.os.Debug;
+import android.os.Process;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/** Persistent, bounded and privacy-filtered diagnostic log. */
+public final class CrashDiagnostics {
+    private static final Object LOCK = new Object();
+    private static final String LOG_NAME = "ondaradio-diagnostics.log";
+    private static final long MAX_FILE_BYTES = 256L * 1024L;
+    private static final int MAX_SHARE_CHARS = 120_000;
+    private static final Pattern URL_PATTERN = Pattern.compile("(?i)https?://[^\\s\\\"'<>]+");
+    private static final Pattern AUTH_PATTERN = Pattern.compile("(?i)(authorization\\s*[:=]\\s*)(?:bearer\\s+)?[^\\s,;&]+");
+    private static final Pattern SECRET_PATTERN = Pattern.compile("(?i)(authorization|cookie|set-cookie|access_token|refresh_token|token|api[_-]?key|password|secret)(\\s*[:=]\\s*)([^\\s,;&\\\"']+)");
+
+    private static volatile Context appContext;
+    private static boolean initialized;
+    private static Thread.UncaughtExceptionHandler previousHandler;
+
+    private CrashDiagnostics() {}
+
+    public static void initialize(Context context) {
+        if (context == null) return;
+        synchronized (LOCK) {
+            if (initialized) return;
+            appContext = context.getApplicationContext();
+            previousHandler = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+                recordException("process.uncaughtException",
+                        "thread=" + (thread == null ? "unknown" : thread.getName()), error);
+                if (previousHandler != null) previousHandler.uncaughtException(thread, error);
+                else {
+                    Process.killProcess(Process.myPid());
+                    System.exit(10);
+                }
+            });
+            initialized = true;
+        }
+        record("process.start", "pid=" + Process.myPid()
+                + " model=" + Build.MODEL + " manufacturer=" + Build.MANUFACTURER
+                + " sdk=" + Build.VERSION.SDK_INT + " app=" + context.getPackageName());
+        recordPreviousExitReasons();
+    }
+
+    public static void record(String event, String detail) {
+        Context context = appContext;
+        if (context == null) return;
+        try {
+            String safeEvent = sanitize(event == null ? "unknown" : event);
+            String safeDetail = sanitize(detail == null ? "" : detail)
+                    .replace('\r', ' ').replace('\n', ' ');
+            Runtime runtime = Runtime.getRuntime();
+            long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+            long maxMb = runtime.maxMemory() / (1024L * 1024L);
+            long nativeMb = Debug.getNativeHeapAllocatedSize() / (1024L * 1024L);
+            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(mi);
+            long availMb = mi.availMem / (1024L * 1024L);
+            String time = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
+                    .format(new Date());
+            String line = time + " | " + safeEvent
+                    + " | thread=" + sanitize(Thread.currentThread().getName())
+                    + " | heap=" + usedMb + "/" + maxMb + "MB"
+                    + " native=" + nativeMb + "MB systemAvailable=" + availMb + "MB"
+                    + " lowMemory=" + mi.lowMemory + " | " + safeDetail + "\n";
+            append(context, line);
+        } catch (Throwable ignored) {
+            // Diagnostics must never crash playback or the app.
+        }
+    }
+
+    public static void recordException(String event, Throwable error) {
+        recordException(event, "", error);
+    }
+
+    public static void recordException(String event, String detail, Throwable error) {
+        try {
+            StringWriter buffer = new StringWriter();
+            if (error != null) error.printStackTrace(new PrintWriter(buffer));
+            String stack = buffer.toString();
+            if (stack.length() > 24_000) stack = stack.substring(0, 24_000) + "\n[stack truncated]";
+            record(event, detail + " exception=" + (error == null ? "unknown" : error)
+                    + " stack=" + stack);
+        } catch (Throwable ignored) {}
+    }
+
+    static String sanitize(String value) {
+        if (value == null) return "";
+        String safe = AUTH_PATTERN.matcher(value).replaceAll("$1[REDACTED]");
+        safe = SECRET_PATTERN.matcher(safe).replaceAll("$1$2[REDACTED]");
+        return URL_PATTERN.matcher(safe).replaceAll("[URL_REDACTED]");
+    }
+
+    private static void append(Context context, String line) throws Exception {
+        synchronized (LOCK) {
+            File dir = new File(context.getFilesDir(), "diagnostics");
+            if (!dir.exists() && !dir.mkdirs()) return;
+            File current = new File(dir, LOG_NAME);
+            byte[] bytes = line.getBytes(StandardCharsets.UTF_8);
+            if (current.exists() && current.length() + bytes.length > MAX_FILE_BYTES) {
+                File oldest = new File(dir, LOG_NAME + ".2");
+                File previous = new File(dir, LOG_NAME + ".1");
+                if (oldest.exists()) oldest.delete();
+                if (previous.exists()) previous.renameTo(oldest);
+                if (current.exists()) current.renameTo(previous);
+            }
+            try (FileOutputStream output = new FileOutputStream(current, true)) {
+                output.write(bytes);
+                output.flush();
+                output.getFD().sync();
+            }
+        }
+    }
+
+    public static String readRecent() {
+        Context context = appContext;
+        if (context == null) return "OndaRadio: diagnóstico no inicializado.";
+        synchronized (LOCK) {
+            File dir = new File(context.getFilesDir(), "diagnostics");
+            File[] files = {new File(dir, LOG_NAME + ".2"),
+                    new File(dir, LOG_NAME + ".1"), new File(dir, LOG_NAME)};
+            StringBuilder result = new StringBuilder();
+            for (File file : files) {
+                if (!file.isFile()) continue;
+                try (FileInputStream input = new FileInputStream(file);
+                     InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                    char[] buffer = new char[4096];
+                    int count;
+                    while ((count = reader.read(buffer)) >= 0) {
+                        result.append(buffer, 0, count);
+                        if (result.length() > MAX_SHARE_CHARS) {
+                            result.delete(0, result.length() - MAX_SHARE_CHARS);
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (result.length() == 0) return "OndaRadio: todavía no hay eventos registrados.";
+            return result.toString();
+        }
+    }
+
+    public static File exportRecent(Context context) throws Exception {
+        if (context == null) throw new IllegalArgumentException("context is null");
+        File out = new File(context.getCacheDir(), "ondaradio-diagnostics.txt");
+        byte[] bytes = readRecent().getBytes(StandardCharsets.UTF_8);
+        try (FileOutputStream stream = new FileOutputStream(out, false)) {
+            stream.write(bytes);
+            stream.flush();
+        }
+        return out;
+    }
+
+    private static void recordPreviousExitReasons() {
+        Context context = appContext;
+        if (context == null || Build.VERSION.SDK_INT < 30) return;
+        try {
+            ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return;
+            List<ApplicationExitInfo> exits =
+                    manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 5);
+            if (exits == null) return;
+            for (ApplicationExitInfo exit : exits) {
+                if (exit == null) continue;
+                record("process.previousExit", "reason=" + exit.getReason()
+                        + " status=" + exit.getStatus() + " timestamp=" + exit.getTimestamp()
+                        + " pssKb=" + exit.getPss() + " rssKb=" + exit.getRss()
+                        + " description=" + exit.getDescription());
+            }
+        } catch (Throwable error) {
+            recordException("process.exitHistory.error", error);
+        }
+    }
+}
+

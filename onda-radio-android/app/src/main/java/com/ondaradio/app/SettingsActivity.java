@@ -1,1 +1,102 @@
-cGFja2FnZSBjb20ub25kYXJhZGlvLmFwcDsKCmltcG9ydCBhbmRyb2lkLmFwcC5BY3Rpdml0eTsKaW1wb3J0IGFuZHJvaWQuY29udGVudC5DbGlwRGF0YTsKaW1wb3J0IGFuZHJvaWQuY29udGVudC5JbnRlbnQ7CmltcG9ydCBhbmRyb2lkLm5ldC5Vcmk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQudmlldy5WaWV3R3JvdXA7CmltcG9ydCBhbmRyb2lkLndpZGdldC5CdXR0b247CmltcG9ydCBhbmRyb2lkLndpZGdldC5MaW5lYXJMYXlvdXQ7CmltcG9ydCBhbmRyb2lkLndpZGdldC5TY3JvbGxWaWV3OwppbXBvcnQgYW5kcm9pZC53aWRnZXQuVGV4dFZpZXc7CmltcG9ydCBhbmRyb2lkLndpZGdldC5Ub2FzdDsKCmltcG9ydCBhbmRyb2lkeC5jb3JlLmNvbnRlbnQuRmlsZVByb3ZpZGVyOwoKaW1wb3J0IGphdmEuaW8uRmlsZTsKCnB1YmxpYyBmaW5hbCBjbGFzcyBTZXR0aW5nc0FjdGl2aXR5IGV4dGVuZHMgQWN0aXZpdHkgewogICAgcHJpdmF0ZSBUZXh0VmlldyBsb2dWaWV3OwoKICAgIEBPdmVycmlkZSBwcm90ZWN0ZWQgdm9pZCBvbkNyZWF0ZShCdW5kbGUgc3RhdGUpIHsKICAgICAgICBzdXBlci5vbkNyZWF0ZShzdGF0ZSk7CiAgICAgICAgQ3Jhc2hEaWFnbm9zdGljcy5yZWNvcmQoInNldHRpbmdzLm9wZW4iLCAiZGlhZ25vc3RpY3Mgc2NyZWVuIG9wZW5lZCIpOwogICAgICAgIExpbmVhckxheW91dCByb290ID0gbmV3IExpbmVhckxheW91dCh0aGlzKTsKICAgICAgICByb290LnNldE9yaWVudGF0aW9uKExpbmVhckxheW91dC5WRVJUSUNBTCk7CiAgICAgICAgcm9vdC5zZXRQYWRkaW5nKGRwKDE2KSwgZHAoMTIpLCBkcCgxNiksIGRwKDE2KSk7CiAgICAgICAgcm9vdC5zZXRCYWNrZ3JvdW5kQ29sb3IoMHhmZjBiMGExNCk7CgogICAgICAgIFRleHRWaWV3IHRpdGxlID0gbmV3IFRleHRWaWV3KHRoaXMpOwogICAgICAgIHRpdGxlLnNldFRleHQoIkRpYWduw7NzdGljbyB5IHJlZ2lzdHJvcyIpOwogICAgICAgIHRpdGxlLnNldFRleHRDb2xvcigweGZmZjJlZmZmKTsKICAgICAgICB0aXRsZS5zZXRUZXh0U2l6ZSgyMik7CiAgICAgICAgdGl0bGUuc2V0UGFkZGluZygwLCAwLCAwLCBkcCgxMCkpOwogICAgICAgIHJvb3QuYWRkVmlldyh0aXRsZSk7CgogICAgICAgIFRleHRWaWV3IGRlc2NyaXB0aW9uID0gbmV3IFRleHRWaWV3KHRoaXMpOwogICAgICAgIGRlc2NyaXB0aW9uLnNldFRleHQoIlJlZ2lzdHJvIGxvY2FsIHBlcnNpc3RlbnRlIHBhcmEgaW52ZXN0aWdhciBlcnJvcmVzLCBjaWVycmVzLCByZXByb2R1Y2Npw7NuLCBlbWlzb3JhcywgbWV0YWRhdG9zIHkgbWVtb3JpYS4gU2UgY29uc2VydmFuIGxvcyDDumx0aW1vcyByZWdpc3Ryb3MgeSBzZSBmaWx0cmFuIFVSTHMgeSBjcmVkZW5jaWFsZXMgYW50ZXMgZGUgZ3VhcmRhcmxvcyBvIGNvbXBhcnRpcmxvcy4iKTsKICAgICAgICBkZXNjcmlwdGlvbi5zZXRUZXh0Q29sb3IoMHhmZmM0YzBkOCk7CiAgICAgICAgZGVzY3JpcHRpb24uc2V0VGV4dFNpemUoMTQpOwogICAgICAgIHJvb3QuYWRkVmlldyhkZXNjcmlwdGlvbik7CgogICAgICAgIExpbmVhckxheW91dCBhY3Rpb25zID0gbmV3IExpbmVhckxheW91dCh0aGlzKTsKICAgICAgICBhY3Rpb25zLnNldE9yaWVudGF0aW9uKExpbmVhckxheW91dC5IT1JJWk9OVEFMKTsKICAgICAgICBCdXR0b24gcmVmcmVzaCA9IG5ldyBCdXR0b24odGhpcyk7CiAgICAgICAgcmVmcmVzaC5zZXRUZXh0KCJBY3R1YWxpemFyIik7CiAgICAgICAgcmVmcmVzaC5zZXRPbkNsaWNrTGlzdGVuZXIodiAtPiByZWZyZXNoTG9nKCkpOwogICAgICAgIGFjdGlvbnMuYWRkVmlldyhyZWZyZXNoLCBuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcygwLCBWaWV3R3JvdXAuTGF5b3V0UGFyYW1zLldSQVBfQ09OVEVOVCwgMWYpKTsKICAgICAgICBCdXR0b24gc2hhcmUgPSBuZXcgQnV0dG9uKHRoaXMpOwogICAgICAgIHNoYXJlLnNldFRleHQoIkNvbXBhcnRpciBsb2ciKTsKICAgICAgICBzaGFyZS5zZXRPbkNsaWNrTGlzdGVuZXIodiAtPiBzaGFyZUxvZygpKTsKICAgICAgICBhY3Rpb25zLmFkZFZpZXcoc2hhcmUsIG5ldyBMaW5lYXJMYXlvdXQuTGF5b3V0UGFyYW1zKDAsIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMuV1JBUF9DT05URU5ULCAxZikpOwogICAgICAgIHJvb3QuYWRkVmlldyhhY3Rpb25zKTsKCiAgICAgICAgU2Nyb2xsVmlldyBzY3JvbGwgPSBuZXcgU2Nyb2xsVmlldyh0aGlzKTsKICAgICAgICBsb2dWaWV3ID0gbmV3IFRleHRWaWV3KHRoaXMpOwogICAgICAgIGxvZ1ZpZXcuc2V0VGV4dENvbG9yKDB4ZmZlNWUyZjApOwogICAgICAgIGxvZ1ZpZXcuc2V0VGV4dFNpemUoMTIpOwogICAgICAgIGxvZ1ZpZXcuc2V0VGV4dElzU2VsZWN0YWJsZSh0cnVlKTsKICAgICAgICBsb2dWaWV3LnNldFBhZGRpbmcoZHAoMTApLCBkcCgxMCksIGRwKDEwKSwgZHAoMTApKTsKICAgICAgICBsb2dWaWV3LnNldEJhY2tncm91bmRDb2xvcigweGZmMTcxNTIyKTsKICAgICAgICBzY3JvbGwuYWRkVmlldyhsb2dWaWV3KTsKICAgICAgICByb290LmFkZFZpZXcoc2Nyb2xsLCBuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcygKICAgICAgICAgICAgICAgIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMuTUFUQ0hfUEFSRU5ULCAwLCAxZikpOwoKICAgICAgICBCdXR0b24gYmFjayA9IG5ldyBCdXR0b24odGhpcyk7CiAgICAgICAgYmFjay5zZXRUZXh0KCJWb2x2ZXIiKTsKICAgICAgICBiYWNrLnNldE9uQ2xpY2tMaXN0ZW5lcih2IC0+IGZpbmlzaCgpKTsKICAgICAgICByb290LmFkZFZpZXcoYmFjayk7CiAgICAgICAgc2V0Q29udGVudFZpZXcocm9vdCk7CiAgICAgICAgcmVmcmVzaExvZygpOwogICAgfQoKICAgIHByaXZhdGUgdm9pZCByZWZyZXNoTG9nKCkgewogICAgICAgIGxvZ1ZpZXcuc2V0VGV4dChDcmFzaERpYWdub3N0aWNzLnJlYWRSZWNlbnQoKSk7CiAgICAgICAgQ3Jhc2hEaWFnbm9zdGljcy5yZWNvcmQoImRpYWdub3N0aWNzLnZpZXciLCAibG9nIHZpZXdlZCIpOwogICAgfQoKICAgIHByaXZhdGUgdm9pZCBzaGFyZUxvZygpIHsKICAgICAgICB0cnkgewogICAgICAgICAgICBDcmFzaERpYWdub3N0aWNzLnJlY29yZCgiZGlhZ25vc3RpY3MuZXhwb3J0IiwgInNoYXJlIHJlcXVlc3RlZCIpOwogICAgICAgICAgICBGaWxlIGZpbGUgPSBDcmFzaERpYWdub3N0aWNzLmV4cG9ydFJlY2VudCh0aGlzKTsKICAgICAgICAgICAgVXJpIHVyaSA9IEZpbGVQcm92aWRlci5nZXRVcmlGb3JGaWxlKHRoaXMsIGdldFBhY2thZ2VOYW1lKCkgKyAiLmZpbGVwcm92aWRlciIsIGZpbGUpOwogICAgICAgICAgICBJbnRlbnQgc2VuZCA9IG5ldyBJbnRlbnQoSW50ZW50LkFDVElPTl9TRU5EKTsKICAgICAgICAgICAgc2VuZC5zZXRUeXBlKCJ0ZXh0L3BsYWluIik7CiAgICAgICAgICAgIHNlbmQucHV0RXh0cmEoSW50ZW50LkVYVFJBX1NVQkpFQ1QsICJPbmRhUmFkaW8gLSBkaWFnbsOzc3RpY28iKTsKICAgICAgICAgICAgc2VuZC5wdXRFeHRyYShJbnRlbnQuRVhUUkFfVEVYVCwgIlJlZ2lzdHJvIGRlIGRpYWduw7NzdGljbyBkZSBPbmRhUmFkaW8uIE5vIGNvbnRpZW5lIFVSTHMgY29tcGxldGFzIG5pIGNyZWRlbmNpYWxlcy4iKTsKICAgICAgICAgICAgc2VuZC5wdXRFeHRyYShJbnRlbnQuRVhUUkFfU1RSRUFNLCB1cmkpOwogICAgICAgICAgICBzZW5kLnNldENsaXBEYXRhKENsaXBEYXRhLm5ld1VyaShnZXRDb250ZW50UmVzb2x2ZXIoKSwgIk9uZGFSYWRpbyBkaWFnbm9zdGljcyIsIHVyaSkpOwogICAgICAgICAgICBzZW5kLmFkZEZsYWdzKEludGVudC5GTEFHX0dSQU5UX1JFQURfVVJJX1BFUk1JU1NJT04pOwogICAgICAgICAgICBzdGFydEFjdGl2aXR5KEludGVudC5jcmVhdGVDaG9vc2VyKHNlbmQsICJDb21wYXJ0aXIgZGlhZ27Ds3N0aWNvIikpOwogICAgICAgIH0gY2F0Y2ggKEV4Y2VwdGlvbiBlcnJvcikgewogICAgICAgICAgICBDcmFzaERpYWdub3N0aWNzLnJlY29yZEV4Y2VwdGlvbigiZGlhZ25vc3RpY3MuZXhwb3J0LmVycm9yIiwgZXJyb3IpOwogICAgICAgICAgICBUb2FzdC5tYWtlVGV4dCh0aGlzLCAiTm8gc2UgcHVkbyBwcmVwYXJhciBlbCByZWdpc3RybyIsIFRvYXN0LkxFTkdUSF9MT05HKS5zaG93KCk7CiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgaW50IGRwKGludCB2YWx1ZSkgewogICAgICAgIHJldHVybiAoaW50KSAodmFsdWUgKiBnZXRSZXNvdXJjZXMoKS5nZXREaXNwbGF5TWV0cmljcygpLmRlbnNpdHkgKyAwLjVmKTsKICAgIH0KfQoK
+package com.ondaradio.app;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+
+public final class SettingsActivity extends Activity {
+    private TextView logView;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        CrashDiagnostics.record("settings.open", "diagnostics screen opened");
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(12), dp(16), dp(16));
+        root.setBackgroundColor(0xff0b0a14);
+
+        TextView title = new TextView(this);
+        title.setText("Diagnóstico y registros");
+        title.setTextColor(0xfff2efff);
+        title.setTextSize(22);
+        title.setPadding(0, 0, 0, dp(10));
+        root.addView(title);
+
+        TextView description = new TextView(this);
+        description.setText("Registro local persistente para investigar errores, cierres, reproducción, emisoras, metadatos y memoria. Se conservan los últimos registros y se filtran URLs y credenciales antes de guardarlos o compartirlos.");
+        description.setTextColor(0xffc4c0d8);
+        description.setTextSize(14);
+        root.addView(description);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button refresh = new Button(this);
+        refresh.setText("Actualizar");
+        refresh.setOnClickListener(v -> refreshLog());
+        actions.addView(refresh, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button share = new Button(this);
+        share.setText("Compartir log");
+        share.setOnClickListener(v -> shareLog());
+        actions.addView(share, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(actions);
+
+        ScrollView scroll = new ScrollView(this);
+        logView = new TextView(this);
+        logView.setTextColor(0xffe5e2f0);
+        logView.setTextSize(12);
+        logView.setTextIsSelectable(true);
+        logView.setPadding(dp(10), dp(10), dp(10), dp(10));
+        logView.setBackgroundColor(0xff171522);
+        scroll.addView(logView);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        Button back = new Button(this);
+        back.setText("Volver");
+        back.setOnClickListener(v -> finish());
+        root.addView(back);
+        setContentView(root);
+        refreshLog();
+    }
+
+    private void refreshLog() {
+        logView.setText(CrashDiagnostics.readRecent());
+        CrashDiagnostics.record("diagnostics.view", "log viewed");
+    }
+
+    private void shareLog() {
+        try {
+            CrashDiagnostics.record("diagnostics.export", "share requested");
+            File file = CrashDiagnostics.exportRecent(this);
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "OndaRadio - diagnóstico");
+            send.putExtra(Intent.EXTRA_TEXT, "Registro de diagnóstico de OndaRadio. No contiene URLs completas ni credenciales.");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.setClipData(ClipData.newUri(getContentResolver(), "OndaRadio diagnostics", uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send, "Compartir diagnóstico"));
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("diagnostics.export.error", error);
+            Toast.makeText(this, "No se pudo preparar el registro", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}
+
