@@ -33,7 +33,7 @@ public final class CrashDiagnostics {
     private static final Pattern URL_PATTERN =
             Pattern.compile("(?i)https?://[^\\s\\\"'<>]+");
     private static final Pattern AUTH_PATTERN =
-            Pattern.compile("(?i)(authorization\\\\s*[:=]\\\\s*)(?:bearer\\\\s+)?[^\\\\s,;&\\\\\"']+");
+            Pattern.compile("(?i)(authorization\\s*[:=]\\s*)(?:bearer\\s+)?[^\\s,;&]+");
     private static final Pattern SECRET_PATTERN =
             Pattern.compile("(?i)(authorization|cookie|set-cookie|access_token|refresh_token|token|api[_-]?key|password|secret)(\\s*[:=]\\s*)([^\\s,;&\\\"']+)");
 
