@@ -601,3 +601,11 @@ Rama: `feat/web-poweramp-catalog-refresh-20261219`. PR hacia `web-release`: http
 - Service Worker sube a `ondaradio-shell-v12` para renovar los recursos PWA.
 
 Estado de validación al abrir el PR: cambios guardados en la rama y PR abierto; no se observó aún ninguna ejecución CI asociada al último commit. No declarar publicado ni probado físicamente. Pendiente CI (tests/build/Chromium) y revisión en Chrome Android y escritorio. La reproducción real debe volver a comprobarse en el dispositivo después de publicar, aunque el motor no se haya modificado.
+
+
+### Rediseño de controles Hi-Fi — 19-12-2026
+
+- Se rediseñó la botonera principal: anterior/siguiente discretos y botón central de reproducción destacado, con volumen y selección de calidad en paneles más refinados.
+- Se actualizaron mini reproductor, accesos rápidos, menú de tres puntos, botones de EQ, presets y diales de tono/balance/volumen para un acabado consistente y no similar a un teclado.
+- El estado reproducir/pausar se sincroniza con clases visuales y etiquetas accesibles en los dos botones de reproducción.
+- Cambios incluidos en el PR #9. Pendiente CI y revisión visual/funcional en navegador real; no afirmar validación física ni publicación.
