@@ -71,8 +71,10 @@ tasks.register('verifyDiagnosticsIntegration') {
         }
         def manifest = file('src/main/AndroidManifest.xml').getText('UTF-8')
         if (!manifest.contains('android:name=".OndaRadioApplication"') ||
-                !manifest.contains('android:resource="@xml/file_paths"')) {
-            throw new GradleException('La integración de diagnóstico no está registrada en el Manifest')
+                !manifest.contains('android:resource="@xml/file_paths"') ||
+                !manifest.contains('androidx.core.content.FileProvider') ||
+                !manifest.contains('android.permission.POST_NOTIFICATIONS')) {
+            throw new GradleException('La integración de diagnóstico/notificaciones no está registrada en el Manifest')
         }
     }
 }
