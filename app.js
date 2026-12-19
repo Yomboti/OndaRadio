@@ -35,10 +35,27 @@ let _rbAttempt=0, _rbTimer=null, _rbModes=[], _rbModeIdx=0, _rbNetRetry=0, _rbRe
 let _rbAudio=null, _rbHls=null, _rbVideo=null; /* Paso46: clon fiel de Radio Browser — Audio NUEVO por intento (startDirect) y <video> dedicado para HLS (startHls). El <audio id=player> de la pagina queda fuera del camino de reproduccion. */
 const RB_CONNECT_TIMEOUT=15000, RB_MAX_RETRY=3, RB_HLS_MEDIA_RETRY=2; /* bg=15e3, bc=3, _g=2 en main.js */
 function _rbE(tag){ const el=$("#songArtist"); if(el) el.textContent=tag; }
-function rbLog(){ /* Paso46: log visible para diagnostico en el telefono (console.log no llega) */
+const _rbDiag=[]; /* Paso48-web: diagnostico compartible en la web (mismo principio que Android: sin URLs completas ni credenciales; sesion en memoria, max 300) */
+function _rbDiagClean(s){ return String(s==null?"":s).replace(/https?:\/\/\S+/gi,"<url>").replace(/\b(stationuuid|uuid)=\S+/gi,"$1=<uuid>"); }
+function rbLog(){
   try{ console.log("[OndaRadio Player]", ...arguments); }catch(e){}
-  try{ const el=$("#songArtist"); if(el&&arguments.length) el.dataset.rbLog=String(arguments[0]); }catch(e){}
+  try{
+    const msg=Array.prototype.map.call(arguments,function(a){ return _rbDiagClean(a&&a.message?a.name+": "+a.message:a); }).join(" ");
+    _rbDiag.push(new Date().toISOString()+" | "+msg); if(_rbDiag.length>300) _rbDiag.shift();
+    const v=$("#diagView"); if(v) v.textContent=_rbDiag.join("\n");
+    const el=$("#songArtist"); if(el&&arguments.length) el.dataset.rbLog=String(arguments[0]);
+  }catch(e){}
 }
+function rbDiagText(){
+  return ["OndaRadio web diagnostico","cuando="+new Date().toISOString(),"ua="+((navigator.userAgent||"").slice(0,160)),"sesion=in-memory (sin URLs de senal ni credenciales)","---"].concat(_rbDiag.length?_rbDiag:["sin eventos aun"]).join("\n");
+}
+function rbDiagShare(){
+  const txt=rbDiagText();
+  if(navigator.share){ navigator.share({title:"OndaRadio diagnostico",text:txt}).catch(()=>{}); return; }
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(()=>toast("Log copiado — pegalo en el chat 📋")).catch(()=>toast("Copia el texto del panel de Diagnostico")); return; } }catch(e){}
+  toast("Copia el texto del panel de Diagnostico");
+}
+let _rbUserPaused=false; /* Paso48-web: pausa pedida por el usuario (ver togglePlay) */
 function clearRbTimers(){
   clearTimeout(_rbTimer); _rbTimer=null;
   clearTimeout(_rbRetryTimer); _rbRetryTimer=null;
@@ -74,6 +91,7 @@ function finishPlaybackFailure46(message, st){
   if(message){_rbE(message);toast(message);}
 }
 function failStep46(att, st, modes, idx, detail){
+  if(detail==="abortada") return; /* Paso48-web: AbortError propio (interrumpe releaseMedia/load) — no es fallo de red */
   if(window.OndaPlaybackCoordinator.isStale(att,_rbAttempt)) return;
   /* Ignora eventos de audio pertenecientes a emisoras/intentos anteriores. */
   if(att!==_rbAttempt) return;
@@ -86,6 +104,9 @@ function failStep46(att, st, modes, idx, detail){
   if(action==="stop"){
     finishPlaybackFailure46("Toca ▶ para volver a intentar",st);
     return;
+  }
+  if(action==="retry" && modes[idx] && modes[idx].cors && idx+1<modes.length){
+    _rbNetRetry=0; runStep46(st, modes, idx+1); return; /* Paso48-web: sin cabeceras CORS, reintentar el mismo modo 3 veces deja el Play muerto ~1 min */
   }
   if(action==="retry"){
     _rbNetRetry++;
@@ -155,7 +176,7 @@ function startDirect46(st, mode, att, fail){
       url:mode.url,
       cors:!!mode.cors,
       onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
-      onPause:()=>{if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
+      onPause:()=>{if(att===_rbAttempt&&_rbUserPaused){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
       onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
       onError:(error,element)=>{if(att===_rbAttempt){rbLog("audio media error",error&&error.code,error&&error.message,"networkState",element&&element.networkState,"readyState",element&&element.readyState,"src",element&&element.currentSrc);fail(categorize46(error?error.code:0));}},
       onPlayRejected:error=>{if(att===_rbAttempt){rbLog("audio play rejected",error&&error.name,error&&error.message);fail(categorizePlay46(error));}}
@@ -191,7 +212,7 @@ function startHls46(st, mode, att, fail){
       categorizeMediaError:categorize46,
       maxMediaRetries:RB_HLS_MEDIA_RETRY,
       onPlaying:()=>{if(att===_rbAttempt)onSound46(st);},
-      onPause:()=>{if(att===_rbAttempt){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
+      onPause:()=>{if(att===_rbAttempt&&_rbUserPaused){rbSyncUi46(false);if(stationState&&current)stationState.savePlaybackState(current,false);}},
       onWaiting:()=>{if(att===_rbAttempt){const el=$("#songArtist");if(el&&!/♪|suena|no dice/i.test(el.textContent))el.textContent="Conectando con la emisora…";}},
       onError:detail=>{if(att===_rbAttempt){rbLog("HLS error",detail);fail(detail);}},
       onPlayRejected:error=>{if(att===_rbAttempt){rbLog("HLS play rejected",error&&error.name,error&&error.message);const kind=categorizePlay46(error);fail(kind==="autoplay"?kind:"formato no soportado");}}
@@ -209,7 +230,9 @@ function runStep46(st, modes, idx){
     return;
   }
   _rbModes=modes; _rbModeIdx=idx;
+  rbLog("runStep mode="+(idx+1)+"/"+modes.length+" kind="+mode.kind+(mode.cors?" CORS":"")+(mode.https?" https":"")); /* Paso48-web: diagnostico sin URL */
   _rbE(idx===0 ? "Conectando con la emisora…" : ("Probando otro modo… ("+(idx+1)+"/"+modes.length+")"));
+  rbSyncUi46(false); /* Paso48-web: mientras conecta, ▶ (tocarlo para) y no un ⏸ falso */
   if(mode.kind==="external"){ /* Paso47: inalcanzable (nadie empuja este kind); no se abre nada automaticamente */ _rbModes=[]; return; }
   const fail=(detail)=>failStep46(att, st, modes, idx, detail);
   clearTimeout(_rbTimer);
@@ -1005,12 +1028,27 @@ let rescueTimer=null, rescueTriedSrc="";
 function playRescue(){ /* Paso46: retirado — el motor RB46 ya reintenta y salta de modo; #player no se toca. */ clearTimeout(rescueTimer); }
 /* Paso46: sin listener playing de #player (el motor confirma con onSound46). */
 function togglePlay(){
-  /* Paso46: ▶/⏸ actua sobre el elemento que suena (_rbAudio/_rbVideo), no sobre #player vacio.
-     RB: play/pause de su servicio; si hay modos conectando, el toque re-dispara el intento vigente. */
+  /* Paso48-web: maquina de estados explicita (antes: en "conectando" cada toque relanzaba el
+     mismo modo y abortaba el play() en curso — el boton parecia muerto).
+     - sonando> pausa (marca _rbUserPaused). - pausado por el usuario con src> reanuda el MISMO elemento.
+     - conectando/reintentando> el toque PARA de verdad (invalida intento, limpia timers y modos).
+     - parado/error> arranca limpio desde current. Nunca queda un estado sin salida al tocar. */
+  try{ rbLog("togglePlay userPaused="+_rbUserPaused+" modes="+((_rbModes&&_rbModes.length)||0)+" current="+(current?_rbDiagClean(current.name||""):"-")); }catch(e){}
   const el=rbActiveEl();
-  const playingNow = el && !el.paused && !el.ended;
-  if(playingNow){ try{ el.pause(); }catch(e){} rbSyncUi46(false); return; }
-  if(_rbModes&&_rbModes.length){ _rbE("Reconectando…"); runStep46(current, _rbModes, _rbModeIdx); return; }
+  const hasSrc = el && (el.currentSrc || el.src);
+  const isLive = el && !el.paused && !el.ended;
+  if(isLive){ _rbUserPaused=true; try{ el.pause(); }catch(e){} rbSyncUi46(false); if(stationState&&current)stationState.savePlaybackState(current,false); _rbE("Pausado — toca ▶ para seguir"); return; }
+  if(_rbModes&&_rbModes.length){
+    _rbAttempt++; clearRbTimers(); releaseMedia46(); _rbModes=[]; _rbModeIdx=0; _rbNetRetry=0; _rbUserPaused=false;
+    rbSyncUi46(false); _rbE("Parado — toca ▶ para escuchar"); rbLog("togglePlay -> stop (estaba conectando)"); return;
+  }
+  if(_rbUserPaused && el && hasSrc && el.play){
+    _rbUserPaused=false;
+    const pr=el.play();
+    if(pr&&pr.catch) pr.catch(err=>{ if(categorizePlay46(err)==="autoplay"){ _rbE("Toca ▶ para escuchar"); } else { _rbUserPaused=false; if(current) playWithModes39(current); } });
+    rbLog("togglePlay -> resume mismo elemento"); return;
+  }
+  _rbUserPaused=false;
   if(current){ playWithModes39(current); return; }
   if(el&&el.play){ const pr=el.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
 }
@@ -1313,6 +1351,8 @@ const _dmE=$("#dmEq"); if(_dmE) _dmE.onclick=()=>{closeDotsMenu();openEq()};
 const _dmSong=$("#dmSong"); if(_dmSong) _dmSong.onclick=()=>{closeDotsMenu();const el=document.querySelector('[data-zid="download-panel"]');if(el){openSettings();setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60)}};
 const _dmL=$("#dmLinks"); if(_dmL) _dmL.onclick=()=>{closeDotsMenu();const el=document.querySelector('[data-zid="links-panel"]');if(el){openSettings();setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60)}};
 const _cs=$("#closeSettings"); if(_cs) _cs.onclick=closeSettings;
+/* Paso48-web: botones del panel de Diagnostico (web) */
+try{ const _dS=$("#diagShareBtn"); if(_dS) _dS.onclick=rbDiagShare; const _dC=$("#diagCopyBtn"); if(_dC) _dC.onclick=()=>{ try{ navigator.clipboard.writeText(rbDiagText()).then(()=>toast("Log copiado — pegalo en el chat 📋")).catch(()=>toast("Toca Compartir log")); }catch(e){ toast("Toca Compartir log"); } }; const _dV=$("#diagView"); if(_dV&&_rbDiag.length) _dV.textContent=_rbDiag.join("\n"); }catch(e){}
 document.addEventListener("click",e=>{const m=$("#dotsMenu");if(m&&m.classList.contains("open")&&!e.target.closest("#dotsMenu")&&!e.target.closest("#dotsBtn"))closeDotsMenu()});
 
 
