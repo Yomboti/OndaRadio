@@ -208,10 +208,8 @@ public class MainActivity extends Activity {
         buildUi();
         loadStations();
 
-        // arrancar el servicio (media session) en segundo plano
-        Intent svc = new Intent(this, PlaybackService.class);
-        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-        else startService(svc);
+        // Vincular el servicio sin iniciar un foreground service vacío.
+        // El foreground de Media3 se activa cuando empieza una reproducción real.
         bindService(new Intent(this, PlaybackService.class), serviceConnection, Context.BIND_AUTO_CREATE);
     }
 
