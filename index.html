@@ -418,12 +418,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #a78bfa;outline-offset:3p
 .controls .cbtn:active{transform:scale(.92);filter:brightness(1.2)}
 .controls .play{width:82px;height:82px;font-size:0;color:white;border:1px solid rgba(255,255,255,.35);background:radial-gradient(circle at 32% 22%,#f472b6 0%,#e11d72 45%,#9d174d 100%);box-shadow:inset 0 2px 2px rgba(255,255,255,.3),inset 0 -5px 12px rgba(72,8,43,.25),0 12px 30px rgba(225,29,114,.38),0 0 0 7px rgba(225,29,114,.08)}
 .controls .play:before{content:"";width:0;height:0;border-top:13px solid transparent;border-bottom:13px solid transparent;border-left:19px solid white;margin-left:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
-.controls .play:has(+ #nextBtn){} 
-.controls .play[aria-label*="pausar"]:before{width:17px;height:24px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 5px,transparent 5px 12px,#fff 12px 17px);clip-path:none}
+.controls .play.is-playing:before{width:17px;height:24px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 5px,transparent 5px 12px,#fff 12px 17px);clip-path:none}
 .controls .play:active{transform:scale(.94);box-shadow:inset 0 2px 2px rgba(255,255,255,.3),0 6px 18px rgba(225,29,114,.35)}
 #mini .pp{width:52px;height:52px;border:1px solid rgba(255,255,255,.32);background:radial-gradient(circle at 30% 22%,#f472b6,#e11d72 58%,#9d174d);box-shadow:inset 0 1px 2px rgba(255,255,255,.3),0 6px 16px rgba(225,29,114,.3);font-size:0;position:relative}
 #mini .pp:before{content:"";width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid white;margin-left:3px}
-#mini .pp[aria-label*="pausar"]:before{width:12px;height:16px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 4px,transparent 4px 8px,#fff 8px 12px)}
+#mini .pp.is-playing:before{width:12px;height:16px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 4px,transparent 4px 8px,#fff 8px 12px)}
 .iconrow{gap:14px;margin-top:18px}
 .iconrow button,.art-top-btn,.like-btn{width:48px;height:48px;border-radius:17px;background:linear-gradient(150deg,rgba(55,48,83,.95),rgba(27,24,46,.98));border:1px solid rgba(218,207,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 14px rgba(0,0,0,.18);font-size:19px;color:#e9e4ff}
 .iconrow button:active,.art-top-btn:active,.like-btn:active{transform:scale(.93)}
