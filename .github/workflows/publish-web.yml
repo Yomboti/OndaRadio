@@ -15,7 +15,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  runner-preflight:
+    name: Verify GitHub Actions runner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner and workflow execution
+        run: |
+          echo "runner-preflight=ok"
+          echo "event=$GITHUB_EVENT_NAME"
+          echo "ref=$GITHUB_REF"
+          node --version
+          npm --version
+
   build-and-deploy:
+    needs: runner-preflight
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
