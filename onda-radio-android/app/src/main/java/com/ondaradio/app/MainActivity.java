@@ -206,6 +206,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        CrashDiagnostics.record("activity.onStart", "main activity visible");
+    }
+
+    @Override
+    protected void onStop() {
+        CrashDiagnostics.record("activity.onStop", "main activity not visible");
+        super.onStop();
+    }
+
+    @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         CrashDiagnostics.record("activity.onTrimMemory", "level=" + level);
