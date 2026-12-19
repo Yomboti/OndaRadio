@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
     private String countryName = "";
     private boolean onlyFavs = false;
     private String query = "";
-    private Station current;
+    private volatile Station current;
     private List<Station> siblingList = null;
     private String songTitle = "";
     private String songArtist = "";
@@ -1150,9 +1150,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String[] pollSongViaApi(Station st, AtomicReference<okhttp3.Call> activeCall) {
     /** Devuelve {cancion, fuente} o null. SomaFM lastPlaying / Paradise aren't CORS here: native reads direct. */
-    private String[] pollSongViaApi(Station st) {
+    private String[] pollSongViaApi(Station st, AtomicReference<okhttp3.Call> activeCall) {
         try {
             URL u = new URL(st.effectiveUrl());
             String host = u.getHost().toLowerCase(Locale.ROOT);
@@ -1243,7 +1242,7 @@ public class MainActivity extends Activity {
                 }
             }
             // SHOUTcast /currentsong?sid=
-            String cs = repo.getText(base + "/currentsong?sid=1");
+            String cs = repo.getText(base + "/currentsong?sid=1", activeCall);
             if (cs != null && !cs.trim().isEmpty() && !isJunkTitle(cs.trim())) return cs.trim();
         } catch (Exception ignored) {
         }
