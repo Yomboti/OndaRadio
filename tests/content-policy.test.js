@@ -20,7 +20,12 @@ const cases = [
   [{name:"Station X",tags:"soul church choir"}, false],
   [{name:"Radio de música",tags:"musica instrumental"}, true],
   [{name:"Bhajan Radio",tags:"classical"}, false],
-  [{name:"Radio de actualidad",tags:"pop"}, false]
+  [{name:"Radio de actualidad",tags:"pop"}, false],
+  [{name:"India Pop FM",countrycode:"IN",country:"India",tags:"pop music"}, false],
+  [{name:"Seoul Dance",countrycode:"KR",country:"South Korea",tags:"dance music"}, false],
+  [{name:"Pyongyang Radio",countrycode:"KP",country:"North Korea",tags:"pop music"}, false],
+  [{name:"Korean Pop Radio",country:"Republic of Korea",tags:"k-pop"}, false],
+  [{name:"Havana Salsa",countrycode:"CU",country:"Cuba",tags:"salsa music"}, true]
 ];
 
 for (const [station, expected] of cases) {
