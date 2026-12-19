@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * OndaRadio Android (Paso 48+): misma interfaz probada en la web, motor nativo.
@@ -103,7 +104,8 @@ public class MainActivity extends Activity {
     private PlaybackService service;
     private boolean serviceBound = false;
     private IcyReader icyReader;
-    private Thread songPollThread;
+    private volatile Thread songPollThread;
+    private final AtomicReference<okhttp3.Call> songPollCall = new AtomicReference<>();
 
     // vistas lista
     private EditText searchInput;
@@ -217,7 +219,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         CrashDiagnostics.record("activity.onDestroy", "finishing=" + isFinishing());
         stopIcy();
-        if (songPollThread != null) songPollThread.interrupt();
+        stopSongPoll();
         try { unbindService(serviceConnection); } catch (Exception ignored) {}
         super.onDestroy();
     }
@@ -1109,12 +1111,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void stopSongPoll() {
+        Thread old = songPollThread;
+        songPollThread = null;
+        if (old != null) old.interrupt();
+        okhttp3.Call active = songPollCall.getAndSet(null);
+        if (active != null) active.cancel();
+        CrashDiagnostics.record("metadata.poller.stop", "threadPresent=" + (old != null) + " requestCancelled=" + (active != null));
+    }
+
     private void startSongPoll(Station st) {
-        if (songPollThread != null) songPollThread.interrupt();
+        stopSongPoll();
+        final Station expectedStation = st;
         songPollThread = new Thread(() -> {
-            // primera pasada inmediata + cada 20s (API de la emisora / status-json / currentsong)
-            while (!Thread.currentThread().isInterrupted() && current != null) {
-                pollSongOnce(current);
+            while (!Thread.currentThread().isInterrupted() && current == expectedStation) {
+                pollSongOnce(expectedStation, songPollCall);
                 try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
             }
         }, "song-poll");
@@ -1122,23 +1133,24 @@ public class MainActivity extends Activity {
         songPollThread.start();
     }
 
-    private void pollSongOnce(Station st) {
+    private void pollSongOnce(Station st, AtomicReference<okhttp3.Call> activeCall) {
         if (st == null) return;
-        String[] hit = pollSongViaApi(st);
+        String[] hit = pollSongViaApi(st, activeCall);
         if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
             final String song = hit[0].trim();
             final String src = hit.length > 1 ? hit[1] : "api";
-            ui.post(() -> applySong(song, src));
+            ui.post(() -> { if (current == st) applySong(song, src); });
             return;
         }
-        // status-json.xsl / currentsong como respaldo
-        String viaStatus = pollSongViaStatus(st);
+        if (Thread.currentThread().isInterrupted() || current != st) return;
+        String viaStatus = pollSongViaStatus(st, activeCall);
         if (viaStatus != null && !isJunkTitle(viaStatus)) {
             final String song = viaStatus;
-            ui.post(() -> applySong(song, "status"));
+            ui.post(() -> { if (current == st) applySong(song, "status"); });
         }
     }
 
+    private String[] pollSongViaApi(Station st, AtomicReference<okhttp3.Call> activeCall) {
     /** Devuelve {cancion, fuente} o null. SomaFM lastPlaying / Paradise aren't CORS here: native reads direct. */
     private String[] pollSongViaApi(Station st) {
         try {
@@ -1146,7 +1158,7 @@ public class MainActivity extends Activity {
             String host = u.getHost().toLowerCase(Locale.ROOT);
             if (host.contains("somafm.com")) {
                 String id = stationSlugFromUrl(u);
-                String text = repo.getText("https://somafm.com/channels.json");
+                String text = repo.getText("https://somafm.com/channels.json", activeCall);
                 if (text != null) {
                     JSONArray chans = new JSONObject(text).optJSONArray("channels");
                     if (chans != null) {
@@ -1163,7 +1175,7 @@ public class MainActivity extends Activity {
             }
             if (host.contains("radioparadise.com")) {
                 String chan = (u.getPath().contains("mellow") || u.getPath().contains("world") || u.getPath().contains("rock")) ? "1" : "main";
-                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan);
+                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan, activeCall);
                 if (text != null) {
                     JSONObject o = new JSONObject(text);
                     String title = o.optString("title", "");
@@ -1175,7 +1187,7 @@ public class MainActivity extends Activity {
             if (host.contains("laut.fm")) {
                 String slug = stationSlugFromUrl(u);
                 if (!slug.isEmpty()) {
-                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json");
+                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json", activeCall);
                     if (text != null) {
                         JSONObject o = new JSONObject(text);
                         String title = o.optString("title", "");
@@ -1201,12 +1213,12 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private String pollSongViaStatus(Station st) {
+    private String pollSongViaStatus(Station st, AtomicReference<okhttp3.Call> activeCall) {
         try {
             URL u = new URL(IcyReader.icyHttpsUrl(st.effectiveUrl()));
             String base = u.getProtocol() + "://" + u.getAuthority();
             // Icecast status-json.xsl por mount exacto
-            String text = repo.getText(base + "/status-json.xsl");
+            String text = repo.getText(base + "/status-json.xsl", activeCall);
             if (text != null) {
                 JSONObject root = new JSONObject(text);
                 JSONObject stats = root.optJSONObject("icestats");
