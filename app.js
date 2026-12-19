@@ -390,13 +390,26 @@ function render(){
   $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
   const list=$("#list");
   if(!stations.length){const emptyText=activeSection==="favorites"?"Todavía no has guardado emisoras favoritas. Toca el corazón de una radio para guardarla.":activeSection==="recent"?"Aquí aparecerán las emisoras que escuches.":"🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o cambia el rango de calidad.";list.innerHTML='<div class="empty">'+emptyText+'</div>';return}
-  list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}">
-    <img src="${escapeHtml(s.favicon||"")}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-    <div class="fb">${(s.name||"R").trim().charAt(0).toUpperCase()}</div>
-    <div class="inf"><div class="nm">${escapeHtml(s.name)}</div><div class="sb">${flag(s.countrycode)} ${escapeHtml(s.country||"Sin país")} · ❤️ ${(s.votes||0).toLocaleString()}</div>
-    <div class="badges"><span class="bdg ${q[1]}">${q[0]}</span><span class="bdg">${escapeHtml(s.codec||"?")}</span>${s.hls===1?'<span class="bdg">HLS</span>':""}</div>
-    <div class="eq"><i></i><i></i><i></i><i></i></div></div>
-    <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${escapeHtml(s.stationuuid)}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button></article>`}).join("")+"</div>";
+  list.innerHTML='<div class="grid">'+stations.map((s,i)=>{
+    const q=quality(s.bitrate);
+    const tags=String(s.tags||s.genre||"").split(/[,;|]/).map(x=>x.trim()).filter(Boolean).slice(0,2);
+    const genreText=tags.length?tags.join(" · "):"Radio musical";
+    const codec=String(s.codec||"").toUpperCase().replace("AAC+","AAC")||"Formato no indicado";
+    const bitrate=Number(s.bitrate)>0?Number(s.bitrate)+" kbps":"Calidad no indicada";
+    return `<article class="st${current&&current.stationuuid===s.stationuuid?" live":""}" data-i="${i}" aria-label="Reproducir ${escapeHtml(s.name)}">
+      <div class="station-art">
+        <img src="${escapeHtml(s.favicon||"")}" alt="Logo de ${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="fb">${escapeHtml((s.name||"R").trim().charAt(0).toUpperCase())}</div>
+      </div>
+      <div class="inf">
+        <div class="nm">${escapeHtml(s.name)}</div>
+        <div class="sb">${flag(s.countrycode)} ${escapeHtml(s.country||"País no indicado")} · ${escapeHtml(genreText)}</div>
+        <div class="badges"><span class="bdg ${q[1]}">${escapeHtml(q[0])}</span><span class="bdg">${escapeHtml(codec)}</span><span class="bdg">${escapeHtml(bitrate)}</span></div>
+        <div class="eq"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${escapeHtml(s.stationuuid)}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button>
+    </article>`;
+  }).join("")+"</div>";
   list.querySelectorAll(".st").forEach(el=>{el.onclick=e=>{if(e.target.closest(".fav"))return;playStation(stations[+el.dataset.i],+el.dataset.i)}});
   list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
 }
