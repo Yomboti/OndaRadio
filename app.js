@@ -489,7 +489,7 @@ function startSongPoll(){clearInterval(songPoll);pollSong();songPoll=setInterval
    Si una emisora no publica título por ninguna vía, NO se inventa:
    queda el buscador manual y el aviso honesto en pantalla.
    Verificado 2026-12-17 contra los flujos reales (ver GUIA Paso 11). */
-let icyAbort=null, icyMetaInt=0, songSource="", songMisses=0;
+let icyAbort=null, icyMetaInt=0, songSource="", songMisses=0, icyReaderGeneration=0;
 function stationSlugFromUrl(u){ try{ const x=new URL(u); const seg=x.pathname.split("/").filter(Boolean); let slug=seg.length?seg[0]:""; if(x.hostname.toLowerCase().includes("somafm.com")) slug=slug.replace(/\.(pls|m3u8?)$/i,"").replace(/-(?:32|64|128|256)-(?:mp3|aac)$/i,""); return slug; }catch(e){ return ""; } }
 function nowSourceLabel(src){
   if(src==="api") return "API de la emisora";
@@ -608,66 +608,143 @@ function icyHttpsUrl(raw){ try{ const x=new URL(raw); if(x.protocol==="http:"&&l
 let icyUrlNow="";
 function startIcyReader(url){
   url=icyHttpsUrl(url);
-  if(icyAbort&&icyUrlNow===url) return; /* lector31: ya hay uno vivo para esta señal, no reiniciar */
-  icyUrlNow=url;
-  // Paso33 (mecanica AIMP/BASS): un solo lector crudo del flujo. Ademas del StreamTitle,
-  // lee las cabeceras icy-name/genre/br y, si el bitrate del directorio era "?" o generico,
-  // pinta el bitrate REAL del flujo en la fila de calidades.
+  if(icyAbort&&icyUrlNow===url&&!icyAbort.signal.aborted) return;
   stopIcyReader();
   const _selection=stationSelectionGeneration;
+  const _readerGeneration=++icyReaderGeneration;
+  let ac=null;
   try{
-    const ac=new AbortController(); icyAbort=ac;
-    fetch(url,{headers:{"Icy-Metadata":"1"},signal:ac.signal}).then(async res=>{
-      if(_selection!==stationSelectionGeneration||ac.signal.aborted)return;
-      const _ai=res.headers.get("icy-audio-info")||""; const _mAi=_ai.match(/ice-bitrate=(\d+)/); const hdrBr=res.headers.get("icy-br")||(_mAi?_mAi[1]:"");
-      const _icyName=res.headers.get("icy-name")||""; const _icyGenre=res.headers.get("icy-genre")||"";
-      if(_icyName&&current&&!current._icyName){ current._icyName=_icyName; const _sn=$("#stName"); if(_sn&&_icyGenre) _sn.textContent="📻 "+current.name+" · "+_icyGenre; }
-      if(hdrBr&&current){ const n=parseInt(hdrBr,10); if(n>0&&effBitrate(current)!==n){ current=Object.assign({},current,{bitrate:n}); renderQuality(); const _sm=$("#miniSub"); if(_sm)_sm.textContent=(flag(current.countrycode)+" "+(current.country||""))+" · "+(current.codec||"")+" "+n+" kbps"; } }
-      const mi=res.headers.get("icy-metaint");
-      if(!mi||!res.body||!res.body.getReader){ icyAbort=null; return; }
-      icyMetaInt=parseInt(mi,10);
-      const reader=res.body.getReader();
-      let buf=new Uint8Array(0), sinceMeta=0, metaLeft=-1;
-      const concat=(a,b)=>{ const c=new Uint8Array(a.length+b.length); c.set(a); c.set(b,a.length); return c; };
-      const onMeta=(arr)=>{
-        if(_selection!==stationSelectionGeneration||ac.signal.aborted)return;
-        try{
-          let mtxt=""; try{ mtxt=new TextDecoder("utf-8",{fatal:false}).decode(arr); }catch(e){ mtxt=""; }
-          let mm=mtxt.match(/StreamTitle='([^']*)'/);
-          if(!mm){ let s1=""; for(let i=0;i<arr.length;i++) s1+=String.fromCharCode(arr[i]); mm=s1.match(/StreamTitle='([^']*)'/); }
-          if(mm&&mm[1].trim()&&!isJunkTitle(mm[1].trim())){
-            const raw=mm[1].trim();
-            if(!songInfo||songInfo.raw!==raw){ setSongSource("icy"); applySong(raw); }
-          }
-        }catch(e){}
-      };
+    ac=new AbortController();
+    icyAbort=ac;
+    icyUrlNow=url;
+    const isCurrentReader=()=>window.OndaPlaybackCoordinator.isCurrentReader(
+      ac,icyAbort,_readerGeneration,icyReaderGeneration,_selection,stationSelectionGeneration
+    )&&!ac.signal.aborted;
+    (async()=>{
+      let reader=null;
       try{
-        while(!ac.signal.aborted){
+        const res=await fetch(url,{headers:{"Icy-Metadata":"1"},signal:ac.signal});
+        if(!isCurrentReader()){
+          if(res.body)try{await res.body.cancel()}catch(e){}
+          return;
+        }
+        if(!res.ok){
+          rbLog("ICY reader HTTP error",res.status);
+          if(res.body)try{await res.body.cancel()}catch(e){}
+          return;
+        }
+        const _ai=res.headers.get("icy-audio-info")||"";
+        const _mAi=_ai.match(/ice-bitrate=(\d+)/);
+        const hdrBr=res.headers.get("icy-br")||(_mAi?_mAi[1]:"");
+        const _icyName=res.headers.get("icy-name")||"";
+        const _icyGenre=res.headers.get("icy-genre")||"";
+        if(!isCurrentReader())return;
+        if(_icyName&&current&&!current._icyName){
+          current._icyName=_icyName;
+          const _sn=$("#stName");
+          if(_sn&&_icyGenre)_sn.textContent="📻 "+current.name+" · "+_icyGenre;
+        }
+        if(hdrBr&&current){
+          const n=parseInt(hdrBr,10);
+          if(n>0&&effBitrate(current)!==n){
+            current=Object.assign({},current,{bitrate:n});
+            renderQuality();
+            const _sm=$("#miniSub");
+            if(_sm)_sm.textContent=(flag(current.countrycode)+" "+(current.country||""))+" · "+(current.codec||"")+" "+n+" kbps";
+          }
+        }
+        const mi=res.headers.get("icy-metaint");
+        if(!mi||!res.body||typeof res.body.getReader!=="function"){
+          if(res.body)try{await res.body.cancel()}catch(e){}
+          return;
+        }
+        const metaInt=parseInt(mi,10);
+        if(!Number.isFinite(metaInt)||metaInt<=0){
+          if(res.body)try{await res.body.cancel()}catch(e){}
+          return;
+        }
+        icyMetaInt=metaInt;
+        reader=res.body.getReader();
+        let buf=new Uint8Array(0), sinceMeta=0, metaLeft=-1;
+        const concat=(a,b)=>{
+          const c=new Uint8Array(a.length+b.length);
+          c.set(a);c.set(b,a.length);
+          return c;
+        };
+        const onMeta=(arr)=>{
+          if(!isCurrentReader())return;
+          try{
+            let mtxt="";
+            try{mtxt=new TextDecoder("utf-8",{fatal:false}).decode(arr)}catch(e){mtxt=""}
+            let mm=mtxt.match(/StreamTitle='([^']*)'/);
+            if(!mm){
+              let s1="";
+              for(let i=0;i<arr.length;i++)s1+=String.fromCharCode(arr[i]);
+              mm=s1.match(/StreamTitle='([^']*)'/);
+            }
+            if(mm&&mm[1].trim()&&!isJunkTitle(mm[1].trim())){
+              const raw=mm[1].trim();
+              if(!songInfo||songInfo.raw!==raw){
+                setSongSource("icy");
+                applySong(raw);
+              }
+            }
+          }catch(e){}
+        };
+        while(isCurrentReader()){
           const {done,value}=await reader.read();
-          if(done) break;
+          if(done||!isCurrentReader())break;
+          if(!value||!value.length)continue;
           buf=concat(buf,value);
           let guard=0;
-          while(buf.length>0&&guard++<10000){
+          while(buf.length>0&&guard++<10000&&isCurrentReader()){
             if(metaLeft<0){
-              const need=icyMetaInt-sinceMeta;
-              if(buf.length<need) break;
-              buf=buf.subarray(need); sinceMeta=0;
-              if(buf.length<1) break;
-              const mlen=buf[0]*16; buf=buf.subarray(1);
-              if(mlen===0){ metaLeft=-1; }
+              const need=metaInt-sinceMeta;
+              if(buf.length<need)break;
+              buf=buf.subarray(need);
+              sinceMeta=0;
+              if(buf.length<1)break;
+              const mlen=buf[0]*16;
+              buf=buf.subarray(1);
+              if(mlen===0)metaLeft=-1;
               else metaLeft=mlen;
             }else{
-              if(buf.length<metaLeft) break;
-              const mb=buf.subarray(0,metaLeft); buf=buf.subarray(metaLeft); metaLeft=-1;
+              if(buf.length<metaLeft)break;
+              const mb=buf.subarray(0,metaLeft);
+              buf=buf.subarray(metaLeft);
+              metaLeft=-1;
               onMeta(mb);
             }
           }
         }
-      }catch(e){}
-    }).catch(()=>{ icyAbort=null; });
-  }catch(e){ icyAbort=null; }
+      }catch(e){
+        if(!ac.signal.aborted&&isCurrentReader())rbLog("ICY reader error",e&&e.name||"unknown");
+      }finally{
+        if(reader)try{await reader.cancel()}catch(e){}
+        if(icyAbort===ac){
+          icyAbort=null;
+          icyUrlNow="";
+          icyMetaInt=0;
+        }
+      }
+    })();
+  }catch(e){
+    if(icyAbort===ac){
+      icyAbort=null;
+      icyUrlNow="";
+      icyMetaInt=0;
+    }
+    rbLog("ICY reader start error",e&&e.name||"unknown");
+  }
 }
-function stopIcyReader(){ if(icyAbort){ try{icyAbort.abort()}catch(e){} icyAbort=null; } }
+function stopIcyReader(){
+  icyReaderGeneration++;
+  const active=icyAbort;
+  icyAbort=null;
+  icyUrlNow="";
+  icyMetaInt=0;
+  if(active)try{active.abort()}catch(e){}
+}
 async function pollSong(){
   if(!current) return;
   const _selection=stationSelectionGeneration;

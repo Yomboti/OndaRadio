@@ -47,3 +47,11 @@ test("conserva el primer stream PLS y todos sus servidores alternativos reales",
   assert.equal(variants[0]._metadataUrl,variants[0].url);
   assert.equal(variants[0]._metadataUrlPending,false);
 });
+
+test("un lector ICY antiguo no puede limpiar ni publicar sobre el lector actual",()=>{
+  const oldReader={id:"old"}, activeReader={id:"active"};
+  assert.equal(coordinator.isCurrentReader(oldReader,activeReader,4,5,8,8),false);
+  assert.equal(coordinator.isCurrentReader(activeReader,activeReader,5,5,8,8),true);
+  assert.equal(coordinator.isCurrentReader(activeReader,activeReader,5,5,7,8),false);
+  assert.equal(coordinator.isCurrentReader(null,activeReader,5,5,8,8),false);
+});
