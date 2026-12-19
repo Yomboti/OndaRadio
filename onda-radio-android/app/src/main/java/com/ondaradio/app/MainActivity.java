@@ -332,6 +332,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        CrashDiagnostics.record("activity.onResume", "controllerConnected=" + (controller != null));
+    }
+
+    @Override
+    protected void onPause() {
+        CrashDiagnostics.record("activity.onPause", "controllerConnected=" + (controller != null));
+        super.onPause();
+    }
+
+    @Override
     protected void onStart() {
         super.onStart();
         CrashDiagnostics.record("activity.onStart", "controllerConnected=" + (controller != null));

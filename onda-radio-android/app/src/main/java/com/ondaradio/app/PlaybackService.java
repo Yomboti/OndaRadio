@@ -126,6 +126,9 @@ public class PlaybackService extends MediaSessionService {
     private final Player.Listener playerListener = new Player.Listener() {
         @Override
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+            CrashDiagnostics.record("player.playWhenReady",
+                    "value=" + playWhenReady + " reason=" + reason
+                            + " generation=" + playbackGeneration);
             if (playWhenReady && player != null
                     && player.getPlaybackState() == Player.STATE_BUFFERING) {
                 scheduleBufferingWatchdog();
@@ -141,6 +144,10 @@ public class PlaybackService extends MediaSessionService {
         @Override
         public void onPlaybackStateChanged(int state) {
             boolean playing = player != null && player.isPlaying();
+            CrashDiagnostics.record("player.state",
+                    "state=" + state + " playing=" + playing
+                            + " playWhenReady=" + (player != null && player.getPlayWhenReady())
+                            + " generation=" + playbackGeneration);
             String title = currentStation != null ? currentStation.name : "";
             if (callback != null) callback.onStateChanged(playing, title);
             if (state == Player.STATE_BUFFERING && player != null && player.getPlayWhenReady()) {
@@ -194,10 +201,18 @@ public class PlaybackService extends MediaSessionService {
                     || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED);
             boolean shouldRetry = !permanentHttpFailure
                     && (retryableHttpFailure || retryableNetworkFailure);
+            CrashDiagnostics.record("player.recoveryDecision",
+                    "http=" + httpStatus + " retryable=" + shouldRetry
+                            + " permanent=" + permanentHttpFailure
+                            + " retryCount=" + netRetries
+                            + " variant=" + variantIndex);
 
             if (shouldRetry && netRetries < MAX_NET_RETRY) {
                 netRetries++;
                 long wait = (long) (Math.pow(2, netRetries) * 1000);
+                CrashDiagnostics.record("player.retryScheduled",
+                        "retry=" + netRetries + " delayMs=" + wait
+                                + " generation=" + generation + " variant=" + variantIndex);
                 android.util.Log.w("OndaRadio", "Reintento " + netRetries + "/" + MAX_NET_RETRY
                         + " en " + wait + " ms; HTTP=" + httpStatus + ", error=" + code);
                 handler.postDelayed(() -> {
@@ -249,6 +264,7 @@ public class PlaybackService extends MediaSessionService {
         if (connectivityManager == null) return;
         networkCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) {
+                CrashDiagnostics.record("network.available", "callback=onAvailable");
                 handler.post(() -> {
                     // Solo recuperar una reproducción que el usuario quería mantener
                     // y que terminó en error. No arrancar radios pausadas manualmente.
@@ -268,6 +284,7 @@ public class PlaybackService extends MediaSessionService {
             }
 
             @Override public void onLost(Network network) {
+                CrashDiagnostics.record("network.lost", "callback=onLost");
                 android.util.Log.w("OndaRadio", "Se perdió una conexión de red");
             }
         };
@@ -761,6 +778,9 @@ public class PlaybackService extends MediaSessionService {
 
     private void playUrl(String url, Station station) {
         if (player == null || url == null || url.isEmpty()) return;
+        CrashDiagnostics.record("service.streamAttempt",
+                "generation=" + playbackGeneration + " variant=" + variantIndex
+                        + " stationPresent=" + (station != null));
         startServiceIcyReader(url, station);
         startServiceMetadataPoller(url, station);
         cancelBufferingWatchdog();
@@ -783,6 +803,9 @@ public class PlaybackService extends MediaSessionService {
 
     private void playNextVariant() {
         if (variants == null || variants.isEmpty()) return;
+        CrashDiagnostics.record("service.variantFallback",
+                "currentIndex=" + variantIndex + " variantCount=" + variants.size()
+                        + " generation=" + playbackGeneration);
         stopServiceIcyReader();
         stopServiceMetadataPoller();
         lastIcyMetadataAtMs = 0L;
@@ -884,6 +907,8 @@ public class PlaybackService extends MediaSessionService {
         // No intentar leer metadatos ICY de manifiestos HLS ni playlists.
         if (lower.contains(".m3u8") || lower.endsWith(".m3u") || lower.endsWith(".pls")) return;
         final long generation = serviceIcyGeneration;
+        CrashDiagnostics.record("metadata.icy.start",
+                "generation=" + generation + " stationPresent=true");
         final String expectedUrl = streamUrl;
         final Station expectedStation = station;
         serviceIcyReader = new IcyReader(expectedUrl, station.name, new IcyReader.Listener() {
@@ -913,6 +938,7 @@ public class PlaybackService extends MediaSessionService {
     private void stopServiceIcyReader() {
         serviceIcyGeneration++;
         if (serviceIcyReader != null) {
+            CrashDiagnostics.record("metadata.icy.stop", "generation=" + serviceIcyGeneration);
             serviceIcyReader.stop();
             serviceIcyReader = null;
         }
@@ -924,6 +950,8 @@ public class PlaybackService extends MediaSessionService {
         String lower = streamUrl.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains(".m3u8") || lower.endsWith(".m3u") || lower.endsWith(".pls")) return;
         final long generation = serviceMetadataGeneration;
+        CrashDiagnostics.record("metadata.poller.start",
+                "generation=" + generation + " stationPresent=true");
         final Station expectedStation = station;
         final String expectedUrl = streamUrl;
         serviceMetadataPoller = new StationMetadataPoller(station, (title, source) -> handler.post(() -> {
@@ -941,6 +969,7 @@ public class PlaybackService extends MediaSessionService {
     private void stopServiceMetadataPoller() {
         serviceMetadataGeneration++;
         if (serviceMetadataPoller != null) {
+            CrashDiagnostics.record("metadata.poller.stop", "generation=" + serviceMetadataGeneration);
             serviceMetadataPoller.stop();
             serviceMetadataPoller = null;
         }
@@ -956,6 +985,10 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void notifySong(String title, String subtitle, String artworkUrl, String source) {
+        CrashDiagnostics.record("metadata.song",
+                "source=" + (source == null ? "unknown" : source)
+                        + " titleLength=" + (title == null ? 0 : title.length())
+                        + " subtitleLength=" + (subtitle == null ? 0 : subtitle.length()));
         if (callback != null) callback.onSongChanged(title);
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
         String safeTitle = title != null && !title.trim().isEmpty() ? title.trim() : stationName;

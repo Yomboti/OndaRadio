@@ -78,12 +78,14 @@ public final class CrashDiagnostics {
             Runtime runtime = Runtime.getRuntime();
             long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
             long maxMb = runtime.maxMemory() / (1024L * 1024L);
+            long nativeMb = android.os.Debug.getNativeHeapAllocatedSize() / (1024L * 1024L);
             String time = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
                     .format(new Date());
             String thread = Thread.currentThread().getName();
             String line = time + " | " + safeEvent
                     + " | thread=" + sanitize(thread)
                     + " | heap=" + usedMb + "/" + maxMb + "MB"
+                    + " native=" + nativeMb + "MB"
                     + " | " + safeDetail + "\n";
             append(context, line);
         } catch (Throwable ignored) {

@@ -9,4 +9,16 @@ public final class OndaRadioApplication extends Application {
         super.onCreate();
         CrashDiagnostics.initialize(this);
     }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        CrashDiagnostics.record("application.onTrimMemory", "level=" + level);
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        CrashDiagnostics.record("application.onLowMemory", "low memory callback");
+    }
 }
