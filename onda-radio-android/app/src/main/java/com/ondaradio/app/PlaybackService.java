@@ -72,6 +72,7 @@ public class PlaybackService extends MediaSessionService {
     private final Player.Listener playerListener = new Player.Listener() {
         @Override
         public void onPlaybackStateChanged(int state) {
+            CrashDiagnostics.record("player.state", "state=" + state + " playing=" + (player != null && player.isPlaying()) + " playWhenReady=" + (player != null && player.getPlayWhenReady()));
             if (callback == null) return;
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
@@ -84,6 +85,7 @@ public class PlaybackService extends MediaSessionService {
 
         @Override
         public void onPlayerError(PlaybackException error) {
+            CrashDiagnostics.recordException("player.error", "code=" + error.errorCode + " name=" + error.getErrorCodeName(), error);
             if (callback != null) callback.onError("Error de señal (" + errorTypeName(error) + ")");
             // salto automatico: reintento de red (RB failStep) y luego siguiente variante
             int code = error.errorCode;
@@ -133,6 +135,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onCreate() {
         super.onCreate();
+        CrashDiagnostics.record("service.onCreate", "playback service created");
         createChannel();
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
@@ -314,6 +317,7 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void playStation(Station station, List<Station> variantList) {
+        CrashDiagnostics.record("playback.stationSelected", "stationPresent=" + (station != null) + " variants=" + (variantList == null ? 0 : variantList.size()));
         if (station == null || station.effectiveUrl() == null || station.effectiveUrl().isEmpty()) return;
         currentStation = station;
         variants = variantList != null ? new ArrayList<>(variantList) : new ArrayList<>();
@@ -338,6 +342,7 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void playUrl(String url, Station station) {
+        CrashDiagnostics.record("playback.streamAttempt", "stationPresent=" + (station != null) + " variantIndex=" + variantIndex);
         if (player == null || url == null || url.isEmpty()) return;
         try { player.stop(); } catch (Exception ignored) {}
         MediaItem item = new MediaItem.Builder()
@@ -355,6 +360,7 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void playNextVariant() {
+        CrashDiagnostics.record("playback.variantFallback", "variantIndex=" + variantIndex + " variantCount=" + (variants == null ? 0 : variants.size()));
         if (variants == null || variants.isEmpty()) return;
         int next = variantIndex + 1;
         if (next < variants.size()) {
@@ -405,6 +411,7 @@ public class PlaybackService extends MediaSessionService {
     }
 
     public void notifySong(String songTitle) {
+        CrashDiagnostics.record("metadata.song", "titleLength=" + (songTitle == null ? 0 : songTitle.length()));
         // Paso 49: corta el bucle metadata.song. La Activity reenviaba la
         // misma cancion en cada applySong; si ya es la notificada, no se
         // vuelve a avisar (evita el eco onSongChanged -> applySong -> aqui).
@@ -444,6 +451,7 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        CrashDiagnostics.record("service.onDestroy", "playerPresent=" + (player != null) + " playing=" + (player != null && player.isPlaying()));
         handler.removeCallbacksAndMessages(null);
         if (session != null) {
             session.release();
