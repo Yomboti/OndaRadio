@@ -863,17 +863,23 @@ public class PlaybackService extends MediaSessionService {
         final Station expectedStation = station;
         serviceIcyReader = new IcyReader(expectedUrl, station.name, new IcyReader.Listener() {
             @Override public void onSong(String title, String source) {
-                if (!MetadataRequestGuard.isCurrent(generation, serviceIcyGeneration,
-                        currentStation == expectedStation, expectedUrl,
-                        currentStation != null ? currentStation.effectiveUrl() : null)) return;
-                lastIcyMetadataAtMs = android.os.SystemClock.elapsedRealtime();
-                notifySong(title, expectedStation.name, expectedStation.favicon, source);
+                // IcyReader trabaja en su propio hilo; toda mutación de Media3 se hace
+                // en el looper del servicio y se vuelve a validar al ejecutar el callback.
+                handler.post(() -> {
+                    if (!MetadataRequestGuard.isCurrent(generation, serviceIcyGeneration,
+                            currentStation == expectedStation, expectedUrl,
+                            currentStation != null ? currentStation.effectiveUrl() : null)) return;
+                    lastIcyMetadataAtMs = android.os.SystemClock.elapsedRealtime();
+                    notifySong(title, expectedStation.name, expectedStation.favicon, source);
+                });
             }
 
             @Override public void onStreamInfo(String name, String genre, int bitrate) {
-                if (generation != serviceIcyGeneration || currentStation != expectedStation
-                        || !expectedUrl.equals(currentStation != null ? currentStation.effectiveUrl() : "")) return;
-                if (bitrate > 0) expectedStation.bitrate = bitrate;
+                handler.post(() -> {
+                    if (generation != serviceIcyGeneration || currentStation != expectedStation
+                            || !expectedUrl.equals(currentStation != null ? currentStation.effectiveUrl() : "")) return;
+                    if (bitrate > 0) expectedStation.bitrate = bitrate;
+                });
             }
         });
         serviceIcyReader.start();
