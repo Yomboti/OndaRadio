@@ -367,3 +367,33 @@ Del usuario, para guiar el diseño de la app:
 - Cada cambio de código pasa **validación de sintaxis JS** (parser externo) y se comprueba en la URL pública de GitHub Pages tras la publicación.
 - Variantes comprobadas contra el servidor real: Dance Wave (Icecast `status-json.xsl`: FLAC 1024, OGG 160, MP3 128, OPUS 96, AAC 64), Radio Paradise (AAC 320/192/128/64, MP3 320/192, FLAC), Radio Caroline (decenas de entradas; las IP:puerto se relegan).
 - iTunes/Deezer responden con CORS para carátula y preview de 30 s.
+
+
+---
+
+## Estado Android — restauración de reproductor e historial (2026-12-19)
+
+### Cambios preparados en la rama `feat/android-restore-player-history-notification-20261219`
+- Se recupera un mini-reproductor persistente bajo la lista: muestra canción/emisora y botón Play/Pause; al tocar el panel abre el reproductor completo.
+- El reproductor completo existente se conserva: carátula, título/artista, emisora, transporte anterior/play/siguiente dentro de la interfaz, tiempo de escucha, volumen, calidades, ecualizador y enlaces.
+- Se añade historial local persistente de hasta 50 emisoras, ordenado por uso reciente, deduplicado por UUID/URL, recuperable tras cerrar la app y con acción para borrar.
+- Se publica título, artista y carátula de la canción/emisora en los metadatos del MediaItem de Media3, para que la notificación y la pantalla bloqueada reflejen la reproducción real.
+- Se enlaza la Activity con la instancia real de PlaybackService; el código anterior marcaba el servicio como enlazado, pero no asignaba la instancia, por lo que los controles directos podían quedarse sin referencia.
+- Se evita arrancar un foreground service vacío al abrir la app; Media3 debe elevar el servicio cuando existe reproducción.
+- Se declara y solicita el permiso de notificaciones en Android 13+.
+- Se conserva la pantalla de diagnóstico y el botón **Compartir log** en Ajustes; no se elimina ni se oculta en Release.
+
+### Estado de validación
+Estos cambios están preparados en una rama y deben pasar compilación Debug/Release y pruebas automáticas antes de fusionarse. La notificación de Media3 debe validarse en el Xiaomi físico (Android 12) junto con los controles de pantalla bloqueada, audio en segundo plano y eliminación de la tarea de Recientes. El historial debe probarse después de cerrar y volver a abrir la app. No se considera validado físicamente hasta recibir esos resultados.
+
+### Funciones Android que siguen pendientes del plan maestro
+- Notificación avanzada con botones Anterior/Siguiente de emisora y acciones personalizadas completas; la sesión Media3 debe exponer esos comandos sin confundir el cambio de emisora con el cambio de variante/calidad.
+- Grabación real del flujo, lista/reproducción/gestión de grabaciones y grabación programada/silenciosa.
+- Temporizador de apagado y alarma.
+- Copia/restauración de favoritos y ajustes en JSON.
+- Carátula y metadatos por fuentes adicionales cuando la emisora no publica ICY/API; buscador manual de canciones y servicio Telegram completo.
+- Visualizador de espectro conectado a señal de audio real; el diseño de barras animadas de la web no equivale a un analizador real en Android.
+- Ajustes avanzados de audio por salida, balance, graves/agudos, preamp, limitador, presets ampliados y verificación auditiva del EQ.
+- Widgets, Android Auto y Chromecast.
+- Pruebas físicas de MP3, AAC y HLS, reconexión, Bluetooth/auriculares, permisos y consumo de batería.
+
