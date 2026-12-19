@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * OndaRadio Android (Paso 48+): misma interfaz probada en la web, motor nativo.
@@ -88,7 +89,7 @@ public class MainActivity extends Activity {
     private String countryName = "";
     private boolean onlyFavs = false;
     private String query = "";
-    private Station current;
+    private volatile Station current;
     private List<Station> siblingList = null;
     private String songTitle = "";
     private String songArtist = "";
@@ -103,7 +104,8 @@ public class MainActivity extends Activity {
     private PlaybackService service;
     private boolean serviceBound = false;
     private IcyReader icyReader;
-    private Thread songPollThread;
+    private volatile Thread songPollThread;
+    private final AtomicReference<okhttp3.Call> songPollCall = new AtomicReference<>();
 
     // vistas lista
     private EditText searchInput;
@@ -132,7 +134,13 @@ public class MainActivity extends Activity {
     private boolean sheetOpen = false;
     private Bitmap artBitmap;
 
-    private static final Map<String, Bitmap> artCache = new HashMap<>();
+    private static final int MAX_ART_BYTES = 4 * 1024 * 1024;
+    private static final android.util.LruCache<String, Bitmap> artCache =
+            new android.util.LruCache<String, Bitmap>(16 * 1024) {
+                @Override protected int sizeOf(String key, Bitmap value) {
+                    return Math.max(1, value.getAllocationByteCount() / 1024);
+                }
+            };
     private static final Map<String, String> resolvedCache = new HashMap<>();
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -180,6 +188,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashDiagnostics.record("activity.onCreate", "main activity created");
         prefs = getSharedPreferences("ondaradio", MODE_PRIVATE);
         repo = new RadioBrowserRepository(prefs);
         repo.refreshMirrors();
@@ -197,9 +206,32 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        CrashDiagnostics.record("activity.onStart", "main activity visible");
+    }
+
+    @Override
+    protected void onStop() {
+        CrashDiagnostics.record("activity.onStop", "main activity not visible");
+        super.onStop();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        CrashDiagnostics.record("activity.onTrimMemory", "level=" + level);
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            synchronized (artCache) { artCache.evictAll(); }
+            CrashDiagnostics.record("artwork.cacheEvicted", "level=" + level);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
+        CrashDiagnostics.record("activity.onDestroy", "finishing=" + isFinishing());
         stopIcy();
-        if (songPollThread != null) songPollThread.interrupt();
+        stopSongPoll();
         try { unbindService(serviceConnection); } catch (Exception ignored) {}
         super.onDestroy();
     }
@@ -222,6 +254,13 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         root.setLayoutParams(rootLp);
+
+        Button settingsButton = new Button(this);
+        settingsButton.setText("⚙ Ajustes");
+        settingsButton.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        settingsLp.setMargins(dp(12), dp(6), dp(12), dp(2));
+        root.addView(settingsButton, settingsLp);
 
         // buscador
         searchInput = new EditText(this);
@@ -680,6 +719,7 @@ public class MainActivity extends Activity {
 
     private void playStation(Station st) {
         if (st == null) return;
+        CrashDiagnostics.record("station.selected", "name=" + CrashDiagnostics.sanitize(st.name) + " bitrate=" + st.bitrate);
         st = applyPreferredStream(st);
         current = st;
         songTitle = "";
@@ -1083,12 +1123,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void stopSongPoll() {
+        Thread old = songPollThread;
+        songPollThread = null;
+        if (old != null) old.interrupt();
+        okhttp3.Call active = songPollCall.getAndSet(null);
+        if (active != null) active.cancel();
+        CrashDiagnostics.record("metadata.poller.stop", "threadPresent=" + (old != null) + " requestCancelled=" + (active != null));
+    }
+
     private void startSongPoll(Station st) {
-        if (songPollThread != null) songPollThread.interrupt();
+        stopSongPoll();
+        final Station expectedStation = st;
         songPollThread = new Thread(() -> {
-            // primera pasada inmediata + cada 20s (API de la emisora / status-json / currentsong)
-            while (!Thread.currentThread().isInterrupted() && current != null) {
-                pollSongOnce(current);
+            while (!Thread.currentThread().isInterrupted() && current == expectedStation) {
+                pollSongOnce(expectedStation, songPollCall);
                 try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
             }
         }, "song-poll");
@@ -1096,31 +1145,31 @@ public class MainActivity extends Activity {
         songPollThread.start();
     }
 
-    private void pollSongOnce(Station st) {
+    private void pollSongOnce(Station st, AtomicReference<okhttp3.Call> activeCall) {
         if (st == null) return;
-        String[] hit = pollSongViaApi(st);
+        String[] hit = pollSongViaApi(st, activeCall);
         if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
             final String song = hit[0].trim();
             final String src = hit.length > 1 ? hit[1] : "api";
-            ui.post(() -> applySong(song, src));
+            ui.post(() -> { if (current == st) applySong(song, src); });
             return;
         }
-        // status-json.xsl / currentsong como respaldo
-        String viaStatus = pollSongViaStatus(st);
+        if (Thread.currentThread().isInterrupted() || current != st) return;
+        String viaStatus = pollSongViaStatus(st, activeCall);
         if (viaStatus != null && !isJunkTitle(viaStatus)) {
             final String song = viaStatus;
-            ui.post(() -> applySong(song, "status"));
+            ui.post(() -> { if (current == st) applySong(song, "status"); });
         }
     }
 
     /** Devuelve {cancion, fuente} o null. SomaFM lastPlaying / Paradise aren't CORS here: native reads direct. */
-    private String[] pollSongViaApi(Station st) {
+    private String[] pollSongViaApi(Station st, AtomicReference<okhttp3.Call> activeCall) {
         try {
             URL u = new URL(st.effectiveUrl());
             String host = u.getHost().toLowerCase(Locale.ROOT);
             if (host.contains("somafm.com")) {
                 String id = stationSlugFromUrl(u);
-                String text = repo.getText("https://somafm.com/channels.json");
+                String text = repo.getText("https://somafm.com/channels.json", activeCall);
                 if (text != null) {
                     JSONArray chans = new JSONObject(text).optJSONArray("channels");
                     if (chans != null) {
@@ -1137,7 +1186,7 @@ public class MainActivity extends Activity {
             }
             if (host.contains("radioparadise.com")) {
                 String chan = (u.getPath().contains("mellow") || u.getPath().contains("world") || u.getPath().contains("rock")) ? "1" : "main";
-                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan);
+                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan, activeCall);
                 if (text != null) {
                     JSONObject o = new JSONObject(text);
                     String title = o.optString("title", "");
@@ -1149,7 +1198,7 @@ public class MainActivity extends Activity {
             if (host.contains("laut.fm")) {
                 String slug = stationSlugFromUrl(u);
                 if (!slug.isEmpty()) {
-                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json");
+                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json", activeCall);
                     if (text != null) {
                         JSONObject o = new JSONObject(text);
                         String title = o.optString("title", "");
@@ -1175,12 +1224,12 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private String pollSongViaStatus(Station st) {
+    private String pollSongViaStatus(Station st, AtomicReference<okhttp3.Call> activeCall) {
         try {
             URL u = new URL(IcyReader.icyHttpsUrl(st.effectiveUrl()));
             String base = u.getProtocol() + "://" + u.getAuthority();
             // Icecast status-json.xsl por mount exacto
-            String text = repo.getText(base + "/status-json.xsl");
+            String text = repo.getText(base + "/status-json.xsl", activeCall);
             if (text != null) {
                 JSONObject root = new JSONObject(text);
                 JSONObject stats = root.optJSONObject("icestats");
@@ -1205,7 +1254,7 @@ public class MainActivity extends Activity {
                 }
             }
             // SHOUTcast /currentsong?sid=
-            String cs = repo.getText(base + "/currentsong?sid=1");
+            String cs = repo.getText(base + "/currentsong?sid=1", activeCall);
             if (cs != null && !cs.trim().isEmpty() && !isJunkTitle(cs.trim())) return cs.trim();
         } catch (Exception ignored) {
         }
@@ -1246,6 +1295,7 @@ public class MainActivity extends Activity {
         }
         lastAppliedArtist = candArtist;
         lastAppliedTitle = candTitle;
+        CrashDiagnostics.record("metadata.songAccepted", "source=" + source + " artistLength=" + candArtist.length() + " titleLength=" + candTitle.length());
         songArtist = candArtist;
         songTitle = candTitle;
         songSource = source;
@@ -1320,6 +1370,7 @@ public class MainActivity extends Activity {
     }
 
     private void fetchArtwork(String query) {
+        CrashDiagnostics.record("artwork.search", "queryLength=" + (query == null ? 0 : query.length()));
         new Thread(() -> {
             String art = null;
             try {
@@ -1342,7 +1393,8 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                CrashDiagnostics.recordException("artwork.search.error", error);
             }
             if (art != null && !art.isEmpty()) {
                 final String fin = art;
@@ -1351,18 +1403,49 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private static byte[] readArtworkBytes(InputStream input) throws java.io.IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            total += count;
+            if (total > MAX_ART_BYTES) return null;
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    private static Bitmap decodeArtwork(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) return null;
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int sample = 1;
+        while ((bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) && sample < 128) sample *= 2;
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+    }
+
     private Bitmap downloadBitmap(String src, int timeoutMs) {
+        HttpURLConnection connection = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
-            c.setConnectTimeout(timeoutMs / 10);
-            c.setReadTimeout(timeoutMs / 10);
-            c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-            if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
-            try (InputStream in = c.getInputStream()) {
-                return BitmapFactory.decodeStream(in);
+            connection = (HttpURLConnection) new URL(src).openConnection();
+            connection.setConnectTimeout(timeoutMs / 10);
+            connection.setReadTimeout(timeoutMs / 10);
+            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) return null;
+            try (InputStream in = connection.getInputStream()) {
+                return decodeArtwork(readArtworkBytes(in));
             }
-        } catch (Exception e) {
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("artwork.download.error", error);
             return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
@@ -1764,17 +1847,23 @@ public class MainActivity extends Activity {
         }
 
         static Bitmap downloadBitmapStatic(String src) {
+            HttpURLConnection connection = null;
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "OndaRadio/1.0");
-                if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
-                try (InputStream in = c.getInputStream()) {
-                    return BitmapFactory.decodeStream(in);
+                connection = (HttpURLConnection) new URL(src).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
+                int code = connection.getResponseCode();
+                if (code < 200 || code >= 300) return null;
+                try (InputStream in = connection.getInputStream()) {
+                    return decodeArtwork(readArtworkBytes(in));
                 }
-            } catch (Exception e) {
+            } catch (Exception error) {
+                CrashDiagnostics.recordException("artwork.listDownload.error", error);
                 return null;
+            } finally {
+                if (connection != null) connection.disconnect();
             }
         }
     }

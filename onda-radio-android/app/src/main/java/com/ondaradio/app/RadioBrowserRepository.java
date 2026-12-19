@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -118,14 +120,29 @@ public class RadioBrowserRepository {
     }
 
     public String getText(String url) {
+        return getText(url, null);
+    }
+
+    public String getText(String url, AtomicReference<Call> activeCall) {
+        Call call = null;
         try {
             Request req = new Request.Builder().url(url).header("User-Agent", "OndaRadio/1.0").build();
-            try (Response r = http.newCall(req).execute()) {
+            call = http.newCall(req);
+            if (activeCall != null) {
+                activeCall.set(call);
+                if (Thread.currentThread().isInterrupted()) call.cancel();
+            }
+            try (Response r = call.execute()) {
                 if (!r.isSuccessful() || r.body() == null) return null;
                 return r.body().string();
             }
         } catch (Exception e) {
+            if (!(e instanceof java.io.InterruptedIOException)) {
+                CrashDiagnostics.recordException("network.getText.error", e);
+            }
             return null;
+        } finally {
+            if (activeCall != null && call != null) activeCall.compareAndSet(call, null);
         }
     }
 
