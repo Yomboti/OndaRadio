@@ -32,6 +32,8 @@ public final class CrashDiagnostics {
     private static final int MAX_SHARE_CHARS = 120_000;
     private static final Pattern URL_PATTERN =
             Pattern.compile("(?i)https?://[^\\s\\\"'<>]+");
+    private static final Pattern AUTH_PATTERN =
+            Pattern.compile("(?i)(authorization\\\\s*[:=]\\\\s*)(?:bearer\\\\s+)?[^\\\\s,;&\\\\\"']+");
     private static final Pattern SECRET_PATTERN =
             Pattern.compile("(?i)(authorization|cookie|set-cookie|access_token|refresh_token|token|api[_-]?key|password|secret)(\\s*[:=]\\s*)([^\\s,;&\\\"']+)");
 
@@ -107,7 +109,8 @@ public final class CrashDiagnostics {
 
     static String sanitize(String value) {
         if (value == null) return "";
-        String safe = SECRET_PATTERN.matcher(value).replaceAll("$1$2[REDACTED]");
+        String safe = AUTH_PATTERN.matcher(value).replaceAll("$1[REDACTED]");
+        safe = SECRET_PATTERN.matcher(safe).replaceAll("$1$2[REDACTED]");
         return URL_PATTERN.matcher(safe).replaceAll("[URL_REDACTED]");
     }
 
