@@ -67,7 +67,7 @@ try {
     url_resolved: "https://stream.example.test/jazz.mp3",
     homepage: "https://radio.example.test/",
     favicon: "https://radio.example.test/logo.png",
-    country: "United States", countrycode: "US",
+    country: "The United States Of America", countrycode: "US", /* Paso52: nombre exacto del servidor Radio Browser */
     tags: "jazz music", codec: "MP3", bitrate: 128,
     hls: 0, lastcheckok: 1, votes: 100
   }];
@@ -81,7 +81,7 @@ try {
       await route.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }); return;
     }
     if (url.pathname.includes("/countries")) {
-      await route.fulfill({ json: [{ name: "United States", iso_3166_1: "US", stationcount: 100 }], headers: { "access-control-allow-origin": "*" } }); return;
+      await route.fulfill({ json: [{ name: "The United States Of America", iso_3166_1: "US", stationcount: 100 }], headers: { "access-control-allow-origin": "*" } }); return;
     }
     if (url.pathname.includes("/url/")) {
       await route.fulfill({ json: { ok: false }, headers: { "access-control-allow-origin": "*" } }); return;
