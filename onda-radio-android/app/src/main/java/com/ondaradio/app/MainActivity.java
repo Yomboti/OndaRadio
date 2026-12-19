@@ -99,6 +99,8 @@ public class MainActivity extends Activity {
     private String lastAppliedTitle = null;
     private boolean bestQualityPref = false;
     private boolean variantsLoading = false;
+    private static final int MAX_RECENTS = 50;
+    private final List<Station> recents = new ArrayList<>();
 
     // servicio de reproduccion
     private PlaybackService service;
@@ -133,6 +135,9 @@ public class MainActivity extends Activity {
     private Runnable pillTicker;
     private boolean sheetOpen = false;
     private Bitmap artBitmap;
+    private LinearLayout miniPlayer;
+    private TextView miniStationText;
+    private Button miniPlayButton;
 
     private static final int MAX_ART_BYTES = 4 * 1024 * 1024;
     private static final android.util.LruCache<String, Bitmap> artCache =
@@ -146,11 +151,14 @@ public class MainActivity extends Activity {
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder binder) {
-            // El servicio se usa via intents + callback estatico simple:
             serviceBound = true;
+            service = PlaybackService.getInstance();
             if (service != null) {
                 service.setCallback(serviceCallback);
+                current = service.currentStation();
+                if (current != null && stNameView != null) stNameView.setText("📻 " + current.name);
             }
+            updateMiniPlayer();
         }
 
         @Override
@@ -165,6 +173,7 @@ public class MainActivity extends Activity {
         public void onStateChanged(boolean playing, String title) {
             ui.post(() -> {
                 if (playBtn != null) playBtn.setText(playing ? "⏸" : "▶");
+                if (miniPlayButton != null) miniPlayButton.setText(playing ? "⏸" : "▶");
                 if (playing) playStartAt = System.currentTimeMillis();
             });
         }
@@ -179,7 +188,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onSongChanged(String title) {
-            ui.post(() -> applySongTitle(title));
+            ui.post(() -> { applySongTitle(title); updateMiniPlayer(); });
         }
     };
 
@@ -188,20 +197,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7001);
+        }
         CrashDiagnostics.record("activity.onCreate", "main activity created");
         prefs = getSharedPreferences("ondaradio", MODE_PRIVATE);
         repo = new RadioBrowserRepository(prefs);
         repo.refreshMirrors();
         bestQualityPref = prefs.getBoolean("or_bestq", false);
         loadFavs();
+        loadRecents();
 
         buildUi();
         loadStations();
 
-        // arrancar el servicio (media session) en segundo plano
-        Intent svc = new Intent(this, PlaybackService.class);
-        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-        else startService(svc);
+        // Vincular el servicio sin iniciar un foreground service vacío.
+        // El foreground de Media3 se activa cuando empieza una reproducción real.
         bindService(new Intent(this, PlaybackService.class), serviceConnection, Context.BIND_AUTO_CREATE);
     }
 
@@ -261,6 +273,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         settingsLp.setMargins(dp(12), dp(6), dp(12), dp(2));
         root.addView(settingsButton, settingsLp);
+        Button recentButton = new Button(this);
+        recentButton.setText("🕘 Historial de emisoras");
+        recentButton.setOnClickListener(v -> showRecentStations());
+        LinearLayout.LayoutParams recentLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        recentLp.setMargins(dp(12), dp(2), dp(12), dp(4));
+        root.addView(recentButton, recentLp);
 
         // buscador
         searchInput = new EditText(this);
@@ -340,6 +358,30 @@ public class MainActivity extends Activity {
         adapter = new StationAdapter(stations, this::playStationAt, this::toggleFavByUuid, favs);
         listView.setAdapter(adapter);
         root.addView(listView);
+
+        // Mini reproductor persistente visible mientras se explora.
+        miniPlayer = new LinearLayout(this);
+        miniPlayer.setOrientation(LinearLayout.HORIZONTAL);
+        miniPlayer.setGravity(Gravity.CENTER_VERTICAL);
+        miniPlayer.setPadding(dp(14), dp(8), dp(10), dp(8));
+        miniPlayer.setBackground(roundRect(Color.rgb(31, 27, 48), 14));
+        LinearLayout.LayoutParams miniLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        miniLp.setMargins(dp(10), dp(4), dp(10), dp(4));
+        miniStationText = new TextView(this);
+        miniStationText.setText("OndaRadio · Elige una emisora");
+        miniStationText.setTextColor(Color.WHITE);
+        miniStationText.setTextSize(13);
+        miniStationText.setMaxLines(2);
+        miniStationText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        miniPlayer.addView(miniStationText);
+        miniPlayButton = new Button(this);
+        miniPlayButton.setText("▶");
+        miniPlayButton.setTextColor(Color.WHITE);
+        miniPlayButton.setBackground(circleBtnBg());
+        miniPlayButton.setOnClickListener(v -> togglePlay());
+        miniPlayer.addView(miniPlayButton, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        miniPlayer.setOnClickListener(v -> { if (current != null) openSheet(); });
+        root.addView(miniPlayer, miniLp);
 
         TextView footer = new TextView(this);
         footer.setText("Emisoras: Radio Browser · Carátulas: iTunes/Deezer");
@@ -722,6 +764,8 @@ public class MainActivity extends Activity {
         CrashDiagnostics.record("station.selected", "name=" + CrashDiagnostics.sanitize(st.name) + " bitrate=" + st.bitrate);
         st = applyPreferredStream(st);
         current = st;
+        rememberRecent(st);
+        updateMiniPlayer();
         songTitle = "";
         songArtist = "";
         songSource = "";
@@ -1306,7 +1350,12 @@ public class MainActivity extends Activity {
             if (songTitleView != null) songTitleView.setText(showTitle.isEmpty() ? "En vivo" : showTitle);
             if (songArtistView != null) songArtistView.setText(showArtist.isEmpty() ? (current != null ? current.name : "") : showArtist + (showSource.isEmpty() ? "" : ""));
             if (songSrcView != null) songSrcView.setText(showSource.isEmpty() ? "" : "\u266a " + sourceLabel(showSource));
-            if (service != null) service.notifySong(showArtist.isEmpty() ? showTitle : showArtist + " \u2014 " + showTitle);
+            if (service != null) {
+                String mediaTitle = showTitle.isEmpty() ? (current != null ? current.name : "OndaRadio") : showTitle;
+                service.notifySong(showArtist.isEmpty() ? mediaTitle : showArtist + " — " + mediaTitle);
+                service.updateMediaMetadata(mediaTitle, showArtist, artworkBytes());
+            }
+            updateMiniPlayer();
             // caratula iTunes (sin CORS aqui, directo)
             String q = (showArtist + " " + showTitle).trim();
             if (!q.isEmpty()) fetchArtwork(q);
@@ -1349,6 +1398,7 @@ public class MainActivity extends Activity {
     private void setArt(String src) {
         if (artView == null) return;
         if (src == null || src.isEmpty()) {
+            artBitmap = null;
             artView.setImageBitmap(null);
             artView.setBackgroundColor(Color.rgb(30, 30, 44));
             return;
@@ -1358,13 +1408,14 @@ public class MainActivity extends Activity {
         if (cached != null) {
             artView.setImageBitmap(cached);
             artBitmap = cached;
+            if (service != null) service.updateMediaMetadata(songTitle.isEmpty() ? (current != null ? current.name : "OndaRadio") : songTitle, songArtist, artworkBytes());
             return;
         }
         new Thread(() -> {
             Bitmap b = downloadBitmap(src, 180000);
             if (b != null) {
                 synchronized (artCache) { artCache.put(src, b); }
-                ui.post(() -> { if (artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
+                ui.post(() -> { if (artView != null) { artView.setImageBitmap(b); artBitmap = b; if (service != null) service.updateMediaMetadata(songTitle.isEmpty() ? (current != null ? current.name : "OndaRadio") : songTitle, songArtist, artworkBytes()); } });
             }
         }).start();
     }
@@ -1398,7 +1449,7 @@ public class MainActivity extends Activity {
             }
             if (art != null && !art.isEmpty()) {
                 final String fin = art;
-                ui.post(() -> setArt(fin));
+                ui.post(() -> { setArt(fin); if (service != null) service.updateMediaMetadata(songTitle.isEmpty() ? (current != null ? current.name : "OndaRadio") : songTitle, songArtist, artworkBytes()); });
             }
         }).start();
     }
@@ -1631,6 +1682,125 @@ public class MainActivity extends Activity {
         if (!fibPath(u)) sc += 5;
         sc += effBitrate(s) / 1000;
         return sc;
+    }
+
+
+    // ======================= historial local persistente =======================
+
+    private String stationHistoryKey(Station station) {
+        if (station == null) return "";
+        if (station.uuid != null && !station.uuid.isEmpty()) return station.uuid;
+        return streamKey(station.effectiveUrl());
+    }
+
+    private void rememberRecent(Station station) {
+        if (station == null || station.effectiveUrl() == null || station.effectiveUrl().isEmpty()) return;
+        String key = stationHistoryKey(station);
+        for (int i = recents.size() - 1; i >= 0; i--) {
+            if (key.equals(stationHistoryKey(recents.get(i)))) recents.remove(i);
+        }
+        recents.add(0, copyStation(station));
+        while (recents.size() > MAX_RECENTS) recents.remove(recents.size() - 1);
+        saveRecents();
+    }
+
+    private void loadRecents() {
+        recents.clear();
+        try {
+            JSONArray array = new JSONArray(prefs.getString("or_recent_stations", "[]"));
+            for (int i = 0; i < array.length() && recents.size() < MAX_RECENTS; i++) {
+                JSONObject v = array.optJSONObject(i);
+                if (v == null) continue;
+                Station st = new Station();
+                st.uuid = v.optString("stationuuid", "");
+                st.name = v.optString("name", "Radio");
+                st.url = v.optString("url", "");
+                st.homepage = v.optString("homepage", "");
+                st.favicon = v.optString("favicon", "");
+                st.tags = v.optString("tags", "");
+                st.country = v.optString("country", "");
+                st.countryCode = v.optString("countrycode", "");
+                st.codec = v.optString("codec", "");
+                st.bitrate = v.optInt("bitrate", 0);
+                st.hls = v.optInt("hls", 0);
+                st.votes = v.optInt("votes", 0);
+                if (!st.effectiveUrl().isEmpty()) recents.add(st);
+            }
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("history.load.error", error);
+        }
+    }
+
+    private void saveRecents() {
+        try {
+            JSONArray array = new JSONArray();
+            for (Station st : recents) {
+                JSONObject v = new JSONObject();
+                v.put("stationuuid", st.uuid);
+                v.put("name", st.name);
+                v.put("url", st.url);
+                v.put("homepage", st.homepage);
+                v.put("favicon", st.favicon);
+                v.put("tags", st.tags);
+                v.put("country", st.country);
+                v.put("countrycode", st.countryCode);
+                v.put("codec", st.codec);
+                v.put("bitrate", st.bitrate);
+                v.put("hls", st.hls);
+                v.put("votes", st.votes);
+                array.put(v);
+            }
+            prefs.edit().putString("or_recent_stations", array.toString()).apply();
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("history.save.error", error);
+        }
+    }
+
+    private void showRecentStations() {
+        if (recents.isEmpty()) {
+            new android.app.AlertDialog.Builder(this).setTitle("Historial")
+                    .setMessage("Todavía no has reproducido ninguna emisora.")
+                    .setPositiveButton("Aceptar", null).show();
+            return;
+        }
+        String[] labels = new String[recents.size()];
+        for (int i = 0; i < recents.size(); i++) {
+            Station st = recents.get(i);
+            labels[i] = st.name + "  ·  " + qualityLabel(st);
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Emisoras recientes")
+                .setItems(labels, (dialog, which) -> {
+                    if (which >= 0 && which < recents.size()) playStation(copyStation(recents.get(which)));
+                })
+                .setNeutralButton("Borrar historial", (dialog, which) -> {
+                    recents.clear();
+                    saveRecents();
+                    toast("Historial borrado");
+                })
+                .setNegativeButton("Cerrar", null).show();
+    }
+
+    private void updateMiniPlayer() {
+        if (miniStationText == null) return;
+        if (current == null) miniStationText.setText("OndaRadio · Elige una emisora");
+        else {
+            String track = !songTitle.isEmpty() ? songTitle : current.name;
+            String artist = !songArtist.isEmpty() ? songArtist + " · " : "";
+            miniStationText.setText(artist + track + "  ·  " + current.name);
+        }
+        if (miniPlayButton != null) miniPlayButton.setText(rbIsPlaying() ? "⏸" : "▶");
+    }
+
+    private byte[] artworkBytes() {
+        if (artBitmap == null) return null;
+        try {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            artBitmap.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            byte[] bytes = out.toByteArray();
+            return bytes.length <= 512 * 1024 ? bytes : null;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     // ======================= sheet / varios =======================

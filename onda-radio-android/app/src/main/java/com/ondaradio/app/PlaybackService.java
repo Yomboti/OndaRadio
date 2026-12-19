@@ -36,6 +36,10 @@ public class PlaybackService extends MediaSessionService {
     public static final String ACTION_PLAY_STATION = "com.ondaradio.app.PLAY_STATION";
     public static final String ACTION_PLAY_URL = "com.ondaradio.app.PLAY_URL";
     public static final String ACTION_SET_EQ = "com.ondaradio.app.SET_EQ";
+    public static final String ACTION_UPDATE_METADATA = "com.ondaradio.app.UPDATE_METADATA";
+    public static final String EXTRA_MEDIA_TITLE = "media_title";
+    public static final String EXTRA_MEDIA_ARTIST = "media_artist";
+    public static final String EXTRA_MEDIA_ARTWORK = "media_artwork";
     public static final String EXTRA_EQ_ENABLED = "eq_enabled";
     public static final String EXTRA_EQ_BANDS = "eq_bands";
     public static final String EXTRA_NAME = "name";
@@ -49,6 +53,9 @@ public class PlaybackService extends MediaSessionService {
         void onError(String message);
         void onSongChanged(String title);
     }
+
+    private static volatile PlaybackService instance;
+    public static PlaybackService getInstance() { return instance; }
 
     private MediaSession session;
     private ExoPlayer player;
@@ -73,14 +80,15 @@ public class PlaybackService extends MediaSessionService {
         @Override
         public void onPlaybackStateChanged(int state) {
             CrashDiagnostics.record("player.state", "state=" + state + " playing=" + (player != null && player.isPlaying()) + " playWhenReady=" + (player != null && player.getPlayWhenReady()));
-            if (callback == null) return;
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
-            callback.onStateChanged(playing, title);
+            // Los metadatos pertenecen al servicio/sesion, no a la Activity.
+            // Deben actualizarse aunque la interfaz este detenida o destruida.
             if (state == Player.STATE_READY && player != null && player.getPlayWhenReady()) {
                 netRetries = 0;
-                updateMediaMetadata(title, "");
+                updateMediaMetadata(title, "", null);
             }
+            if (callback != null) callback.onStateChanged(playing, title);
         }
 
         @Override
@@ -135,6 +143,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
         CrashDiagnostics.record("service.onCreate", "playback service created");
         createChannel();
 
@@ -153,7 +162,11 @@ public class PlaybackService extends MediaSessionService {
         player.addListener(playerListener);
         initializeAudioEffects();
 
-        session = new MediaSession.Builder(this, player).build();
+        android.content.Intent launch = new android.content.Intent(this, MainActivity.class);
+        launch.setFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        android.app.PendingIntent sessionActivity = android.app.PendingIntent.getActivity(this, 1002, launch,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+        session = new MediaSession.Builder(this, player).setSessionActivity(sessionActivity).build();
     }
 
 
@@ -273,6 +286,9 @@ public class PlaybackService extends MediaSessionService {
                 boolean enabled = intent.getBooleanExtra(EXTRA_EQ_ENABLED, false);
                 float[] gains = intent.getFloatArrayExtra(EXTRA_EQ_BANDS);
                 applyEqualizerSettings(enabled, gains);
+            } else if (ACTION_UPDATE_METADATA.equals(action)) {
+                updateMediaMetadata(intent.getStringExtra(EXTRA_MEDIA_TITLE),
+                        intent.getStringExtra(EXTRA_MEDIA_ARTIST), intent.getByteArrayExtra(EXTRA_MEDIA_ARTWORK));
             }
         }
         return super.onStartCommand(intent, flags, startId);
@@ -350,12 +366,13 @@ public class PlaybackService extends MediaSessionService {
                 .setMediaMetadata(new MediaMetadata.Builder()
                         .setTitle(station != null && station.name != null ? station.name : "Radio")
                         .setDisplayTitle(station != null && station.name != null ? station.name : "Radio")
+                        .setArtist("En vivo · OndaRadio")
                         .build())
                 .build();
         player.setMediaItem(item);
         player.prepare();
         player.setPlayWhenReady(true);
-        updateMediaMetadata(station != null ? station.name : "", "");
+        updateMediaMetadata(station != null ? station.name : "Radio", "", null);
         // MediaSessionService administra la notificación y el estado foreground.
         // No llamar a startForeground() manualmente: el gestor interno de Media3
         // debe conocer el estado foreground para conservar el servicio al quitar
@@ -406,11 +423,34 @@ public class PlaybackService extends MediaSessionService {
         return variants;
     }
 
-    private void updateMediaMetadata(String title, String subtitle) {
-        // Media3 1.4.1: el Player no expone setMediaMetadata; el titulo
-        // visible va en el MediaItem al reproducir y en la notificacion.
-        lastMetaTitle = title;
-        lastMetaSubtitle = subtitle;
+    public void updateMediaMetadata(String title, String artist, byte[] artwork) {
+        String safeTitle = title;
+        if (safeTitle == null || safeTitle.trim().isEmpty()) {
+            safeTitle = currentStation != null ? currentStation.name : "OndaRadio";
+        }
+        String safeArtist = artist == null ? "" : artist.trim();
+        lastMetaTitle = safeTitle;
+        lastMetaSubtitle = safeArtist;
+        if (player == null || player.getCurrentMediaItem() == null) return;
+        try {
+            MediaItem currentItem = player.getCurrentMediaItem();
+            MediaMetadata.Builder metadata = new MediaMetadata.Builder()
+                    .setTitle(safeTitle)
+                    .setDisplayTitle(safeTitle)
+                    .setArtist(safeArtist.isEmpty() ? "En vivo · OndaRadio" : safeArtist);
+            if (artwork != null && artwork.length > 0 && artwork.length <= 512 * 1024) {
+                metadata.setArtworkData(artwork, 3);
+            } else if (currentItem.mediaMetadata.artworkData != null) {
+                metadata.setArtworkData(currentItem.mediaMetadata.artworkData, currentItem.mediaMetadata.artworkDataType);
+            }
+            MediaItem updated = currentItem.buildUpon().setMediaMetadata(metadata.build()).build();
+            int index = player.getCurrentMediaItemIndex();
+            if (index >= 0) player.replaceMediaItem(index, updated);
+            CrashDiagnostics.record("mediaSession.metadataUpdated", "titleLength=" + safeTitle.length()
+                    + " artistLength=" + safeArtist.length() + " artwork=" + (artwork != null && artwork.length > 0));
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("mediaSession.metadata.error", error);
+        }
     }
 
     public void notifySong(String songTitle) {
@@ -423,7 +463,7 @@ public class PlaybackService extends MediaSessionService {
         if (callback != null) callback.onSongChanged(songTitle);
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
         updateMediaMetadata(songTitle != null && !songTitle.isEmpty() ? songTitle : stationName,
-                songTitle != null && !songTitle.isEmpty() ? stationName : "");
+                songTitle != null && !songTitle.isEmpty() ? stationName : "", null);
     }
 
     private void startForegroundNotification(Station station) {
@@ -475,6 +515,7 @@ public class PlaybackService extends MediaSessionService {
             player.release();
             player = null;
         }
+        if (instance == this) instance = null;
         super.onDestroy();
     }
 }
