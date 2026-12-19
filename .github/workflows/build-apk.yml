@@ -14,7 +14,7 @@ on:
         default: false
 jobs:
   build:
-    if: ${{ inputs.final_approval == true }}
+    if: ${{ github.event_name == 'push' || inputs.final_approval == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
