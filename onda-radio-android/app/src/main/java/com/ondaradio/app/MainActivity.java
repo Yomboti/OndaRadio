@@ -198,6 +198,8 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPlayerError(PlaybackException error) {
+            CrashDiagnostics.record("activity.playerError",
+                    "code=" + error.errorCode + " name=" + error.getErrorCodeName());
             String message = "Error de reproducción: " + error.getErrorCodeName();
             if (songArtistView != null) songArtistView.setText(message);
             toast(message);
@@ -233,6 +235,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashDiagnostics.record("activity.onCreate", "savedState=" + (savedInstanceState != null));
         prefs = getSharedPreferences("ondaradio", MODE_PRIVATE);
         repo = new RadioBrowserRepository(prefs);
         repo.refreshMirrors();
@@ -331,6 +334,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        CrashDiagnostics.record("activity.onStart", "controllerConnected=" + (controller != null));
         SessionToken token = new SessionToken(this,
                 new ComponentName(this, PlaybackService.class));
         final ListenableFuture<MediaController> future =
@@ -360,6 +364,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        CrashDiagnostics.record("activity.onStop", "controllerConnected=" + (controller != null));
         if (controller != null) {
             controller.removeListener(controllerListener);
             controller = null;
@@ -373,6 +378,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        CrashDiagnostics.record("activity.onDestroy", "finishing=" + isFinishing());
         stopIcy();
         stopSongPoll();
         super.onDestroy();
@@ -705,6 +711,17 @@ public class MainActivity extends Activity {
         col.addView(favBtn);
         favBtn.setTag("favBtn");
 
+        Button diagnosticsBtn = new Button(this);
+        diagnosticsBtn.setText("Compartir diagnóstico");
+        diagnosticsBtn.setTextColor(Color.WHITE);
+        diagnosticsBtn.setBackground(roundRect(Color.rgb(52, 52, 70), 12));
+        LinearLayout.LayoutParams diagnosticsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        diagnosticsLp.setMargins(0, dp(10), 0, dp(4));
+        diagnosticsBtn.setLayoutParams(diagnosticsLp);
+        diagnosticsBtn.setOnClickListener(v -> shareDiagnostics());
+        col.addView(diagnosticsBtn);
+
         return s;
     }
 
@@ -904,6 +921,9 @@ public class MainActivity extends Activity {
         stopSongPoll();
         st = applyPreferredStream(st);
         current = st;
+        CrashDiagnostics.record("station.selected",
+                "nameLength=" + (st.name == null ? 0 : st.name.length())
+                        + " hasUuid=" + (st.uuid != null && !st.uuid.isEmpty()));
         lastHistoryKey = "";
         songTitle = "";
         songArtist = "";
@@ -1429,6 +1449,21 @@ public class MainActivity extends Activity {
         }, "station-artwork").start();
     }
 
+    private void shareDiagnostics() {
+        String report = CrashDiagnostics.readRecent();
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico OndaRadio");
+        share.putExtra(Intent.EXTRA_TEXT, report);
+        try {
+            startActivity(Intent.createChooser(share, "Compartir diagnóstico OndaRadio"));
+            CrashDiagnostics.record("diagnostics.shared", "chars=" + report.length());
+        } catch (Exception e) {
+            CrashDiagnostics.recordException("diagnostics.share.error", e);
+            toast("No se pudo abrir la opción para compartir el diagnóstico.");
+        }
+    }
+
     private void sendNowPlayingMetadata(String title, String artist, String artworkUrl) {
         if (current == null || controller == null || controller.getCurrentMediaItem() == null) return;
         Intent update = new Intent(this, PlaybackService.class);
@@ -1468,7 +1503,8 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                CrashDiagnostics.recordException("artwork.lookup.error", e);
             }
             if (art != null && !art.isEmpty()) {
                 final String fin = art;

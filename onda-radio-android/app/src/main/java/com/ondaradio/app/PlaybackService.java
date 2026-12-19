@@ -163,6 +163,12 @@ public class PlaybackService extends MediaSessionService {
         @Override
         public void onPlayerError(PlaybackException error) {
             int httpStatus = findHttpStatusCode(error);
+            CrashDiagnostics.record("player.error",
+                    "code=" + error.errorCode
+                            + " name=" + error.getErrorCodeName()
+                            + " http=" + httpStatus
+                            + " generation=" + playbackGeneration
+                            + " variant=" + variantIndex);
             String detail = httpStatus > 0 ? "HTTP " + httpStatus : errorTypeName(error);
             if (callback != null) callback.onError("Error de señal (" + detail + ")");
 
@@ -219,6 +225,20 @@ public class PlaybackService extends MediaSessionService {
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final android.os.Handler sleepHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final android.os.Handler diagnosticsHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable diagnosticsHeartbeat = new Runnable() {
+        @Override public void run() {
+            if (player != null) {
+                CrashDiagnostics.record("service.heartbeat",
+                        "playing=" + player.isPlaying()
+                                + " state=" + player.getPlaybackState()
+                                + " playWhenReady=" + player.getPlayWhenReady()
+                                + " stationSelected=" + (currentStation != null)
+                                + " generation=" + playbackGeneration);
+                diagnosticsHandler.postDelayed(this, 60_000L);
+            }
+        }
+    };
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private Runnable sleepTimerRunnable;
@@ -312,6 +332,8 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onCreate() {
         super.onCreate();
+        CrashDiagnostics.record("service.onCreate", "pid=" + android.os.Process.myPid());
+        diagnosticsHandler.postDelayed(diagnosticsHeartbeat, 60_000L);
         createChannel();
         setMediaNotificationProvider(new OndaNotificationProvider());
 
@@ -685,6 +707,9 @@ public class PlaybackService extends MediaSessionService {
 
     public void playStation(Station station, List<Station> variantList) {
         if (station == null || !station.isMusic() || station.effectiveUrl().isEmpty()) return;
+        CrashDiagnostics.record("service.stationSelected",
+                "nameLength=" + (station.name == null ? 0 : station.name.length())
+                        + " variants=" + (variantList == null ? 0 : variantList.size()));
 
         // Invalida reintentos/saltos demorados de la emisora anterior.
         playbackGeneration++;
@@ -1031,6 +1056,10 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        CrashDiagnostics.record("service.onDestroy",
+                "playerPresent=" + (player != null)
+                        + " playing=" + (player != null && player.isPlaying()));
+        diagnosticsHandler.removeCallbacksAndMessages(null);
         stopServiceIcyReader();
         stopServiceMetadataPoller();
         handler.removeCallbacksAndMessages(null);
