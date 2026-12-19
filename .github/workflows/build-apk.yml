@@ -1,4 +1,5 @@
 name: Build OndaRadio APK
+# CI verification branch for persistent diagnostics, Release inclusion and regression tests
 on:
   push:
     paths:
