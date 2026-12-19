@@ -128,7 +128,10 @@ public class RadioBrowserRepository {
         try {
             Request req = new Request.Builder().url(url).header("User-Agent", "OndaRadio/1.0").build();
             call = http.newCall(req);
-            if (activeCall != null) activeCall.set(call);
+            if (activeCall != null) {
+                activeCall.set(call);
+                if (Thread.currentThread().isInterrupted()) call.cancel();
+            }
             try (Response r = call.execute()) {
                 if (!r.isSuccessful() || r.body() == null) return null;
                 return r.body().string();
