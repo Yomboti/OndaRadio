@@ -371,7 +371,7 @@ public class PlaybackService extends MediaSessionService {
         player.setMediaItem(item);
         player.prepare();
         player.setPlayWhenReady(true);
-        updateMediaMetadata(station != null ? station.name : "", "");
+        updateMediaMetadata(station != null ? station.name : "Radio", "", null);
         // MediaSessionService administra la notificación y el estado foreground.
         // No llamar a startForeground() manualmente: el gestor interno de Media3
         // debe conocer el estado foreground para conservar el servicio al quitar
@@ -462,7 +462,7 @@ public class PlaybackService extends MediaSessionService {
         if (callback != null) callback.onSongChanged(songTitle);
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
         updateMediaMetadata(songTitle != null && !songTitle.isEmpty() ? songTitle : stationName,
-                songTitle != null && !songTitle.isEmpty() ? stationName : "");
+                songTitle != null && !songTitle.isEmpty() ? stationName : "", null);
     }
 
     private void startForegroundNotification(Station station) {
