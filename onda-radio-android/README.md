@@ -66,3 +66,6 @@ El sondeo de respaldo para SomaFM, Radio Paradise, laut.fm, Icecast y SHOUTcast 
 
 
 La UI también conserva la fuente real de cada título (ICY, API o status) en los extras de `MediaMetadata`; así no etiqueta como ICY los resultados del respaldo HTTP. El código antiguo de sondeo HTTP de `MainActivity` se retiró, dejando únicamente puntos de coordinación sin hilos de red.
+
+
+La rama de auditoría `work/ondaradio-audit-2026-12-18` ejecuta automáticamente el workflow Android en cada push para comprobar JUnit y generar el APK debug. Las ejecuciones manuales siguen disponibles y requieren marcar la aprobación.
