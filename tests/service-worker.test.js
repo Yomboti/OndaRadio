@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 
 test("Service Worker shell version advances when the web shell changes", () => {
-  assert.match(sw, /const CACHE_NAME = "ondaradio-shell-v11"/);
+  assert.match(sw, /const CACHE_NAME = "ondaradio-shell-v12"/);
 });
 
 test("every local JavaScript module loaded by the page is precached", () => {
