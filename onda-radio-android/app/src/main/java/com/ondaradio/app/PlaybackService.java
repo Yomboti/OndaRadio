@@ -893,8 +893,8 @@ public class PlaybackService extends MediaSessionService {
                     currentStation == expectedStation, expectedUrl,
                     currentStation != null ? currentStation.effectiveUrl() : null)) return;
             // El sondeo HTTP es respaldo: no debe sobrescribir ICY reciente del mismo flujo.
-            long icyAge = android.os.SystemClock.elapsedRealtime() - lastIcyMetadataAtMs;
-            if (lastIcyMetadataAtMs > 0L && icyAge < 45_000L) return;
+            if (!MetadataRequestGuard.shouldAcceptHttpFallback(lastIcyMetadataAtMs,
+                    android.os.SystemClock.elapsedRealtime(), 45_000L)) return;
             notifySong(title, expectedStation.name, expectedStation.favicon);
         }));
         serviceMetadataPoller.start();
