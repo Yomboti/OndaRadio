@@ -1,7 +1,10 @@
 name: Build OndaRadio APK
 on:
-  # La compilación está autorizada durante el desarrollo cuando aporte valor.
-  # Mantener ejecución manual y confirmación explícita para respetar los límites de Actions.
+  # Compilar cada actualización de la rama de auditoría autorizada por el usuario.
+  push:
+    branches:
+      - work/ondaradio-audit-2026-12-18
+  # Las compilaciones manuales siguen requiriendo confirmación explícita.
   workflow_dispatch:
     inputs:
       final_approval:
