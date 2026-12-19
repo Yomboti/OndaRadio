@@ -153,7 +153,11 @@ public class MainActivity extends Activity {
         public void onServiceConnected(ComponentName name, IBinder binder) {
             serviceBound = true;
             service = PlaybackService.getInstance();
-            if (service != null) service.setCallback(serviceCallback);
+            if (service != null) {
+                service.setCallback(serviceCallback);
+                current = service.currentStation();
+                if (current != null && stNameView != null) stNameView.setText("📻 " + current.name);
+            }
             updateMiniPlayer();
         }
 
