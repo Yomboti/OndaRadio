@@ -80,14 +80,15 @@ public class PlaybackService extends MediaSessionService {
         @Override
         public void onPlaybackStateChanged(int state) {
             CrashDiagnostics.record("player.state", "state=" + state + " playing=" + (player != null && player.isPlaying()) + " playWhenReady=" + (player != null && player.getPlayWhenReady()));
-            if (callback == null) return;
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
-            callback.onStateChanged(playing, title);
+            // Los metadatos pertenecen al servicio/sesion, no a la Activity.
+            // Deben actualizarse aunque la interfaz este detenida o destruida.
             if (state == Player.STATE_READY && player != null && player.getPlayWhenReady()) {
                 netRetries = 0;
-                updateMediaMetadata(title, "");
+                updateMediaMetadata(title, "", null);
             }
+            if (callback != null) callback.onStateChanged(playing, title);
         }
 
         @Override
