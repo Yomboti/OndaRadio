@@ -474,10 +474,4 @@ public class PlaybackService extends MediaSessionService {
         }
         super.onDestroy();
     }
-
-    @Override
-    public void onTaskRemoved(Intent rootIntent) {
-        // seguir sonando con la app cerrada (como un reproductor)
-        super.onTaskRemoved(rootIntent);
-    }
 }
