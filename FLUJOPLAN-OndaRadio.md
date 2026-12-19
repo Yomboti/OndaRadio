@@ -582,3 +582,15 @@ La aplicación Android fue reportada por el usuario como funcionando bien hasta 
 - La fuente del título se conserva en `MediaMetadata.extras` y la UI diferencia ICY/API/status.
 - Al saltar a otra variante se reinicia la ventana de frescura ICY, para que un título de la señal anterior no bloquee el respaldo HTTP de la nueva.
 - Confirmación de API: Media3 expone `MediaMetadata.Builder.setExtras(Bundle)` y `MediaMetadata.extras`; documentación oficial consultada. Aún falta compilar contra la dependencia fijada 1.4.1 y ejecutar JUnit.
+
+
+### Correcciones y ajuste de CI — 19-12-2026
+
+- La primera compilación reveló una referencia obsoleta a `metadataPollGeneration` en `MainActivity.applySong`; eliminada junto con los overloads exclusivos del sondeo antiguo.
+- Se revisó el código original previo a la migración para conservar el comportamiento de consulta de SomaFM, Radio Paradise, laut.fm, Icecast y SHOUTcast.
+- Se detectó que `IcyReader` invocaba `notifySong` desde su hilo de red. Los callbacks ICY y de bitrate se trasladaron al looper del servicio y se revalidan al ejecutarse.
+- Al cambiar de variante se restablece la fuente de metadata a ICY antes de empezar el siguiente flujo.
+- Una compilación posterior alcanzó la fase de resolución de dependencias, pero Maven Central respondió HTTP 429. Se añadió el espejo GCS de Maven Central delante de `mavenCentral()` en plugin y dependency repositories, manteniendo Google Maven y Maven Central.
+- Se agregó concurrencia de CI para mantener una única compilación APK activa y se retiró el push de la rama Android del workflow web, separando ambas comprobaciones.
+- Commits recientes: `305736b` (referencia obsoleta), `3ca5191` (callbacks ICY en hilo correcto), `ccdbaa3` (mirror Maven), `5b7d732` (serialización de build), `133a9be` (separación web/Android).
+- **Pendiente:** resultado verde de JUnit + APK en el HEAD actual `133a9be`, artefacto verificable e instalación/prueba física en Xiaomi.
