@@ -131,6 +131,10 @@ function rbIsPlaying(){ const a=rbActiveEl(); return a&&!a.paused&&!a.ended&&a.r
 function rbSyncUi46(playing){
   try{
     $("#playBtn").textContent=playing?"⏸":"▶"; $("#miniPlay").textContent=playing?"⏸":"▶";
+    $("#playBtn").classList.toggle("is-playing", !!playing);
+    $("#miniPlay").classList.toggle("is-playing", !!playing);
+    $("#playBtn").setAttribute("aria-label",playing?"Pausar":"Reproducir");
+    $("#miniPlay").setAttribute("aria-label",playing?"Pausar":"Reproducir");
     document.body.classList.toggle("playing-eq", !!playing);
     const c=document.querySelector(".st.live"); if(c) c.classList.toggle("playing-eq", !!playing);
   }catch(e){}
