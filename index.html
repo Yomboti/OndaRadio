@@ -375,6 +375,87 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
 #pwaInstallBtn{margin-top:8px;padding:10px 15px;border-radius:12px;background:linear-gradient(135deg,var(--vio),var(--pink));color:white;font-weight:800;border:0}
 @media(max-width:480px){.network-status{font-size:10px;padding:2px 6px;margin-left:4px}.meta-actions{gap:5px}#retryBtn{padding:8px 9px}}
 
+
+/* Catálogo renovado: estética de radio clásica, filtros legibles y tarjetas con identidad */
+.filter-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px 7px;color:var(--txt);font-size:13px;font-weight:800;letter-spacing:.02em}
+.filter-heading small{color:var(--dim);font-size:11px;font-weight:500;letter-spacing:0}
+.frow{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.filter-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--dim);font-size:11px;font-weight:750}
+.filter-field select{width:100%;min-width:0;min-height:44px;padding:10px 9px;border-radius:12px;background:#171528;border:1px solid rgba(255,255,255,.14);color:var(--txt);font-size:13px;font-weight:650;outline:none}
+.filter-field select:focus-visible{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(34,211,238,.16)}
+#genreChips{padding-top:7px;padding-bottom:8px}
+#genreChips .chip{background:#171528;border-color:rgba(255,255,255,.1);font-weight:650}
+#genreChips .chip.on{background:linear-gradient(135deg,#6d28d9,#be185d);box-shadow:0 5px 16px rgba(124,58,237,.22)}
+.grid{gap:11px}
+.st{position:relative;min-height:112px;padding:13px 12px;background:linear-gradient(145deg,rgba(36,31,66,.94),rgba(18,17,32,.98));border:1px solid rgba(255,255,255,.1);border-radius:18px;gap:12px;align-items:center;box-shadow:0 5px 18px rgba(0,0,0,.16)}
+.st:before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(var(--cyan),var(--vio));opacity:.65}
+.st.live{background:linear-gradient(145deg,rgba(65,28,86,.98),rgba(29,18,49,.98));border-color:rgba(255,45,120,.65);box-shadow:0 0 0 1px rgba(255,45,120,.16),0 10px 28px rgba(255,45,120,.12)}
+.station-art{position:relative;width:68px;height:68px;flex:none;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#31245b,#17152b);border:1px solid rgba(255,255,255,.12);box-shadow:0 5px 14px rgba(0,0,0,.28)}
+.station-art img{display:block;width:100%;height:100%;border-radius:0;object-fit:cover;background:transparent}
+.station-art .fb{position:absolute;inset:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;font-size:27px;background:linear-gradient(145deg,#31245b,#17152b)}
+.station-art:after{content:"♫";position:absolute;right:4px;bottom:3px;width:20px;height:20px;display:grid;place-items:center;border-radius:7px;background:rgba(8,7,17,.76);color:#fff;font-size:12px;pointer-events:none}
+.st .inf{align-self:center}
+.st .nm{font-size:15px;line-height:1.25;letter-spacing:.01em}
+.st .sb{font-size:11.5px;margin-top:4px;color:#c0badb}
+.st .badges{gap:5px;margin-top:7px}
+.st .bdg{padding:4px 7px;font-size:10px;letter-spacing:.015em;border:1px solid rgba(255,255,255,.06)}
+.st .fav{position:relative;z-index:1;min-width:42px;min-height:42px;border-radius:13px;background:rgba(255,255,255,.045);font-size:19px}
+.st .fav.on{background:rgba(255,45,120,.12)}
+@media(max-width:700px){.frow{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-field select{min-height:43px}.filter-heading small{font-size:10px}}
+@media(max-width:380px){.station-art{width:58px;height:58px}.st{gap:9px;padding:11px 9px}.st .nm{font-size:14px}.st .fav{min-width:38px;min-height:40px}.filter-field select{font-size:12px;padding:9px 7px}}
+@media(min-width:900px){.st{min-height:120px;padding:15px}.station-art{width:72px;height:72px}}
+
+
+/* Controles premium: jerarquía visual de reproductor Hi-Fi, no apariencia de teclado */
+button,a,.chip,.qbtn{ -webkit-tap-highlight-color:transparent }
+button{font-family:inherit;cursor:pointer;transition:transform .16s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease}
+button:focus-visible,a:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
+.controls{gap:clamp(18px,5vw,34px);margin:22px 0 8px}
+.controls .cbtn{position:relative;width:58px;height:58px;border-radius:50%;font-size:0;color:#e8e4ff;background:radial-gradient(circle at 32% 24%,#383251 0%,#211d37 58%,#171426 100%);border:1px solid rgba(210,198,255,.2);box-shadow:inset 0 1px 1px rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.3)}
+.controls .cbtn:before{display:block;font-size:23px;line-height:1;font-weight:700;text-shadow:0 1px 5px rgba(0,0,0,.35)}
+.controls #prevBtn:before{content:"|◀";font-size:19px;letter-spacing:-3px;padding-right:4px}
+.controls #nextBtn:before{content:"▶|";font-size:19px;letter-spacing:-3px;padding-left:4px}
+.controls .cbtn:active{transform:scale(.92);filter:brightness(1.2)}
+.controls .play{width:82px;height:82px;font-size:0;color:white;border:1px solid rgba(255,255,255,.35);background:radial-gradient(circle at 32% 22%,#f472b6 0%,#e11d72 45%,#9d174d 100%);box-shadow:inset 0 2px 2px rgba(255,255,255,.3),inset 0 -5px 12px rgba(72,8,43,.25),0 12px 30px rgba(225,29,114,.38),0 0 0 7px rgba(225,29,114,.08)}
+.controls .play:before{content:"";width:0;height:0;border-top:13px solid transparent;border-bottom:13px solid transparent;border-left:19px solid white;margin-left:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+.controls .play.is-playing:before{width:17px;height:24px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 5px,transparent 5px 12px,#fff 12px 17px);clip-path:none}
+.controls .play:active{transform:scale(.94);box-shadow:inset 0 2px 2px rgba(255,255,255,.3),0 6px 18px rgba(225,29,114,.35)}
+#mini .pp{width:52px;height:52px;border:1px solid rgba(255,255,255,.32);background:radial-gradient(circle at 30% 22%,#f472b6,#e11d72 58%,#9d174d);box-shadow:inset 0 1px 2px rgba(255,255,255,.3),0 6px 16px rgba(225,29,114,.3);font-size:0;position:relative}
+#mini .pp:before{content:"";width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid white;margin-left:3px}
+#mini .pp.is-playing:before{width:12px;height:16px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 4px,transparent 4px 8px,#fff 8px 12px)}
+.iconrow{gap:14px;margin-top:18px}
+.iconrow button,.art-top-btn,.like-btn{width:48px;height:48px;border-radius:17px;background:linear-gradient(150deg,rgba(55,48,83,.95),rgba(27,24,46,.98));border:1px solid rgba(218,207,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 14px rgba(0,0,0,.18);font-size:19px;color:#e9e4ff}
+.iconrow button:active,.art-top-btn:active,.like-btn:active{transform:scale(.93)}
+.iconrow button.on{background:linear-gradient(145deg,#7138c9,#b51d72);box-shadow:0 6px 18px rgba(159,45,190,.24)}
+.art-top{display:flex;align-items:center;gap:12px}
+.art-top .art-top-sp{flex:1}
+#sheet .x,.menu-btn{width:46px;height:46px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#302a49,#1b1830);border:1px solid rgba(218,207,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 5px 15px rgba(0,0,0,.2);color:#f1edff}
+#dotsBtn{font-size:27px;line-height:1}
+#volRow{max-width:420px;margin:17px auto 2px;padding:11px 15px;border:1px solid rgba(218,207,255,.12);border-radius:18px;background:linear-gradient(145deg,rgba(44,38,67,.82),rgba(20,18,34,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.volrow span{font-size:16px;opacity:.9}
+.volrow input{appearance:none;-webkit-appearance:none;height:5px;border-radius:99px;background:linear-gradient(90deg,#a855f7,#ec4899);outline:none}
+.volrow input::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;background:linear-gradient(145deg,#fff,#d9d2ee);border:3px solid #b44cce;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.volrow input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#f7f3ff;border:3px solid #b44cce;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#qualityRow{max-width:440px;margin:13px auto 0}
+.qbtns{gap:8px}
+.qbtn{min-height:43px;border-radius:13px;background:linear-gradient(145deg,#27223d,#191629);border:1px solid rgba(218,207,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);font-size:12px;letter-spacing:.02em}
+.qbtn.on{background:linear-gradient(135deg,#6d35bd,#b51d72);border-color:rgba(255,255,255,.22);box-shadow:0 5px 15px rgba(137,50,181,.24),inset 0 1px 0 rgba(255,255,255,.18)}
+.pills span{background:rgba(19,16,34,.82);border-color:rgba(218,207,255,.14);padding:7px 13px;letter-spacing:.03em}
+#dotsMenu button,.dlgrid a,.dlgrid button,.eq-actions button,#eqPresets button,.botrow button,.songsearch button{border-radius:15px;border:1px solid rgba(218,207,255,.13);background:linear-gradient(145deg,#292440,#1a172b);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:transform .15s,filter .15s,box-shadow .15s}
+#dotsMenu button:active,.dlgrid a:active,.dlgrid button:active,.eq-actions button:active,#eqPresets button:active,.botrow button:active,.songsearch button:active{transform:scale(.98);filter:brightness(1.15)}
+#dotsMenu button{min-height:58px;padding:13px 14px}
+.dlgrid a.tg{background:linear-gradient(135deg,#229ed9,#176a9f);border-color:rgba(255,255,255,.2)}
+.eq-actions button.warn{background:linear-gradient(145deg,#49351a,#2b2012);border-color:rgba(251,191,36,.22)}
+#eqPresets button.on{background:linear-gradient(135deg,#42351a,#252014);border-color:#c6ff4d;box-shadow:0 0 14px rgba(198,255,77,.12)}
+/* Diales Hi-Fi: aro, profundidad y valor legible alrededor del control dibujado */
+.dial{position:relative;width:clamp(136px,38vw,168px);padding:12px 10px 13px;border-radius:22px;background:linear-gradient(155deg,rgba(47,42,68,.96),rgba(19,18,31,.98));border:1px solid rgba(218,207,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 9px 22px rgba(0,0,0,.2)}
+.dial canvas{width:116px;height:116px;max-width:100%;display:block;margin:0 auto;filter:drop-shadow(0 5px 8px rgba(0,0,0,.3))}
+.dial .dl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#c9c2e2;margin-top:7px}
+.dial .dv{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff;margin-top:3px}
+.knobs{gap:12px;align-items:stretch;padding:16px 2px 6px}
+@media(max-width:380px){.controls{gap:18px}.controls .cbtn{width:52px;height:52px}.controls .play{width:74px;height:74px}.iconrow{gap:9px}.iconrow button{width:44px;height:44px;border-radius:15px}.dial{width:calc(50% - 8px);padding:9px 6px 11px}.dial canvas{width:104px;height:104px}}
+@media(prefers-reduced-motion:reduce){button,a{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -391,11 +472,12 @@ header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
   <form class="searchbox" id="searchForm"><input id="q" type="search" placeholder="Busca una emisora… ej: salsa, Radio Paradise" autocomplete="off"><button type="submit">Buscar</button></form>
   <div id="catalogTools">
   <div class="chips" id="genreChips" data-zid="genres"></div>
+  <div class="filter-heading"><span>Filtrar emisoras</span><small>Combina país, calidad y formato</small></div>
   <div class="frow">
-    <select id="countrySel" data-zid="country" aria-label="País"><option value="">🌍 Todos los países</option></select>
-    <select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">256 kbps (246–266)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="64">64 kbps (54–74)</option></select>
-    <select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">🎵 MP3 / AAC / todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select>
-    <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
+    <label class="filter-field"><span>🌍 País</span><select id="countrySel" data-zid="country" aria-label="País"><option value="">Todos los países</option></select></label>
+    <label class="filter-field"><span>🔊 Calidad</span><select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">Cualquier calidad</option><option value="256">256 kbps (246–266)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="64">64 kbps (54–74)</option></select></label>
+    <label class="filter-field"><span>🎵 Formato</span><select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">Todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select></label>
+    <label class="filter-field"><span>↕ Ordenar</span><select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">Más votadas</option><option value="clickcount">Más escuchadas</option><option value="bitrate">Mayor calidad</option><option value="name">Nombre A–Z</option></select></label>
   </div>
   </div>
   <div class="meta"><span id="count">Cargando emisoras…</span><div class="meta-actions"><button id="retryBtn" type="button" hidden>↻ Reintentar</button><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div></div>

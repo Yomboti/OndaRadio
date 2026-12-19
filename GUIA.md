@@ -590,3 +590,22 @@ Commit validado: \`73af4bff7f613acec1c21fa45ddc67f22cc5d746\`.
 - Falta revisión visual final en el móvil y escritorio.
 - No se publicó GitHub Pages, no se tocó \`main\` y no se compiló APK. Publicar requiere autorización explícita.
 
+## Renovación visual del catálogo web — 19-12-2026
+
+Rama: `feat/web-poweramp-catalog-refresh-20261219`. PR hacia `web-release`: https://github.com/Yomboti/OndaRadio/pull/9 .
+
+- Los filtros del catálogo ahora tienen rótulos persistentes y claros: país, calidad, formato y orden. Se pueden combinar.
+- Las tarjetas de emisoras muestran logo/fallback, bandera y país, etiquetas de género, codec y bitrate; se mejora la jerarquía visual y el ajuste en móvil.
+- Se excluyen India (`IN`), Corea del Sur (`KR`) y Corea del Norte (`KP`) tanto del catálogo como del selector de países. La comprobación usa país/código, no idioma; no elimina otros países.
+- La política musical existente sigue filtrando noticias, deportes, religión y contenido hablado. El motor de reproducción y las URLs de audio no se modificaron.
+- Service Worker sube a `ondaradio-shell-v12` para renovar los recursos PWA.
+
+Estado de validación al abrir el PR: cambios guardados en la rama y PR abierto; no se observó aún ninguna ejecución CI asociada al último commit. No declarar publicado ni probado físicamente. Pendiente CI (tests/build/Chromium) y revisión en Chrome Android y escritorio. La reproducción real debe volver a comprobarse en el dispositivo después de publicar, aunque el motor no se haya modificado.
+
+
+### Rediseño de controles Hi-Fi — 19-12-2026
+
+- Se rediseñó la botonera principal: anterior/siguiente discretos y botón central de reproducción destacado, con volumen y selección de calidad en paneles más refinados.
+- Se actualizaron mini reproductor, accesos rápidos, menú de tres puntos, botones de EQ, presets y diales de tono/balance/volumen para un acabado consistente y no similar a un teclado.
+- El estado reproducir/pausar se sincroniza con clases visuales y etiquetas accesibles en los dos botones de reproducción.
+- Cambios incluidos en el PR #9. Pendiente CI y revisión visual/funcional en navegador real; no afirmar validación física ni publicación.
