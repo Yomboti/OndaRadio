@@ -70,7 +70,13 @@ function releaseMedia46(){
   try{ audio.onerror=null; audio.onplaying=null; audio.onwaiting=null; audio.pause(); audio.removeAttribute("src"); try{audio.load()}catch(e){} }catch(e){}
 }
 function categorize46(code){ return window.OndaPlaybackRecovery.categorizeMediaError(code); }
-function categorizePlay46(err){ return window.OndaPlaybackRecovery.categorizePlayError(err); }
+function categorizePlay46(err){
+  /* Paso48-web: AbortError = play() interrumpido por nuestro propio load()/pause() al cambiar de modo.
+     No es un fallo de red: se etiqueta "abortada" y failStep46 lo ignora (el intento vigente ya manda).
+     La clasificacion pura en playback-recovery.js no se toca (sus pruebas la fijan como "red"). */
+  if(err&&err.name==="AbortError") return "abortada";
+  return window.OndaPlaybackRecovery.categorizePlayError(err);
+}
 function isNetDetail46(d){ return window.OndaPlaybackRecovery.isNetworkFailure(d); }
 function rbModesFor46(st){
   /* La política pura de modos vive en playback-recovery.js; no se inventan hosts. */
