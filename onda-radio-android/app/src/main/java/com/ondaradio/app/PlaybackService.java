@@ -866,7 +866,7 @@ public class PlaybackService extends MediaSessionService {
                         currentStation == expectedStation, expectedUrl,
                         currentStation != null ? currentStation.effectiveUrl() : null)) return;
                 lastIcyMetadataAtMs = android.os.SystemClock.elapsedRealtime();
-                notifySong(title, expectedStation.name, expectedStation.favicon);
+                notifySong(title, expectedStation.name, expectedStation.favicon, source);
             }
 
             @Override public void onStreamInfo(String name, String genre, int bitrate) {
