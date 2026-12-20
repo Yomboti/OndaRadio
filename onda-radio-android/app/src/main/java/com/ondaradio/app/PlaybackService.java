@@ -7,7 +7,9 @@ import android.app.PendingIntent;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.media.audiofx.DynamicsProcessing;
+import android.os.Binder;
 import android.os.Build;
+import android.os.IBinder;
 import android.os.Bundle;
 
 import androidx.core.app.NotificationCompat;
@@ -43,6 +45,18 @@ public class PlaybackService extends MediaSessionService {
     public static final String EXTRA_UUID = "uuid";
     public static final String EXTRA_HLS = "hls";
     public static final String EXTRA_VARIANTS = "variants";
+
+    /** Binder local: permite enlazar la Activity y recibir callbacks reales. */
+    public class LocalBinder extends Binder {
+        public PlaybackService getService() { return PlaybackService.this; }
+    }
+
+    private final LocalBinder binder = new LocalBinder();
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return binder;
+    }
 
     public interface Callback {
         void onStateChanged(boolean playing, String title);
@@ -478,3 +492,4 @@ public class PlaybackService extends MediaSessionService {
         super.onDestroy();
     }
 }
+

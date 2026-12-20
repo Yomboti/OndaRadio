@@ -21,3 +21,4 @@ public class CrashDiagnosticsTest {
         assertEquals("", CrashDiagnostics.sanitize(null));
     }
 }
+

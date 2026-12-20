@@ -21,9 +21,6 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -31,8 +28,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
-import android.widget.Spinner;
+import android.widget.HorizontalScrollView;
+import android.widget.PopupMenu;
+import android.Manifest;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.view.MotionEvent;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -54,7 +57,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * OndaRadio Android (Paso 48+): misma interfaz probada en la web, motor nativo.
@@ -89,7 +91,7 @@ public class MainActivity extends Activity {
     private String countryName = "";
     private boolean onlyFavs = false;
     private String query = "";
-    private volatile Station current;
+    private Station current;
     private List<Station> siblingList = null;
     private String songTitle = "";
     private String songArtist = "";
@@ -104,8 +106,7 @@ public class MainActivity extends Activity {
     private PlaybackService service;
     private boolean serviceBound = false;
     private IcyReader icyReader;
-    private volatile Thread songPollThread;
-    private final AtomicReference<okhttp3.Call> songPollCall = new AtomicReference<>();
+    private Thread songPollThread;
 
     // vistas lista
     private EditText searchInput;
@@ -113,8 +114,13 @@ public class MainActivity extends Activity {
     private StationAdapter adapter;
     private TextView countText;
     private ProgressBar loadingBar;
-    private Spinner genreSpinner;
-    private Spinner sortSpinner;
+    private int sortMode = 1;
+    private LinearLayout genreChipRow;
+    private final java.util.List<TextView> genreChips = new ArrayList<>();
+    private TextView sortChip;
+    private boolean onlyHistory = false;
+    private final java.util.List<Station> historyList = new ArrayList<>();
+    private final java.util.List<String> diagLines = new ArrayList<>();
 
     // vistas reproductor
     private FrameLayout sheet;
@@ -123,37 +129,40 @@ public class MainActivity extends Activity {
     private TextView songArtistView;
     private TextView songSrcView;
     private TextView stNameView;
-    private Button playBtn;
-    private Button prevBtn;
-    private Button nextBtn;
-    private SeekBar volBar;
+    private RoundControlView playControl;
+    private RoundControlView miniPlayControl;
+    private RoundControlView prevControl;
+    private RoundControlView nextControl;
+    private VolumeSliderView volSlider;
     private LinearLayout qualityRow;
     private TextView pillCur;
+    private LinearLayout miniBar;
+    private ImageView miniArtView;
+    private TextView miniTitleView;
+    private TextView miniSubView;
     private long playStartAt = 0;
     private Runnable pillTicker;
     private boolean sheetOpen = false;
     private Bitmap artBitmap;
 
-    private static final int MAX_ART_BYTES = 4 * 1024 * 1024;
-    private static final android.util.LruCache<String, Bitmap> artCache =
-            new android.util.LruCache<String, Bitmap>(16 * 1024) {
-                @Override protected int sizeOf(String key, Bitmap value) {
-                    return Math.max(1, value.getAllocationByteCount() / 1024);
-    /* Paso57: logos que ya fallaron (host caido/timeout) se recuerdan para no reintentar en cada scroll; el diagnostico no se inunda. */
+    private static final Map<String, Bitmap> artCache = new HashMap<>();
+    /* Paso57: logos que ya fallaron se recuerdan; un solo hilo por logo; el diagnostico no se inunda. */
     private static final java.util.Set<String> artFailed = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private static final java.util.Set<String> artInFlight = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
-                }
-            };
+    private volatile String wantedArt = ""; /* Paso56: caratula pedida; descargas viejas no pintan */
     private static final Map<String, String> resolvedCache = new HashMap<>();
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder binder) {
-            // El servicio se usa via intents + callback estatico simple:
             serviceBound = true;
-            if (service != null) {
-                service.setCallback(serviceCallback);
-            }
+            try {
+                if (binder instanceof PlaybackService.LocalBinder) {
+                    service = ((PlaybackService.LocalBinder) binder).getService();
+                    service.setCallback(serviceCallback);
+                    diag("Servicio enlazado");
+                }
+            } catch (Exception ignored) {}
         }
 
         @Override
@@ -167,7 +176,9 @@ public class MainActivity extends Activity {
         @Override
         public void onStateChanged(boolean playing, String title) {
             ui.post(() -> {
-                if (playBtn != null) playBtn.setText(playing ? "⏸" : "▶");
+                setPlayIcons(playing);
+                diag("Estado: " + (playing ? "reproduciendo" : "pausado"));
+                updateMiniPlayIcon();
                 if (playing) playStartAt = System.currentTimeMillis();
             });
         }
@@ -175,6 +186,8 @@ public class MainActivity extends Activity {
         @Override
         public void onError(String message) {
             ui.post(() -> {
+                diag("Error: " + message);
+                CrashDiagnostics.record("player.error.ui", CrashDiagnostics.sanitize(message));
                 if (songArtistView != null) songArtistView.setText(message);
                 toast(message);
             });
@@ -191,7 +204,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        CrashDiagnostics.record("activity.onCreate", "main activity created");
         prefs = getSharedPreferences("ondaradio", MODE_PRIVATE);
         repo = new RadioBrowserRepository(prefs);
         repo.refreshMirrors();
@@ -199,42 +211,22 @@ public class MainActivity extends Activity {
         loadFavs();
 
         buildUi();
+        CrashDiagnostics.record("activity.onCreate", "main activity created");
+        loadHistory();
         loadStations();
 
-        // arrancar el servicio (media session) en segundo plano
-        Intent svc = new Intent(this, PlaybackService.class);
-        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-        else startService(svc);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            try { requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001); } catch (Exception ignored) {}
+        }
+        // Solo enlazar: el servicio pasa a primer plano al reproducir de verdad
+        // (sendPlay), no al abrir la app vacio.
         bindService(new Intent(this, PlaybackService.class), serviceConnection, Context.BIND_AUTO_CREATE);
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        CrashDiagnostics.record("activity.onStart", "main activity visible");
-    }
-
-    @Override
-    protected void onStop() {
-        CrashDiagnostics.record("activity.onStop", "main activity not visible");
-        super.onStop();
-    }
-
-    @Override
-    public void onTrimMemory(int level) {
-        super.onTrimMemory(level);
-        CrashDiagnostics.record("activity.onTrimMemory", "level=" + level);
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            synchronized (artCache) { artCache.evictAll(); }
-            CrashDiagnostics.record("artwork.cacheEvicted", "level=" + level);
-        }
-    }
-
-    @Override
     protected void onDestroy() {
-        CrashDiagnostics.record("activity.onDestroy", "finishing=" + isFinishing());
         stopIcy();
-        stopSongPoll();
+        if (songPollThread != null) songPollThread.interrupt();
         try { unbindService(serviceConnection); } catch (Exception ignored) {}
         super.onDestroy();
     }
@@ -253,28 +245,47 @@ public class MainActivity extends Activity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(11, 10, 20));
+        root.setBackground(gradientBg(Color.rgb(17, 13, 32), Color.rgb(11, 10, 20)));
         FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         root.setLayoutParams(rootLp);
 
-        Button settingsButton = new Button(this);
-        settingsButton.setText("⚙ Ajustes");
-        settingsButton.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        settingsLp.setMargins(dp(12), dp(6), dp(12), dp(2));
-        root.addView(settingsButton, settingsLp);
+        // cabecera + buscador integrado (sin controles nativos)
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(16), dp(16), dp(2));
+        TextView appTitle = new TextView(this);
+        appTitle.setText("OndaRadio");
+        appTitle.setTextColor(Color.WHITE);
+        appTitle.setTextSize(26);
+        appTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        header.addView(appTitle);
+        TextView appSub = new TextView(this);
+        appSub.setText("Radio musical · por país, género y calidad");
+        appSub.setTextColor(Color.rgb(170,165,200));
+        appSub.setTextSize(12);
+        header.addView(appSub);
+        root.addView(header);
 
-        // buscador
+        FrameLayout searchPill = new FrameLayout(this);
+        searchPill.setBackground(roundRect(Color.rgb(34,31,52), 999));
+        searchPill.setPadding(dp(14), 0, dp(14), 0);
+        TextView searchIcon = new TextView(this);
+        searchIcon.setText("🔍");
+        searchIcon.setTextSize(16);
+        FrameLayout.LayoutParams siconLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        siconLp.gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT;
+        searchIcon.setLayoutParams(siconLp);
+        searchPill.addView(searchIcon);
+
         searchInput = new EditText(this);
         searchInput.setHint("Buscar emisora…");
         searchInput.setTextColor(Color.WHITE);
         searchInput.setHintTextColor(Color.rgb(150, 150, 170));
-        searchInput.setBackground(roundRect(Color.rgb(28, 28, 38), 14));
-        searchInput.setPadding(dp(14), dp(10), dp(14), dp(10));
+        searchInput.setBackgroundColor(Color.TRANSPARENT);
+        searchInput.setPadding(dp(34), dp(12), dp(8), dp(12));
         searchInput.setSingleLine(true);
-        LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        siLp.setMargins(dp(12), dp(12), dp(12), dp(6));
+        FrameLayout.LayoutParams siLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         searchInput.setLayoutParams(siLp);
         searchInput.addTextChangedListener(new TextWatcher() {
             private Handler deb = new Handler(Looper.getMainLooper());
@@ -288,40 +299,71 @@ public class MainActivity extends Activity {
                 deb.postDelayed(run, 600);
             }
         });
-        root.addView(searchInput);
+        searchPill.addView(searchInput);
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillLp.setMargins(dp(12), dp(10), dp(12), dp(6));
+        searchPill.setLayoutParams(pillLp);
+        root.addView(searchPill);
 
-        // chips de genero (spinner compacto: misma lista que la web)
-        genreSpinner = new Spinner(this);
-        ArrayAdapter<String> gAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, GENRES);
-        genreSpinner.setAdapter(gAdapter);
-        genreSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+        // chips de genero (chips personalizados) + historial
+        HorizontalScrollView genreScroll = new HorizontalScrollView(this);
+        genreScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams gscLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gscLp.setMargins(0, dp(2), 0, dp(2));
+        genreScroll.setLayoutParams(gscLp);
+        genreChipRow = new LinearLayout(this);
+        genreChipRow.setOrientation(LinearLayout.HORIZONTAL);
+        genreChipRow.setPadding(dp(12), dp(4), dp(12), dp(4));
+        genreChips.clear();
+        for (int gi = 0; gi < GENRES.length; gi++) {
+            final int pos = gi;
+            TextView chip = makeChip(GENRES[gi], pos == 0 && !onlyHistory);
+            chip.setOnClickListener(v -> {
                 genreTag = GENRE_TAGS[pos];
                 onlyFavs = "fav".equals(genreTag);
+                onlyHistory = false;
+                refreshGenreChips();
                 loadStations();
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
+            });
+            genreChips.add(chip);
+            genreChipRow.addView(chip);
+        }
+        TextView histChip = makeChip("🕘 Historial", false);
+        histChip.setOnClickListener(v -> {
+            onlyHistory = true;
+            onlyFavs = false;
+            refreshGenreChips();
+            loadStations();
         });
-        LinearLayout.LayoutParams gsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gsLp.setMargins(dp(12), dp(4), dp(12), dp(4));
-        genreSpinner.setLayoutParams(gsLp);
-        root.addView(genreSpinner);
+        genreChips.add(histChip);
+        genreChipRow.addView(histChip);
+        genreScroll.addView(genreChipRow);
+        root.addView(genreScroll);
 
-        sortSpinner = new Spinner(this);
-        ArrayAdapter<String> sAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"❤️ Más votadas", "🔥 Más escuchadas", "Calidad mayor", "Nombre A–Z"});
-        sortSpinner.setAdapter(sAdapter);
-        sortSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                sortStations();
-                if (adapter != null) adapter.notifyDataSetChanged();
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        // orden: pastilla que abre selector (pastilla con selector)
+        final String[] sortLabels = {"❤️ Más votadas", "🔥 Más escuchadas", "Calidad mayor", "Nombre A–Z"};
+        sortChip = makeChip(sortLabels[sortMode], false);
+        sortChip.setText("↕ " + sortLabels[sortMode]);
+        sortChip.setOnClickListener(v -> {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Ordenar emisoras")
+                .setItems(new String[]{"❤️ Más votadas", "🔥 Más escuchadas", "Calidad mayor", "Nombre A–Z"}, (d, w) -> {
+                    sortMode = w;
+                    if (sortChip != null) sortChip.setText("↕ " + sortLabels[sortMode]);
+                    sortStations();
+                    if (adapter != null) adapter.notifyDataSetChanged();
+                })
+                .show();
         });
-        LinearLayout.LayoutParams ssLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ssLp.setMargins(dp(12), dp(2), dp(12), dp(4));
-        sortSpinner.setLayoutParams(ssLp);
-        root.addView(sortSpinner);
+        LinearLayout sortRow = new LinearLayout(this);
+        sortRow.setOrientation(LinearLayout.HORIZONTAL);
+        sortRow.setPadding(dp(12), dp(2), dp(12), dp(2));
+        sortRow.addView(sortChip);
+        // acceso visible a diagnostico/compartir log (siempre, tambien en Release)
+        TextView diagChip = makeChip("🩺 Diagnóstico", false);
+        diagChip.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        sortRow.addView(diagChip);
+        root.addView(sortRow);
 
         countText = new TextView(this);
         countText.setTextColor(Color.rgb(180, 180, 200));
@@ -341,8 +383,14 @@ public class MainActivity extends Activity {
         listView.setLayoutManager(new LinearLayoutManager(this));
         listView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         adapter = new StationAdapter(stations, this::playStationAt, this::toggleFavByUuid, favs);
+        adapter.owner = this;
+        adapter.onRemoveHistory = st -> removeFromHistory(st.uuid);
+        adapter.onShowLinks = st -> { current = st; showLinksDialog(); };
         listView.setAdapter(adapter);
         root.addView(listView);
+
+        miniBar = buildMiniBar();
+        root.addView(miniBar);
 
         TextView footer = new TextView(this);
         footer.setText("Emisoras: Radio Browser · Carátulas: iTunes/Deezer");
@@ -365,7 +413,7 @@ public class MainActivity extends Activity {
     private FrameLayout buildSheet() {
         FrameLayout s = new FrameLayout(this);
         s.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        s.setBackgroundColor(Color.rgb(11, 10, 20));
+        s.setBackground(gradientBg(Color.rgb(20, 15, 40), Color.rgb(11, 10, 20)));
         s.setVisibility(View.GONE);
 
         ScrollView scroll = new ScrollView(this);
@@ -391,24 +439,16 @@ public class MainActivity extends Activity {
         artView.setBackgroundColor(Color.rgb(30, 30, 44));
         artWrap.addView(artView);
 
-        Button closeBtn = new Button(this);
-        closeBtn.setText("⌄");
-        closeBtn.setTextColor(Color.WHITE);
-        closeBtn.setTextSize(20);
-        closeBtn.setBackground(circleBtnBg());
-        FrameLayout.LayoutParams cbLp = new FrameLayout.LayoutParams(dp(44), dp(44));
+        RoundControlView closeBtn = new RoundControlView(this, RoundControlView.ICON_DOWN);
+        FrameLayout.LayoutParams cbLp = new FrameLayout.LayoutParams(dp(38), dp(38));
         cbLp.gravity = Gravity.TOP | Gravity.LEFT;
         cbLp.setMargins(dp(8), dp(8), 0, 0);
         closeBtn.setLayoutParams(cbLp);
         closeBtn.setOnClickListener(v -> closeSheet());
         artWrap.addView(closeBtn);
 
-        Button songFavBtn = new Button(this);
-        songFavBtn.setText("🤍");
-        songFavBtn.setTextColor(Color.WHITE);
-        songFavBtn.setTextSize(18);
-        songFavBtn.setBackground(circleBtnBg());
-        FrameLayout.LayoutParams sfLp = new FrameLayout.LayoutParams(dp(44), dp(44));
+        RoundControlView songFavBtn = new RoundControlView(this, RoundControlView.ICON_HEART_OUTLINE);
+        FrameLayout.LayoutParams sfLp = new FrameLayout.LayoutParams(dp(38), dp(38));
         sfLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
         sfLp.setMargins(0, 0, dp(8), dp(8));
         songFavBtn.setLayoutParams(sfLp);
@@ -438,16 +478,23 @@ public class MainActivity extends Activity {
         cLp.setMargins(0, dp(14), 0, dp(6));
         controls.setLayoutParams(cLp);
 
-        prevBtn = transportBtn("⏮");
-        playBtn = transportBtn("▶");
-        playBtn.setTextSize(30);
-        nextBtn = transportBtn("⏭");
-        prevBtn.setOnClickListener(v -> playPrevNext(-1));
-        nextBtn.setOnClickListener(v -> playPrevNext(1));
-        playBtn.setOnClickListener(v -> togglePlay());
-        controls.addView(prevBtn);
-        controls.addView(playBtn);
-        controls.addView(nextBtn);
+        prevControl = new RoundControlView(this, RoundControlView.ICON_PREV);
+        prevControl.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        ((LinearLayout.LayoutParams) prevControl.getLayoutParams()).setMargins(dp(8), 0, dp(8), 0);
+        playControl = new RoundControlView(this, RoundControlView.ICON_PLAY);
+        playControl.setPrimary(true);
+        LinearLayout.LayoutParams pcLp = new LinearLayout.LayoutParams(dp(64), dp(64));
+        pcLp.setMargins(dp(6), 0, dp(6), 0);
+        playControl.setLayoutParams(pcLp);
+        nextControl = new RoundControlView(this, RoundControlView.ICON_NEXT);
+        nextControl.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        ((LinearLayout.LayoutParams) nextControl.getLayoutParams()).setMargins(dp(8), 0, dp(8), 0);
+        prevControl.setOnClickListener(v -> playPrevNext(-1));
+        nextControl.setOnClickListener(v -> playPrevNext(1));
+        playControl.setOnClickListener(v -> togglePlay());
+        controls.addView(prevControl);
+        controls.addView(playControl);
+        controls.addView(nextControl);
         col.addView(controls);
 
         // pastillas 0:00 · ∞
@@ -462,33 +509,25 @@ public class MainActivity extends Activity {
         pills.addView(pillCur);
         col.addView(pills);
 
-        // volumen
+        // volumen (control personalizado)
         LinearLayout volRow = new LinearLayout(this);
         volRow.setOrientation(LinearLayout.HORIZONTAL);
         volRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams volRowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        volRowLp.setMargins(0, dp(10), 0, 0);
+        volRow.setLayoutParams(volRowLp);
         TextView volIconL = new TextView(this);
         volIconL.setText("🔈");
-        SeekBar vol = new SeekBar(this);
-        vol.setMax(100);
-        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        int maxVol = am != null ? am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) : 25;
-        int curVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 15;
-        vol.setProgress(maxVol > 0 ? (curVol * 100 / maxVol) : 70);
-        vol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                if (fromUser && am != null) am.setStreamVolume(AudioManager.STREAM_MUSIC, p * maxVol / 100, 0);
-            }
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
+        volIconL.setTextSize(16);
+        volSlider = new VolumeSliderView(this);
+        volSlider.setLayoutParams(new LinearLayout.LayoutParams(0, dp(36), 1f));
         TextView volIconR = new TextView(this);
         volIconR.setText("🔊");
+        volIconR.setTextSize(16);
         volRow.addView(volIconL);
-        volRow.addView(vol);
+        volRow.addView(volSlider);
         volRow.addView(volIconR);
         col.addView(volRow);
-        volBar = vol;
 
         // fila de calidades: solo numeros bajo el volumen (orden web Paso24)
         TextView qLabel = new TextView(this);
@@ -502,42 +541,45 @@ public class MainActivity extends Activity {
         qualityRow.setGravity(Gravity.CENTER);
         col.addView(qualityRow);
 
-        Button equalizerBtn = new Button(this);
-        equalizerBtn.setText("🎚 Ecualizador de 10 bandas");
-        equalizerBtn.setTextColor(Color.WHITE);
-        equalizerBtn.setBackground(roundRect(Color.rgb(75, 55, 125), 12));
-        LinearLayout.LayoutParams eqBtnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        eqBtnLp.setMargins(0, dp(12), 0, dp(4));
-        equalizerBtn.setLayoutParams(eqBtnLp);
-        equalizerBtn.setOnClickListener(v -> startActivity(new Intent(this, EqualizerActivity.class)));
-        col.addView(equalizerBtn);
+        // acciones secundarias como pastillas (sin Button) + menu de tres puntos
+        LinearLayout actionsRow = new LinearLayout(this);
+        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionsRow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams arLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        arLp.setMargins(0, dp(12), 0, dp(4));
+        actionsRow.setLayoutParams(arLp);
 
-        // botones de acciones (enlaces / descargar cancion): como en web
-        Button linksBtn = new Button(this);
-        linksBtn.setText("🔗 Enlaces de esta radio");
-        linksBtn.setTextColor(Color.WHITE);
-        linksBtn.setBackground(roundRect(Color.rgb(124, 58, 237), 12));
-        LinearLayout.LayoutParams lb2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lb2.setMargins(0, dp(14), 0, dp(6));
-        linksBtn.setLayoutParams(lb2);
-        linksBtn.setOnClickListener(v -> showLinksDialog());
-        col.addView(linksBtn);
+        TextView eqPill = makeChip("🎚 Ecualizador", false);
+        eqPill.setOnClickListener(v -> startActivity(new Intent(this, EqualizerActivity.class)));
+        actionsRow.addView(eqPill);
 
-        Button favBtn = new Button(this);
-        favBtn.setText("🤍 Favorito de emisora");
-        favBtn.setTextColor(Color.WHITE);
-        favBtn.setBackground(roundRect(Color.rgb(52, 52, 70), 12));
-        LinearLayout.LayoutParams fbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        fbLp.setMargins(0, dp(2), 0, 0);
-        favBtn.setLayoutParams(fbLp);
-        favBtn.setOnClickListener(v -> {
+        TextView linksPill = makeChip("🔗 Enlaces", false);
+        linksPill.setOnClickListener(v -> showLinksDialog());
+        actionsRow.addView(linksPill);
+
+        TextView favPill = makeChip("🤍 Favorito", false);
+        favPill.setTag("favPill");
+        favPill.setOnClickListener(v -> {
             if (current != null) {
                 toggleFav(current);
-                favBtn.setText((favs.containsKey(current.uuid) ? "❤️" : "🤍") + " Favorito de emisora");
+                v.setBackground(roundRect(favs.containsKey(current.uuid) ? Color.rgb(124, 58, 237) : Color.rgb(52, 52, 70), 999));
+                ((TextView) v).setText(favs.containsKey(current.uuid) ? "❤️ Favorito" : "🤍 Favorito");
             }
         });
-        col.addView(favBtn);
-        favBtn.setTag("favBtn");
+        actionsRow.addView(favPill);
+
+        TextView morePill = makeChip("⋮ Más", false);
+        morePill.setOnClickListener(v -> showSheetOverflow(v));
+        actionsRow.addView(morePill);
+        col.addView(actionsRow);
+
+        TextView diagPill = makeChip("🩺 Diagnóstico · Compartir log", false);
+        diagPill.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        LinearLayout diagRow = new LinearLayout(this);
+        diagRow.setOrientation(LinearLayout.HORIZONTAL);
+        diagRow.setGravity(Gravity.CENTER);
+        diagRow.addView(diagPill);
+        col.addView(diagRow);
 
         return s;
     }
@@ -552,16 +594,201 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private Button transportBtn(String txt) {
-        Button b = new Button(this);
-        b.setText(txt);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(24);
-        b.setBackground(circleBtnBg());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(64), dp(64));
-        lp.setMargins(dp(8), 0, dp(8), 0);
-        b.setLayoutParams(lp);
-        return b;
+    // ======================= controles personalizados =======================
+
+    private void setPlayIcons(boolean playing) {
+        int iconPlay = playing ? RoundControlView.ICON_PAUSE : RoundControlView.ICON_PLAY;
+        if (playControl != null) { playControl.setIcon(playing); playControl.invalidate(); }
+        if (miniPlayControl != null) { miniPlayControl.setIcon(playing); miniPlayControl.invalidate(); }
+    }
+
+    private void updateMiniPlayIcon() {
+        boolean playing = false;
+        try { playing = service != null && service.isPlaying(); } catch (Exception ignored) {}
+        setPlayIcons(playing);
+    }
+
+    private void diag(String line) {
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm:ss", Locale.ROOT);
+            diagLines.add(f.format(new java.util.Date()) + "  " + line);
+            while (diagLines.size() > 200) diagLines.remove(0);
+        } catch (Exception ignored) {}
+    }
+
+    private GradientDrawable gradientBg(int top, int bottom) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
+        g.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+        return g;
+    }
+
+    private TextView makeChip(String txt, boolean selected) {
+        TextView t = new TextView(this);
+        t.setText(txt);
+        t.setTextColor(selected ? Color.WHITE : Color.rgb(200, 195, 225));
+        t.setTextSize(13);
+        t.setSingleLine(true);
+        t.setPadding(dp(12), dp(7), dp(12), dp(7));
+        t.setBackground(roundRect(selected ? Color.rgb(124, 58, 237) : Color.rgb(38, 35, 58), 999));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, dp(8), 0);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void refreshGenreChips() {
+        for (int i = 0; i < genreChips.size(); i++) {
+            TextView c = genreChips.get(i);
+            boolean sel;
+            if (i < GENRES.length) sel = !onlyHistory && GENRE_TAGS[i].equals(genreTag);
+            else sel = onlyHistory;
+            c.setBackground(roundRect(sel ? Color.rgb(124, 58, 237) : Color.rgb(38, 35, 58), 999));
+            c.setTextColor(sel ? Color.WHITE : Color.rgb(200, 195, 225));
+        }
+    }
+
+    private LinearLayout buildMiniBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        bar.setBackground(roundRect(Color.rgb(30, 27, 48), 18));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(12), dp(6), dp(12), dp(6));
+        bar.setLayoutParams(lp);
+
+        miniArtView = new ImageView(this);
+        miniArtView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        miniArtView.setBackgroundColor(Color.rgb(45, 42, 62));
+        LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        artLp.setMargins(0, 0, dp(10), 0);
+        miniArtView.setLayoutParams(artLp);
+        bar.addView(miniArtView);
+
+        LinearLayout txts = new LinearLayout(this);
+        txts.setOrientation(LinearLayout.VERTICAL);
+        txts.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        miniTitleView = new TextView(this);
+        miniTitleView.setTextColor(Color.WHITE);
+        miniTitleView.setTextSize(15);
+        miniTitleView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        miniTitleView.setSingleLine(true);
+        miniTitleView.setText("Sin reproducción");
+        txts.addView(miniTitleView);
+        miniSubView = new TextView(this);
+        miniSubView.setTextColor(Color.rgb(170, 165, 200));
+        miniSubView.setTextSize(12);
+        miniSubView.setSingleLine(true);
+        miniSubView.setText("Toca una emisora para empezar");
+        txts.addView(miniSubView);
+        bar.addView(txts);
+
+        miniPlayControl = new RoundControlView(this, RoundControlView.ICON_PLAY);
+        miniPlayControl.setPrimary(true);
+        miniPlayControl.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        miniPlayControl.setOnClickListener(v -> togglePlay());
+        bar.addView(miniPlayControl);
+
+        bar.setOnClickListener(v -> { if (current != null) openSheet(); });
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    private void updateMiniBar() {
+        if (miniBar == null) return;
+        if (current == null) { miniBar.setVisibility(View.GONE); return; }
+        miniBar.setVisibility(View.VISIBLE);
+        if (miniTitleView != null) miniTitleView.setText(current.name);
+        if (miniSubView != null) {
+            String sub = !songTitle.isEmpty() ? songTitle : "";
+            if (!songArtist.isEmpty()) sub = songArtist + (sub.isEmpty() ? "" : " — " + sub);
+            miniSubView.setText(sub.isEmpty() ? "En vivo" : sub);
+        }
+        if (miniArtView != null) {
+            miniArtView.setImageBitmap(artBitmap);
+            if (artBitmap == null) miniArtView.setBackgroundColor(Color.rgb(45, 42, 62));
+        }
+        updateMiniPlayIcon();
+    }
+
+    private void showSheetOverflow(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("🔗 Enlaces de esta radio");
+        menu.getMenu().add("⧉ Copiar señal");
+        menu.getMenu().add("🩺 Diagnóstico · Compartir log");
+        menu.setOnMenuItemClickListener(item -> {
+            String t = item.getTitle().toString();
+            if (t.contains("Enlaces")) showLinksDialog();
+            else if (t.contains("Copiar")) {
+                if (current != null) {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("señal", current.effectiveUrl()));
+                    toast("Señal copiada");
+                }
+            } else if (t.contains("Diagnóstico")) startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        });
+        menu.show();
+    }
+
+    // Historial (PR #8): ultimas 50 emisoras, sin duplicados, persistente.
+    private void loadHistory() {
+        try {
+            String s = prefs.getString("or_history", null);
+            historyList.clear();
+            if (s == null) return;
+            JSONArray arr = new JSONArray(s);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                Station st = new Station();
+                st.uuid = o.optString("stationuuid", "");
+                st.name = o.optString("name", "Radio");
+                st.url = o.optString("url_resolved", o.optString("url", ""));
+                st.homepage = o.optString("homepage", "");
+                st.favicon = o.optString("favicon", "");
+                st.tags = o.optString("tags", "");
+                st.country = o.optString("country", "");
+                st.countryCode = o.optString("countrycode", "");
+                st.codec = o.optString("codec", "");
+                st.bitrate = o.optInt("bitrate", 0);
+                st.hls = o.optInt("hls", 0);
+                st.votes = o.optInt("votes", 0);
+                if (!st.url.isEmpty()) historyList.add(st);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void saveHistory() {
+        try {
+            JSONArray arr = new JSONArray();
+            for (Station s : historyList) {
+                JSONObject v = new JSONObject();
+                v.put("stationuuid", s.uuid);
+                v.put("name", s.name);
+                v.put("url_resolved", s.url); v.put("url", s.url);
+                v.put("homepage", s.homepage); v.put("favicon", s.favicon);
+                v.put("tags", s.tags); v.put("country", s.country);
+                v.put("countrycode", s.countryCode); v.put("codec", s.codec);
+                v.put("bitrate", s.bitrate); v.put("hls", s.hls); v.put("votes", s.votes);
+                arr.put(v);
+            }
+            prefs.edit().putString("or_history", arr.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private void recordHistory(Station st) {
+        if (st == null || st.uuid == null || st.uuid.isEmpty()) return;
+        historyList.removeIf(x -> st.uuid.equals(x.uuid));
+        historyList.add(0, copyStation(st));
+        while (historyList.size() > 50) historyList.remove(historyList.size() - 1);
+        saveHistory();
+    }
+
+    private void removeFromHistory(String uuid) {
+        historyList.removeIf(x -> uuid.equals(x.uuid));
+        saveHistory();
+        if (onlyHistory) loadStations();
     }
 
     private GradientDrawable roundRect(int color, int radiusDp) {
@@ -587,9 +814,14 @@ public class MainActivity extends Activity {
     private void loadStations() {
         if (loadingBar != null) loadingBar.setVisibility(View.VISIBLE);
         if (countText != null) countText.setText("Escaneando emisoras…");
+        if (onlyHistory) {
+            stations = new ArrayList<>(historyList);
+            adapter.setStations(stations);
+            finishLoad();
+            return;
+        }
         if (onlyFavs) {
-            stations = new ArrayList<>();
-            for (Station s : favs.values()) if (RadioBrowserRepository.keepCountry(s)) stations.add(s); // Paso50
+            stations = new ArrayList<>(favs.values());
             sortStations();
             adapter.setStations(stations);
             finishLoad();
@@ -621,7 +853,7 @@ public class MainActivity extends Activity {
     }
 
     private void sortStations() {
-        int mode = sortSpinner != null ? sortSpinner.getSelectedItemPosition() : 1;
+        int mode = sortMode;
         Comparator<Station> cmp;
         switch (mode) {
             case 0: cmp = (a, b) -> Integer.compare(b.votes, a.votes); break;
@@ -723,11 +955,8 @@ public class MainActivity extends Activity {
 
     private void playStation(Station st) {
         if (st == null) return;
-        CrashDiagnostics.record("station.selected", "name=" + CrashDiagnostics.sanitize(st.name) + " bitrate=" + st.bitrate);
         st = applyPreferredStream(st);
         current = st;
-        currentUuid52 = st.uuid; /* Paso52: pintar en verde la que suena */
-        if (adapter != null) adapter.notifyDataSetChanged();
         songTitle = "";
         songArtist = "";
         songSource = "";
@@ -750,6 +979,11 @@ public class MainActivity extends Activity {
 
         startSongPoll(st);
         startIcy(st);
+        CrashDiagnostics.record("station.selected", "name=" + CrashDiagnostics.sanitize(st.name) + " bitrate=" + st.bitrate);
+        recordHistory(st);
+        if (adapter != null) { adapter.currentStation = st; adapter.notifyDataSetChanged(); }
+        diag("Reproducir: " + st.name);
+        updateMiniBar();
         variantsLoading = true;
         renderQuality();
         loadVariants(st);
@@ -866,7 +1100,7 @@ public class MainActivity extends Activity {
 
         // si el servicio ya esta enlazado, conectamos el callback
         if (service != null) service.setCallback(serviceCallback);
-        playBtn.setText("⏸");
+        setPlayIcons(true);
         playStartAt = System.currentTimeMillis();
     }
 
@@ -884,7 +1118,7 @@ public class MainActivity extends Activity {
         }
         if (service.isPlaying()) {
             service.pause();
-            playBtn.setText("▶");
+            setPlayIcons(false);
         } else {
             // si la sesion esta parada/caliente, re-disparar la estacion actual
             if (service.currentStation() == null && current != null) {
@@ -892,7 +1126,7 @@ public class MainActivity extends Activity {
             } else {
                 service.play();
             }
-            playBtn.setText("⏸");
+            setPlayIcons(true);
         }
     }
 
@@ -1030,9 +1264,9 @@ public class MainActivity extends Activity {
         String curKey = current != null ? streamKey(current.effectiveUrl()) : "";
         if (uniq.size() <= 1) {
             Station s = !uniq.isEmpty() ? uniq.get(0) : current;
-            Button b = qBtn(qualityNum(s), true);
+            TextView b = qBtn(qualityNum(s), true);
             qualityRow.addView(b);
-            Button reload = qBtn("↻", false);
+            TextView reload = qBtn("↻", false);
             reload.setOnClickListener(v -> {
                 if (current != null) { variantsLoading = true; siblingList = null; loadVariants(current); }
             });
@@ -1041,7 +1275,7 @@ public class MainActivity extends Activity {
         }
         for (Station s : uniq) {
             boolean on = streamKey(s.effectiveUrl()).equals(curKey);
-            Button b = qBtn(qualityNum(s), on);
+            TextView b = qBtn(qualityNum(s), on);
             b.setOnClickListener(v -> switchQuality(s));
             qualityRow.addView(b);
         }
@@ -1053,18 +1287,19 @@ public class MainActivity extends Activity {
         return l;
     }
 
-    private Button qBtn(String txt, boolean on) {
-        Button b = new Button(this);
-        b.setText(txt);
-        b.setTextColor(on ? Color.rgb(180, 255, 180) : Color.WHITE);
-        b.setTextSize(15);
-        b.setBackground(roundRect(on ? Color.rgb(46, 90, 46) : Color.rgb(52, 52, 70), 10));
+    private TextView qBtn(String txt, boolean on) {
+        TextView t = new TextView(this);
+        t.setText(txt);
+        t.setTextColor(on ? Color.rgb(180, 255, 180) : Color.WHITE);
+        t.setTextSize(15);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(roundRect(on ? Color.rgb(46, 90, 46) : Color.rgb(52, 52, 70), 10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         lp.setMargins(dp(3), 0, dp(3), 0);
-        b.setLayoutParams(lp);
-        b.setMinWidth(dp(52));
-        b.setPadding(dp(10), 0, dp(10), 0);
-        return b;
+        t.setLayoutParams(lp);
+        t.setMinWidth(dp(52));
+        t.setPadding(dp(10), 0, dp(10), 0);
+        return t;
     }
 
     private void switchQuality(Station s) {
@@ -1129,21 +1364,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void stopSongPoll() {
-        Thread old = songPollThread;
-        songPollThread = null;
-        if (old != null) old.interrupt();
-        okhttp3.Call active = songPollCall.getAndSet(null);
-        if (active != null) active.cancel();
-        CrashDiagnostics.record("metadata.poller.stop", "threadPresent=" + (old != null) + " requestCancelled=" + (active != null));
-    }
-
     private void startSongPoll(Station st) {
-        stopSongPoll();
-        final Station expectedStation = st;
+        if (songPollThread != null) songPollThread.interrupt();
         songPollThread = new Thread(() -> {
-            while (!Thread.currentThread().isInterrupted() && current == expectedStation) {
-                pollSongOnce(expectedStation, songPollCall);
+            // primera pasada inmediata + cada 20s (API de la emisora / status-json / currentsong)
+            while (!Thread.currentThread().isInterrupted() && current != null) {
+                pollSongOnce(current);
                 try { Thread.sleep(20000); } catch (InterruptedException e) { break; }
             }
         }, "song-poll");
@@ -1151,31 +1377,31 @@ public class MainActivity extends Activity {
         songPollThread.start();
     }
 
-    private void pollSongOnce(Station st, AtomicReference<okhttp3.Call> activeCall) {
+    private void pollSongOnce(Station st) {
         if (st == null) return;
-        String[] hit = pollSongViaApi(st, activeCall);
+        String[] hit = pollSongViaApi(st);
         if (hit != null && hit[0] != null && !hit[0].trim().isEmpty() && !isJunkTitle(hit[0])) {
             final String song = hit[0].trim();
             final String src = hit.length > 1 ? hit[1] : "api";
-            ui.post(() -> { if (current == st) applySong(song, src); });
+            ui.post(() -> applySong(song, src));
             return;
         }
-        if (Thread.currentThread().isInterrupted() || current != st) return;
-        String viaStatus = pollSongViaStatus(st, activeCall);
+        // status-json.xsl / currentsong como respaldo
+        String viaStatus = pollSongViaStatus(st);
         if (viaStatus != null && !isJunkTitle(viaStatus)) {
             final String song = viaStatus;
-            ui.post(() -> { if (current == st) applySong(song, "status"); });
+            ui.post(() -> applySong(song, "status"));
         }
     }
 
     /** Devuelve {cancion, fuente} o null. SomaFM lastPlaying / Paradise aren't CORS here: native reads direct. */
-    private String[] pollSongViaApi(Station st, AtomicReference<okhttp3.Call> activeCall) {
+    private String[] pollSongViaApi(Station st) {
         try {
             URL u = new URL(st.effectiveUrl());
             String host = u.getHost().toLowerCase(Locale.ROOT);
             if (host.contains("somafm.com")) {
                 String id = stationSlugFromUrl(u);
-                String text = repo.getText("https://somafm.com/channels.json", activeCall);
+                String text = repo.getText("https://somafm.com/channels.json");
                 if (text != null) {
                     JSONArray chans = new JSONObject(text).optJSONArray("channels");
                     if (chans != null) {
@@ -1192,7 +1418,7 @@ public class MainActivity extends Activity {
             }
             if (host.contains("radioparadise.com")) {
                 String chan = (u.getPath().contains("mellow") || u.getPath().contains("world") || u.getPath().contains("rock")) ? "1" : "main";
-                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan, activeCall);
+                String text = repo.getText("https://api.radioparadise.com/api/now_playing?chan=" + chan);
                 if (text != null) {
                     JSONObject o = new JSONObject(text);
                     String title = o.optString("title", "");
@@ -1204,7 +1430,7 @@ public class MainActivity extends Activity {
             if (host.contains("laut.fm")) {
                 String slug = stationSlugFromUrl(u);
                 if (!slug.isEmpty()) {
-                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json", activeCall);
+                    String text = repo.getText("https://api.laut.fm/station/" + slug + "/current_song?format=json");
                     if (text != null) {
                         JSONObject o = new JSONObject(text);
                         String title = o.optString("title", "");
@@ -1230,12 +1456,12 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private String pollSongViaStatus(Station st, AtomicReference<okhttp3.Call> activeCall) {
+    private String pollSongViaStatus(Station st) {
         try {
             URL u = new URL(IcyReader.icyHttpsUrl(st.effectiveUrl()));
             String base = u.getProtocol() + "://" + u.getAuthority();
             // Icecast status-json.xsl por mount exacto
-            String text = repo.getText(base + "/status-json.xsl", activeCall);
+            String text = repo.getText(base + "/status-json.xsl");
             if (text != null) {
                 JSONObject root = new JSONObject(text);
                 JSONObject stats = root.optJSONObject("icestats");
@@ -1260,7 +1486,7 @@ public class MainActivity extends Activity {
                 }
             }
             // SHOUTcast /currentsong?sid=
-            String cs = repo.getText(base + "/currentsong?sid=1", activeCall);
+            String cs = repo.getText(base + "/currentsong?sid=1");
             if (cs != null && !cs.trim().isEmpty() && !isJunkTitle(cs.trim())) return cs.trim();
         } catch (Exception ignored) {
         }
@@ -1302,7 +1528,6 @@ public class MainActivity extends Activity {
         lastAppliedArtist = candArtist;
         lastAppliedTitle = candTitle;
         if (current != null && current.uuid != null) { metaOkUuids.add(current.uuid); } /* Paso52 */
-        CrashDiagnostics.record("metadata.songAccepted", "source=" + source + " artistLength=" + candArtist.length() + " titleLength=" + candTitle.length());
         songArtist = candArtist;
         songTitle = candTitle;
         songSource = source;
@@ -1317,6 +1542,7 @@ public class MainActivity extends Activity {
             // caratula iTunes (sin CORS aqui, directo)
             String q = (showArtist + " " + showTitle).trim();
             if (!q.isEmpty()) fetchArtwork(q);
+            updateMiniBar();
         });
     }
 
@@ -1353,11 +1579,10 @@ public class MainActivity extends Activity {
 
     // ======================= caratula =======================
 
-    private volatile String wantedArt = ""; /* Paso56: caratula pedida actualmente; descargas viejas no pintan */
     private void setArt(String src) {
         if (artView == null) return;
         final String want = src == null ? "" : src;
-        wantedArt = want;
+        wantedArt = want; /* Paso56 */
         if (want.isEmpty()) {
             artView.setImageBitmap(null);
             artView.setBackgroundColor(Color.rgb(30, 30, 44));
@@ -1371,7 +1596,7 @@ public class MainActivity extends Activity {
             return;
         }
         new Thread(() -> {
-            Bitmap b = downloadBitmap(want, 8000); /* Paso56: 8s, no 180s — un servidor lento ya no deja hilos colgados */
+            Bitmap b = downloadBitmap(want, 8000); /* Paso56: 8s, no 180s */
             if (b != null) {
                 synchronized (artCache) { artCache.put(want, b); }
                 ui.post(() -> { if (want.equals(wantedArt) && artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
@@ -1380,7 +1605,6 @@ public class MainActivity extends Activity {
     }
 
     private void fetchArtwork(String query) {
-        CrashDiagnostics.record("artwork.search", "queryLength=" + (query == null ? 0 : query.length()));
         new Thread(() -> {
             String art = null;
             try {
@@ -1403,8 +1627,7 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-            } catch (Exception error) {
-                CrashDiagnostics.recordException("artwork.search.error", error);
+            } catch (Exception ignored) {
             }
             if (art != null && !art.isEmpty()) {
                 final String fin = art;
@@ -1413,49 +1636,18 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private static byte[] readArtworkBytes(InputStream input) throws java.io.IOException {
-        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int total = 0;
-        int count;
-        while ((count = input.read(buffer)) != -1) {
-            total += count;
-            if (total > MAX_ART_BYTES) return null;
-            output.write(buffer, 0, count);
-        }
-        return output.toByteArray();
-    }
-
-    private static Bitmap decodeArtwork(byte[] bytes) {
-        if (bytes == null || bytes.length == 0) return null;
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-        int sample = 1;
-        while ((bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) && sample < 128) sample *= 2;
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = sample;
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-    }
-
     private Bitmap downloadBitmap(String src, int timeoutMs) {
-        HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(src).openConnection();
-            connection.setConnectTimeout(timeoutMs / 10);
-            connection.setReadTimeout(timeoutMs / 10);
-            connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
-            int code = connection.getResponseCode();
-            if (code < 200 || code >= 300) return null;
-            try (InputStream in = connection.getInputStream()) {
-                return decodeArtwork(readArtworkBytes(in));
+            HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
+            c.setConnectTimeout(timeoutMs / 10);
+            c.setReadTimeout(timeoutMs / 10);
+            c.setRequestProperty("User-Agent", "OndaRadio/1.0");
+            if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
+            try (InputStream in = c.getInputStream()) {
+                return BitmapFactory.decodeStream(in);
             }
-        } catch (Exception error) {
-            CrashDiagnostics.recordException("artwork.download.error", error);
+        } catch (Exception e) {
             return null;
-        } finally {
-            if (connection != null) connection.disconnect();
         }
     }
 
@@ -1676,6 +1868,21 @@ public class MainActivity extends Activity {
         return (sec / 60) + ":" + String.format(Locale.ROOT, "%02d", sec % 60);
     }
 
+    private void showStationMenu(View anchor, Station st, Object holderObj) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(favs.containsKey(st.uuid) ? "❤️ Quitar de favoritos" : "🤍 Añadir a favoritos");
+        if (onlyHistory) menu.getMenu().add("🗑 Quitar del historial");
+        menu.getMenu().add("🔗 Ver enlaces y copiar señal");
+        menu.setOnMenuItemClickListener(item -> {
+            String t = item.getTitle().toString();
+            if (t.contains("favoritos")) toggleFavByUuid(st.uuid);
+            else if (t.contains("historial")) removeFromHistory(st.uuid);
+            else if (t.contains("Ver enlaces")) { current = st; showLinksDialog(); }
+            return true;
+        });
+        menu.show();
+    }
+
     private void showLinksDialog() {
         if (current == null) { toast("Abre una emisora primero"); return; }
         String url = current.effectiveUrl();
@@ -1722,7 +1929,6 @@ public class MainActivity extends Activity {
     // ======================= adaptador =======================
 
     static final java.util.Set<String> metaOkUuids = java.util.Collections.synchronizedSet(new java.util.HashSet<>()); /* Paso52: emisoras que ya dieron titulo en vivo */
-    static volatile String currentUuid52 = null; /* Paso52: emisora que suena, para pintarla en verde */
 
     static class StationAdapter extends RecyclerView.Adapter<StationAdapter.VH> {
         private List<Station> items;
@@ -1739,6 +1945,21 @@ public class MainActivity extends Activity {
             this.onFav = onFav;
             this.favs = favs;
         }
+        MainActivity owner;
+        Station currentStation;
+        java.util.function.Consumer<Station> onRemoveHistory;
+        java.util.function.Consumer<Station> onShowLinks;
+
+
+        static boolean hasLiveMeta52(Station s) {
+            try {
+                if (s == null) return false;
+                if (s.uuid != null && metaOkUuids.contains(s.uuid)) return true;
+                String u = (s.url != null ? s.url : "") + " " + (s.effectiveUrl() != null ? s.effectiveUrl() : "");
+                u = u.toLowerCase(java.util.Locale.ROOT);
+                return u.contains("somafm.com") || u.contains("radioparadise.com");
+            } catch (Exception ignored) { return false; }
+        }
 
         void setStations(List<Station> list) {
             items = list != null ? list : new ArrayList<>();
@@ -1752,15 +1973,12 @@ public class MainActivity extends Activity {
         }
 
         static class VH extends RecyclerView.ViewHolder {
-            TextView name, sub;
+            TextView name, sub, fav, more, playMark;
             ImageView art;
-            Button fav;
+            LinearLayout line2;
             VH(View v) {
                 super(v);
-                name = v.findViewById(android.R.id.text1);
-                sub = v.findViewById(android.R.id.text2);
-                art = null;
-                fav = null;
+                art = null; fav = null;
             }
         }
 
@@ -1768,14 +1986,24 @@ public class MainActivity extends Activity {
         public VH onCreateViewHolder(ViewGroup parent, int viewType) {
             LinearLayout row = new LinearLayout(parent.getContext());
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(dpOf(parent, 12), dpOf(parent, 10), dpOf(parent, 12), dpOf(parent, 10));
-            row.setBackgroundColor(Color.rgb(20, 20, 32));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dpOf(parent, 12), dpOf(parent, 10), dpOf(parent, 8), dpOf(parent, 10));
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setColor(Color.rgb(26, 24, 42));
+            cardBg.setCornerRadius(dpOf(parent, 16));
+            cardBg.setStroke((int) dpOf(parent, 1), Color.rgb(52, 48, 78));
+            row.setBackground(cardBg);
+            RecyclerView.LayoutParams rowLp = new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.setMargins(dpOf(parent, 12), dpOf(parent, 5), dpOf(parent, 12), dpOf(parent, 5));
+            row.setLayoutParams(rowLp);
 
             ImageView art = new ImageView(parent.getContext());
-            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(dpOf(parent, 52), dpOf(parent, 52));
-            artLp.setMargins(0, 0, dpOf(parent, 10), 0);
+            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(dpOf(parent, 54), dpOf(parent, 54));
+            artLp.setMargins(0, 0, dpOf(parent, 12), 0);
             art.setLayoutParams(artLp);
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            art.setBackgroundColor(Color.rgb(38, 35, 58));
             row.addView(art);
 
             LinearLayout texts = new LinearLayout(parent.getContext());
@@ -1783,7 +2011,6 @@ public class MainActivity extends Activity {
             texts.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView text1 = new TextView(parent.getContext());
-            text1.setId(android.R.id.text1);
             text1.setTextColor(Color.WHITE);
             text1.setTextSize(16);
             text1.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -1791,53 +2018,61 @@ public class MainActivity extends Activity {
             texts.addView(text1);
 
             TextView text2 = new TextView(parent.getContext());
-            text2.setId(android.R.id.text2);
-            text2.setTextColor(Color.rgb(170, 170, 195));
+            text2.setTextColor(Color.rgb(170, 165, 195));
             text2.setTextSize(13);
             text2.setSingleLine(true);
             texts.addView(text2);
 
             row.addView(texts);
 
-            Button fav = new Button(parent.getContext());
-            fav.setBackgroundColor(Color.TRANSPARENT);
-            fav.setText("🤍");
+            TextView playMark = new TextView(parent.getContext());
+            playMark.setTextColor(Color.rgb(155, 105, 255));
+            playMark.setTextSize(16);
+            playMark.setPadding(dpOf(parent, 4), 0, dpOf(parent, 2), 0);
+            row.addView(playMark);
+
+            TextView fav = new TextView(parent.getContext());
             fav.setTextSize(20);
+            fav.setPadding(dpOf(parent, 8), dpOf(parent, 6), dpOf(parent, 4), dpOf(parent, 6));
             row.addView(fav);
 
+            TextView more = new TextView(parent.getContext());
+            more.setText("⋮");
+            more.setTextColor(Color.rgb(200, 195, 225));
+            more.setTextSize(22);
+            more.setPadding(dpOf(parent, 8), dpOf(parent, 4), dpOf(parent, 8), dpOf(parent, 4));
+            row.addView(more);
+
             VH vh = new VH(row);
+            vh.name = text1;
+            vh.sub = text2;
             vh.art = art;
             vh.fav = fav;
-            // guardar referencias directas para pintar
+            vh.more = more;
+            vh.playMark = playMark;
             row.setTag(vh);
             return vh;
-        }
-
-        static boolean hasLiveMeta52(Station s) {
-            try {
-                if (s == null) return false;
-                if (s.uuid != null && metaOkUuids.contains(s.uuid)) return true;
-                String u = (s.url != null ? s.url : "") + " " + (s.effectiveUrl() != null ? s.effectiveUrl() : "");
-                u = u.toLowerCase(java.util.Locale.ROOT);
-                return u.contains("somafm.com") || u.contains("radioparadise.com");
-            } catch (Exception ignored) { return false; }
         }
 
         @Override
         public void onBindViewHolder(VH holder, int position) {
             Station s = items.get(position);
-            boolean isLive52 = s.uuid != null && s.uuid.equals(currentUuid52);
-            holder.name.setText((isLive52 ? "\u25CF " : "") + s.name);
-            holder.name.setTextColor(isLive52 ? Color.rgb(134, 239, 172) : Color.WHITE);
-            holder.itemView.setBackgroundColor(isLive52 ? Color.rgb(22, 52, 36) : Color.rgb(20, 20, 32));
-            String sub = (s.countryCode != null && !s.countryCode.isEmpty() ? s.countryCode + " " : "")
+            boolean isCurrent = currentStation != null && s.uuid != null && s.uuid.equals(currentStation.uuid);
+            holder.name.setText((isCurrent ? "\u25CF " : "") + s.name);
+            holder.name.setTextColor(isCurrent ? Color.rgb(134, 239, 172) : Color.WHITE);
+            String flag = flagEmoji(s.countryCode);
+            String genre = firstGenre(s.tags);
+            String sub = (flag.isEmpty() ? "" : flag + " ")
                     + (s.country != null ? s.country : "")
+                    + (genre.isEmpty() ? "" : " · " + genre)
                     + " · " + qualityLabel(s)
-                    + (isLive52 ? " \u00B7 \u25CF SONANDO" : "")
+                    + (isCurrent ? " \u00B7 \u25CF SONANDO" : "")
                     + (hasLiveMeta52(s) ? " \u00B7 \u266A titulo+caratula" : " \u00B7 sin titulo en vivo");
             holder.sub.setText(sub.trim());
             boolean isFav = favs.containsKey(s.uuid);
             holder.fav.setText(isFav ? "❤️" : "🤍");
+            if (holder.playMark != null) holder.playMark.setText(isCurrent ? "▶" : "");
+            holder.itemView.setBackground(null);
             Bitmap cached = null;
             if (s.favicon != null && !s.favicon.isEmpty()) {
                 synchronized (artCache) { cached = artCache.get(s.favicon); }
@@ -1848,13 +2083,14 @@ public class MainActivity extends Activity {
             }
             holder.itemView.setOnClickListener(v -> onClick.accept(s));
             holder.fav.setOnClickListener(v -> onFav.accept(s.uuid));
+            if (holder.more != null) {
+                holder.more.setOnClickListener(v -> { if (owner != null) owner.showStationMenu(v, s, holder); });
+            }
             if (s.favicon != null && !s.favicon.isEmpty() && cached == null) {
                 final String faviconUrl = s.favicon;
                 boolean launch57;
                 synchronized (artFailed) { launch57 = !artFailed.contains(faviconUrl); }
-                if (launch57) {
-                    synchronized (artInFlight) { launch57 = artInFlight.add(faviconUrl); } /* Paso57: un solo hilo por logo */
-                }
+                if (launch57) { synchronized (artInFlight) { launch57 = artInFlight.add(faviconUrl); } } /* Paso57: un hilo por logo */
                 if (launch57) {
                 new Thread(() -> {
                     try {
@@ -1878,6 +2114,27 @@ public class MainActivity extends Activity {
             }
         }
 
+        private static String flagEmoji(String cc) {
+            if (cc == null || cc.length() != 2) return "";
+            String u = cc.toUpperCase(java.util.Locale.ROOT);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 2; i++) {
+                int cp = 0x1F1E6 + (u.charAt(i) - 'A');
+                sb.append(Character.toChars(cp));
+            }
+            return sb.toString();
+        }
+
+        private static String firstGenre(String tags) {
+            if (tags == null || tags.isEmpty()) return "";
+            String[] parts = tags.split("[,;]");
+            for (String p : parts) {
+                String t = p.trim();
+                if (!t.isEmpty()) return t.length() > 18 ? t.substring(0, 18) : t;
+            }
+            return "";
+        }
+
         @Override
         public int getItemCount() {
             return items.size();
@@ -1888,23 +2145,17 @@ public class MainActivity extends Activity {
         }
 
         static Bitmap downloadBitmapStatic(String src) {
-            HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection) new URL(src).openConnection();
-                connection.setConnectTimeout(8000);
-                connection.setReadTimeout(8000);
-                connection.setInstanceFollowRedirects(true);
-                connection.setRequestProperty("User-Agent", "OndaRadio/1.0");
-                int code = connection.getResponseCode();
-                if (code < 200 || code >= 300) return null;
-                try (InputStream in = connection.getInputStream()) {
-                    return decodeArtwork(readArtworkBytes(in));
+                HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "OndaRadio/1.0");
+                if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) return null;
+                try (InputStream in = c.getInputStream()) {
+                    return BitmapFactory.decodeStream(in);
                 }
-            } catch (Exception error) {
-                CrashDiagnostics.recordException("artwork.listDownload.error", error);
+            } catch (Exception e) {
                 return null;
-            } finally {
-                if (connection != null) connection.disconnect();
             }
         }
     }

@@ -14,11 +14,24 @@ android {
         versionName '1.0'
     }
 
+    signingConfigs {
+        release {
+            // Paso59: clave release ESTABLE (mismo .jks en cada instalacion) para actualizar
+            // sin desinstalar. Las credenciales llegan por variables de entorno del CI
+            // (KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD); si faltan, no firma.
+            def ksFile = System.getenv("KEYSTORE_FILE")
+            if (ksFile) {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the CI-generated debug key so this personal/test APK can be sideloaded.
-            // Replace with a stable protected release keystore before public distribution.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled false
         }
         debug {
@@ -70,3 +83,4 @@ tasks.register('verifyDiagnosticsIntegration') {
 tasks.named('preBuild').configure {
     dependsOn(tasks.named('verifyDiagnosticsIntegration'))
 }
+
