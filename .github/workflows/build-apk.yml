@@ -37,35 +37,7 @@ jobs:
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
-          set +e
-          ./gradlew :app:compileDebugJavaWithJavac :app:compileDebugUnitTestJavaWithJavac --stacktrace > /tmp/compileout.txt 2>&1
-          CCODE=$?
-          echo "=== COMPILE EXIT $CCODE ==="
-          grep -n "error:" /tmp/compileout.txt > /tmp/diag_errors.txt || true
-          head -50 /tmp/diag_errors.txt
-          while IFS= read -r line; do echo "::error::${line}"; done < /tmp/diag_errors.txt
-          tail -n 160 /tmp/compileout.txt
-          ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/testout.txt 2>&1
-          CODE=$?
-          echo "=== HARD DIAG ==="
-          { grep -hE "error:|FAILED|AssertionError|Exception|What went wrong|Could not|Diagnostico|Diagnóstico|verifyDiagnostics" /tmp/compileout.txt /tmp/testout.txt; ls -R app/build/test-results app/build/reports/tests 2>&1 | head -80; find app/build/test-results -name "*.xml" -exec grep -h 'message=' {} + 2>/dev/null | head -20; } > /tmp/harddiag.txt || true
-          head -80 /tmp/harddiag.txt
-          while IFS= read -r line; do echo "::error::DIAG $line"; done < /tmp/harddiag.txt
-          tail -n 300 /tmp/testout.txt
-          echo "=== TEST HTML REPORTS ==="
-          find app/build/reports/tests -name "*.html" | head -20
-          for f in $(find app/build/test-results -name "*.xml" | head -10); do echo "-- $f"; grep -o 'message="[^"]*"' "$f" | head -5; grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" | head -1; done
-          exit $CODE
-      - name: Upload test results (Paso60 diag)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-60
-          path: |
-            onda-radio-android/app/build/test-results/**
-            onda-radio-android/app/build/reports/tests/**
-            /tmp/diag_errors.txt
-          if-no-files-found: ignore
+          ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Build release APK only - Paso59
         working-directory: onda-radio-android
         env:
