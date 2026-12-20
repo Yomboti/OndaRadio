@@ -579,9 +579,13 @@ public class MainActivity extends Activity {
         arLp.setMargins(0, dp(12), 0, dp(4));
         actionsRow.setLayoutParams(arLp);
 
-        TextView eqPill = makeChip("🎚 Ecualizador", false);
-        eqPill.setOnClickListener(v -> startActivity(new Intent(this, EqualizerActivity.class)));
+        TextView eqPill = makeChip("🎚 EQ paramétrico", false); /* Paso61 */
+        eqPill.setOnClickListener(v -> startActivity(new Intent(this, ParametricEqActivity.class)));
         actionsRow.addView(eqPill);
+
+        TextView eqGraphPill = makeChip("🎛 EQ gráfico", false); /* Paso61 */
+        eqGraphPill.setOnClickListener(v -> startActivity(new Intent(this, EqualizerActivity.class)));
+        actionsRow.addView(eqGraphPill);
 
         TextView linksPill = makeChip("🔗 Enlaces", false);
         linksPill.setOnClickListener(v -> showLinksDialog());

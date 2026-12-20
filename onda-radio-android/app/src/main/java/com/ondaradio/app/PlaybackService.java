@@ -30,6 +30,7 @@ import org.json.JSONArray;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
+import androidx.media3.session.MediaStyleNotificationHelper.MediaStyle;
 import androidx.media3.session.MediaSessionService;
 
 import java.util.ArrayList;
@@ -398,10 +399,9 @@ public class PlaybackService extends MediaSessionService {
         player.prepare();
         player.setPlayWhenReady(true);
         updateMediaMetadata(station != null ? station.name : "", "");
-        // MediaSessionService administra la notificación y el estado foreground.
-        // No llamar a startForeground() manualmente: el gestor interno de Media3
-        // debe conocer el estado foreground para conservar el servicio al quitar
-        // la tarea de Recientes (onTaskRemoved).
+        // Paso61: notificacion foreground propia (titulo/cancion) — en MIUI la
+        // notificacion automatica de Media3 no aparecia en la bandeja.
+        startForegroundNotification(station);
     }
 
     private void playNextVariant() {
@@ -466,6 +466,7 @@ public class PlaybackService extends MediaSessionService {
         String stationName = currentStation != null ? currentStation.name : "OndaRadio";
         updateMediaMetadata(songTitle != null && !songTitle.isEmpty() ? songTitle : stationName,
                 songTitle != null && !songTitle.isEmpty() ? stationName : "");
+        startForegroundNotification(currentStation); /* Paso61 */
     }
 
     private void startForegroundNotification(Station station) {
@@ -475,14 +476,16 @@ public class PlaybackService extends MediaSessionService {
             PendingIntent pi = PendingIntent.getActivity(this, 0, launch,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            String title = station != null && station.name != null ? station.name : "OndaRadio";
+            String title = (lastMetaTitle != null && !lastMetaTitle.isEmpty()) ? lastMetaTitle : (station != null && station.name != null ? station.name : "OndaRadio");
             Notification n = new NotificationCompat.Builder(this, "playback")
                     .setSmallIcon(android.R.drawable.ic_media_play)
                     .setContentTitle(title)
-                    .setContentText("En vivo · OndaRadio")
+                    .setContentText((lastMetaSubtitle != null && !lastMetaSubtitle.isEmpty()) ? lastMetaSubtitle : "En vivo · OndaRadio")
                     .setContentIntent(pi)
                     .setOngoing(true)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setStyle(new MediaStyle().setMediaSession(session != null ? session.getSessionCompatToken() : null))
+                    .setShowWhen(false)
                     .build();
 
             if (Build.VERSION.SDK_INT >= 29) {

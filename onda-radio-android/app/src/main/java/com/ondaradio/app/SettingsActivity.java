@@ -1,5 +1,7 @@
 package com.ondaradio.app;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
@@ -49,7 +51,11 @@ public final class SettingsActivity extends Activity {
         Button share = new Button(this);
         share.setText("Compartir log");
         share.setOnClickListener(v -> shareLog());
+        Button copy = new Button(this);
+        copy.setText("Copiar log");
+        copy.setOnClickListener(v -> copyLog());
         actions.addView(share, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actions.addView(copy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(actions);
 
         ScrollView scroll = new ScrollView(this);
@@ -74,6 +80,21 @@ public final class SettingsActivity extends Activity {
     private void refreshLog() {
         logView.setText(CrashDiagnostics.readRecent());
         CrashDiagnostics.record("diagnostics.view", "log viewed");
+    }
+
+    private void copyLog() {
+        try {
+            String text = CrashDiagnostics.readRecent();
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("OndaRadio log", text));
+                Toast.makeText(this, "Log copiado al portapapeles", Toast.LENGTH_SHORT).show();
+            }
+            CrashDiagnostics.record("diagnostics.copy", "log copied to clipboard");
+        } catch (Exception error) {
+            CrashDiagnostics.recordException("diagnostics.copy.error", error);
+            Toast.makeText(this, "No se pudo copiar el log", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void shareLog() {
