@@ -95,6 +95,7 @@ public class MainActivity extends Activity {
     private List<Station> siblingList = null;
     private String songTitle = "";
     private String songArtist = "";
+    private RoundControlView songFavBtnRef; /* Paso60 */
     private String songSource = "";
     // Paso 49: ultimo par artista/titulo ya aplicado a la UI (ver applySong).
     private String lastAppliedArtist = null;
@@ -198,6 +199,34 @@ public class MainActivity extends Activity {
             ui.post(() -> applySongTitle(title));
         }
     };
+
+    /* Paso60: salto desde Historial/GUardadas (mismo contrato que web-release) */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleHistoryPlaybackIntent(intent);
+    }
+
+    private void handleHistoryPlaybackIntent(Intent intent) {
+        if (intent == null || !"com.ondaradio.app.PLAY_HISTORY".equals(intent.getAction())) return;
+        Station station = new Station();
+        station.name = intent.getStringExtra("history_name");
+        station.url = intent.getStringExtra("history_url");
+        station.uuid = intent.getStringExtra("history_uuid");
+        station.tags = intent.getStringExtra("history_tags");
+        station.homepage = intent.getStringExtra("history_homepage");
+        station.favicon = intent.getStringExtra("history_favicon");
+        station.country = intent.getStringExtra("history_country");
+        station.countryCode = intent.getStringExtra("history_country_code");
+        station.codec = intent.getStringExtra("history_codec");
+        station.bitrate = intent.getIntExtra("history_bitrate", 0);
+        station.hls = intent.getIntExtra("history_hls", 0);
+        if (station.url != null && !station.url.isEmpty()) {
+            ui.post(() -> playStation(station));
+        }
+        intent.setAction(null);
+    }
 
     // ======================= lifecycle =======================
 
@@ -452,7 +481,8 @@ public class MainActivity extends Activity {
         sfLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
         sfLp.setMargins(0, 0, dp(8), dp(8));
         songFavBtn.setLayoutParams(sfLp);
-        songFavBtn.setOnClickListener(v -> toast("Me gusta esta canción: " + (songArtist.isEmpty() ? songTitle : songArtist + " — " + songTitle)));
+        songFavBtn.setOnClickListener(v -> toggleSongFavorite());
+        songFavBtnRef = songFavBtn; /* Paso60 */
         artWrap.addView(songFavBtn);
 
         col.addView(artWrap);
@@ -864,6 +894,79 @@ public class MainActivity extends Activity {
         Collections.sort(stations, cmp);
     }
 
+    /* Paso60: canciones guardadas (mismo formato or_song_favs de web-release) */
+    private String songFavoriteKey(String artist, String title) {
+        return ((artist == null ? "" : artist.trim()) + "|" + (title == null ? "" : title.trim()))
+                .toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean isCurrentSongFavorite() {
+        if (songTitle == null || songTitle.trim().isEmpty()) return false;
+        String key = songFavoriteKey(songArtist, songTitle);
+        try {
+            JSONArray saved = new JSONArray(prefs.getString("or_song_favs", "[]"));
+            for (int i=0;i<saved.length();i++) {
+                JSONObject item = saved.optJSONObject(i);
+                if (item != null && key.equals(item.optString("key",""))) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void refreshSongFavoriteButton() {
+        if (songFavBtnRef == null) return;
+        boolean hasSong = songTitle != null && !songTitle.trim().isEmpty();
+        songFavBtnRef.setAlpha(hasSong ? 1f : 0.45f);
+        /* icono fijo: corazon de contorno; el estado guardado se refleja en alpha/toast */
+    }
+
+    private void toggleSongFavorite() {
+        if (songTitle == null || songTitle.trim().isEmpty()) {
+            toast("Todavía no hay información de la canción.");
+            return;
+        }
+        String key = songFavoriteKey(songArtist, songTitle);
+        try {
+            JSONArray old = new JSONArray(prefs.getString("or_song_favs", "[]"));
+            JSONArray next = new JSONArray();
+            boolean removed = false;
+            for (int i=0;i<old.length();i++) {
+                JSONObject item = old.optJSONObject(i);
+                if (item == null) continue;
+                if (key.equals(item.optString("key",""))) { removed = true; continue; }
+                next.put(item);
+            }
+            if (!removed) {
+                JSONObject item = new JSONObject();
+                item.put("key",key);
+                item.put("title",songTitle);
+                item.put("artist",songArtist);
+                item.put("station",current != null ? current.name : "");
+                item.put("stationUrl",current != null ? current.effectiveUrl() : "");
+                item.put("stationUuid",current != null ? current.uuid : "");
+                item.put("stationTags",current != null ? current.tags : "");
+                item.put("stationHomepage",current != null ? current.homepage : "");
+                item.put("stationFavicon",current != null ? current.favicon : "");
+                item.put("stationCountry",current != null ? current.country : "");
+                item.put("stationCountryCode",current != null ? current.countryCode : "");
+                item.put("stationCodec",current != null ? current.codec : "");
+                item.put("stationBitrate",current != null ? current.bitrate : 0);
+                item.put("stationHls",current != null ? current.hls : 0);
+                item.put("source",songSource);
+                item.put("savedAt",System.currentTimeMillis());
+                JSONArray bounded = new JSONArray();
+                bounded.put(item);
+                for (int i=0;i<next.length() && bounded.length()<200;i++) bounded.put(next.get(i));
+                next = bounded;
+            }
+            prefs.edit().putString("or_song_favs",next.toString()).apply();
+            refreshSongFavoriteButton();
+            toast(removed ? "Canción quitada de guardadas." : "Canción guardada.");
+        } catch (Exception e) {
+            toast("No se pudo guardar esta canción.");
+        }
+    }
+
     // ======================= favoritos =======================
 
     private void loadFavs() {
@@ -964,6 +1067,7 @@ public class MainActivity extends Activity {
         lastAppliedTitle = null;
         songTitleView.setText("En vivo");
         songArtistView.setText("Buscando qué suena ahora…");
+        refreshSongFavoriteButton(); /* Paso60 */
         songSrcView.setText("");
         stNameView.setText("📻 " + st.name);
         DocumentTitleHolder.title = "▶ " + st.name + " · OndaRadio";
@@ -1539,6 +1643,7 @@ public class MainActivity extends Activity {
             if (songArtistView != null) songArtistView.setText(showArtist.isEmpty() ? (current != null ? current.name : "") : showArtist + (showSource.isEmpty() ? "" : ""));
             if (songSrcView != null) songSrcView.setText(showSource.isEmpty() ? "" : "\u266a " + sourceLabel(showSource));
             if (service != null) service.notifySong(showArtist.isEmpty() ? showTitle : showArtist + " \u2014 " + showTitle);
+            refreshSongFavoriteButton(); /* Paso60 */
             // caratula iTunes (sin CORS aqui, directo)
             String q = (showArtist + " " + showTitle).trim();
             if (!q.isEmpty()) fetchArtwork(q);
