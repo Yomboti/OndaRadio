@@ -27,6 +27,35 @@ import okhttp3.Response;
  */
 public class RadioBrowserRepository {
 
+    // Paso50: solo estos 26 paises (seleccion del usuario, 2026-12-19); el resto se elimina de la lista.
+    private static final java.util.Set<String> KEEP_COUNTRIES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "The United States Of America", "Germany", "France", "Brazil",
+            "The Russian Federation", "The United Kingdom Of Great Britain And Northern Ireland",
+            "Mexico", "Spain", "Canada", "Colombia", "Argentina", "Chile", "Belgium", "Peru",
+            "Bolivarian Republic Of Venezuela", "Uruguay", "The Dominican Republic", "Bolivia",
+            "Paraguay", "Honduras", "El Salvador", "Guatemala", "Panama", "Nicaragua",
+            "Costa Rica", "Puerto Rico"));
+    private static final java.util.Set<String> KEEP_CODES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "US", "DE", "FR", "BR", "RU", "GB", "MX", "ES", "CA", "CO", "AR", "CL", "BE",
+            "PE", "VE", "UY", "DO", "BO", "PY", "HN", "SV", "GT", "PA", "NI", "CR", "PR"));
+
+    public static boolean keepCountry(Station s) {
+        if (s == null) return false;
+        String code = s.countryCode == null ? "" : s.countryCode.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!code.isEmpty()) return KEEP_CODES.contains(code);
+        String c = s.country == null ? "" : s.country.trim();
+        if (c.isEmpty()) return false;
+        if (KEEP_COUNTRIES.contains(c)) return true;
+        // SomaFM queda como "EEUU (SomaFM)": es de EEUU, pais guardado.
+        if (c.toLowerCase(java.util.Locale.ROOT).startsWith("eeuu")) return true;
+        // laut.fm usa location libre: aceptar si menciona un pais guardado.
+        String low = c.toLowerCase(java.util.Locale.ROOT);
+        for (String k : KEEP_COUNTRIES) {
+            if (low.contains(k.toLowerCase(java.util.Locale.ROOT))) return true;
+        }
+        return false;
+    }
+
     private static final String[] FALLBACK = {
             "https://de1.api.radio-browser.info/json",
             "https://de2.api.radio-browser.info/json",
@@ -206,6 +235,7 @@ public class RadioBrowserRepository {
                     try {
                         JSONArray arr = new JSONArray(text);
                         List<Station> list = Station.fromJsonArray(arr);
+                        { int w=0; for (int i2=0;i2<list.size();i2++) if (keepCountry(list.get(i2))) list.set(w++, list.get(i2)); while (list.size()>w) list.remove(list.size()-1); } // Paso50
                         if (!list.isEmpty()) {
                             base = b;
                             return list;
@@ -252,7 +282,7 @@ public class RadioBrowserRepository {
                     s.favicon = imgs != null ? imgs.optString("station_120x120", "") : "";
                     s.codec = "MP3";
                     s.bitrate = 128;
-                    if (s.isMusic()) {
+                    if (s.isMusic() && keepCountry(s)) { // Paso50
                         out.add(s);
                         added++;
                     }
@@ -307,7 +337,7 @@ public class RadioBrowserRepository {
                         s.countryCode = "US";
                         s.codec = fmt.replace("AACP", "AAC");
                         s.bitrate = plsUrl.contains("256") ? 256 : 128;
-                        if (s.isMusic()) out.add(s);
+                        if (s.isMusic() && keepCountry(s)) out.add(s); // Paso50: US guardado
                     }
                 }
             }
