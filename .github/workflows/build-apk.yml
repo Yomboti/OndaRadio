@@ -38,15 +38,15 @@ jobs:
           printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           set +e
-          ./gradlew :app:compileDebugJavaWithJavac --stacktrace > /tmp/compileout.txt 2>&1
+          ./gradlew :app:compileDebugJavaWithJavac :app:compileDebugUnitTestJavaWithJavac --stacktrace > /tmp/compileout.txt 2>&1
           CCODE=$?
           echo "=== COMPILE EXIT $CCODE ==="
-          grep -n "error:" /tmp/compileout.txt | head -40
-          tail -n 120 /tmp/compileout.txt
+          grep -n "error:" /tmp/compileout.txt > /tmp/diag_errors.txt || true
+          head -50 /tmp/diag_errors.txt
+          while IFS= read -r line; do echo "::error::${line}"; done < /tmp/diag_errors.txt
+          tail -n 160 /tmp/compileout.txt
           ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/testout.txt 2>&1
           CODE=$?
-          echo "=== TEST EXIT $CODE ==="
-          grep -n "error:" /tmp/testout.txt | head -40
           tail -n 300 /tmp/testout.txt
           echo "=== TEST HTML REPORTS ==="
           find app/build/reports/tests -name "*.html" | head -20
@@ -60,6 +60,7 @@ jobs:
           path: |
             onda-radio-android/app/build/test-results/**
             onda-radio-android/app/build/reports/tests/**
+            /tmp/diag_errors.txt
           if-no-files-found: ignore
       - name: Build release APK only - Paso59
         working-directory: onda-radio-android
