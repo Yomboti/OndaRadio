@@ -875,24 +875,20 @@ public class MainActivity extends Activity {
     }
 
     private void showQualityDialog() {
-        final String[] opts = {"Auto - empezar en 128k", "Siempre la mejor calidad", "128 kbps", "96 kbps", "64 kbps", "48 kbps", "32 kbps", "192 kbps o mas"};
-        int cur = bestQualityPref ? 1 : 0;
+        final String[] opts = {"Auto - empezar en 128k", "128 kbps", "96 kbps", "64 kbps", "48 kbps", "32 kbps", "192 kbps o mas"};
+        bestQualityPref = false; prefs.edit().putBoolean("or_bestq", false).apply(); /* Paso65: sin "Siempre mejor" */
+        int cur = 0;
         new android.app.AlertDialog.Builder(this)
             .setTitle("Calidad de senal")
             .setSingleChoiceItems(opts, cur, (d, w) -> {
-                if (w == 1) {
-                    bestQualityPref = true;
-                    prefs.edit().putBoolean("or_bestq", true).apply();
-                    if (qModeChip != null) qModeChip.setText("Calidad: Mejor siempre");
-                    maybePickBest();
-                } else {
+                { /* Paso65 */
                     bestQualityPref = false;
                     prefs.edit().putBoolean("or_bestq", false).apply();
-                    int target = (w == 2) ? 128 : (w == 3) ? 96 : (w == 4) ? 64 : (w == 5) ? 48 : (w == 6) ? 32 : (w == 7) ? 192 : 128;
+                    int target = (w == 1) ? 128 : (w == 2) ? 96 : (w == 3) ? 64 : (w == 4) ? 48 : (w == 5) ? 32 : (w == 6) ? 192 : 128;
                     if (qModeChip != null) qModeChip.setText("Calidad: " + (w == 0 ? "Auto (128)" : target + " kbps"));
                     if (w > 0 && siblingList != null && !siblingList.isEmpty()) {
                         Station want = null;
-                        if (w == 5 || w == 6) { /* Paso64: "o menos" = la mas alta que no pase el tope */
+                        if (w == 4 || w == 5) { /* Paso64/65: "o menos" = la mas alta que no pase el tope */
                             int bestB = -1;
                             for (Station s : siblingList) { int b = effBitrate(s); if (b > 0 && b <= target && b > bestB) { bestB = b; want = s; } }
                             if (want == null) { int minB = Integer.MAX_VALUE; for (Station s : siblingList) { int b = effBitrate(s); if (b > 0 && b < minB) { minB = b; want = s; } } }
