@@ -875,7 +875,7 @@ public class MainActivity extends Activity {
     }
 
     private void showQualityDialog() {
-        final String[] opts = {"Auto - empezar en 128k", "Siempre la mejor calidad", "128 kbps", "96 kbps", "64 kbps", "192 kbps o mas"};
+        final String[] opts = {"Auto - empezar en 128k", "Siempre la mejor calidad", "128 kbps", "96 kbps", "64 kbps", "48 kbps", "32 kbps", "192 kbps o mas"};
         int cur = bestQualityPref ? 1 : 0;
         new android.app.AlertDialog.Builder(this)
             .setTitle("Calidad de senal")
@@ -888,11 +888,17 @@ public class MainActivity extends Activity {
                 } else {
                     bestQualityPref = false;
                     prefs.edit().putBoolean("or_bestq", false).apply();
-                    int target = (w == 2) ? 128 : (w == 3) ? 96 : (w == 4) ? 64 : (w == 5) ? 192 : 128;
+                    int target = (w == 2) ? 128 : (w == 3) ? 96 : (w == 4) ? 64 : (w == 5) ? 48 : (w == 6) ? 32 : (w == 7) ? 192 : 128;
                     if (qModeChip != null) qModeChip.setText("Calidad: " + (w == 0 ? "Auto (128)" : target + " kbps"));
                     if (w > 0 && siblingList != null && !siblingList.isEmpty()) {
                         Station want = null;
-                        for (Station s : siblingList) { if (effBitrate(s) >= target) { want = s; break; } }
+                        if (w == 5 || w == 6) { /* Paso64: "o menos" = la mas alta que no pase el tope */
+                            int bestB = -1;
+                            for (Station s : siblingList) { int b = effBitrate(s); if (b > 0 && b <= target && b > bestB) { bestB = b; want = s; } }
+                            if (want == null) { int minB = Integer.MAX_VALUE; for (Station s : siblingList) { int b = effBitrate(s); if (b > 0 && b < minB) { minB = b; want = s; } } }
+                        } else {
+                            for (Station s : siblingList) { if (effBitrate(s) >= target) { want = s; break; } }
+                        }
                         if (want == null) want = siblingList.get(siblingList.size() - 1);
                         if (want != null && current != null && !streamKey(want.effectiveUrl()).equals(streamKey(current.effectiveUrl()))) switchQuality(want);
                     }
