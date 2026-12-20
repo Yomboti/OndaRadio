@@ -56,6 +56,8 @@ public class RadioBrowserRepository {
         return false;
     }
 
+    private static final java.util.Set<String> failedHosts = java.util.Collections.synchronizedSet(new java.util.HashSet<>()); /* Paso69 */
+
     private static final String[] FALLBACK = {
             "https://de1.api.radio-browser.info/json",
             "https://de2.api.radio-browser.info/json",
@@ -166,8 +168,16 @@ public class RadioBrowserRepository {
                 return r.body().string();
             }
         } catch (Exception e) {
+            /* Paso69: el poll de cancion (cada 20s) inundaba el diagnostico con
+               el stack completo por cada fallo DNS/red. Ahora: hostname fallido
+               anotado UNA vez y solo el nombre de la excepcion, sin stack. */
             if (!(e instanceof java.io.InterruptedIOException)) {
-                CrashDiagnostics.recordException("network.getText.error", e);
+                String host = "";
+                try { host = new java.net.URL(url).getHost(); } catch (Exception ignored) {}
+                boolean firstFail = failedHosts.add(host);
+                if (firstFail) {
+                    CrashDiagnostics.record("network.getText.error", "host=" + host + " ex=" + e.getClass().getSimpleName());
+                }
             }
             return null;
         } finally {
