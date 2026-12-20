@@ -38,7 +38,7 @@ jobs:
           printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           ./gradlew :app:testDebugUnitTest --stacktrace
-      - name: Build release APK (only; Paso59: sin debug para no confundir descargas)
+      - name: Build release APK only - Paso59
         working-directory: onda-radio-android
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/ondaradio-release.jks
