@@ -1051,21 +1051,22 @@ function togglePlay(){
   try{ rbLog("togglePlay userPaused="+_rbUserPaused+" modes="+((_rbModes&&_rbModes.length)||0)+" current="+(current?_rbDiagClean(current.name||""):"-")); }catch(e){}
   const el=rbActiveEl();
   const hasSrc = el && (el.currentSrc || el.src);
-  const isLive = el && !el.paused && !el.ended;
+  const isLive = rbIsPlaying(); /* Paso54: sonando = datos reales (readyState>=2); mientras conecta, el 2o toque para (abajo) */
+  const wasConnecting = el && !el.paused && !el.ended && !isLive;
   if(isLive){ _rbUserPaused=true; try{ el.pause(); }catch(e){} rbSyncUi46(false); if(stationState&&current)stationState.savePlaybackState(current,false); _rbE("Pausado — toca ▶ para seguir"); return; }
   if(_rbModes&&_rbModes.length){
     _rbAttempt++; clearRbTimers(); releaseMedia46(); _rbModes=[]; _rbModeIdx=0; _rbNetRetry=0; _rbUserPaused=false;
-    rbSyncUi46(false); _rbE("Parado — toca ▶ para escuchar"); rbLog("togglePlay -> stop (estaba conectando)"); return;
+    rbSyncUi46(false); _rbE("Parado — toca ▶ para escuchar"); rbLog("togglePlay -> stop (estaba conectando)", wasConnecting?"readyState<2":"sin datos"); return;
   }
   if(_rbUserPaused && el && hasSrc && el.play){
     _rbUserPaused=false;
     const pr=el.play();
-    if(pr&&pr.catch) pr.catch(err=>{ if(categorizePlay46(err)==="autoplay"){ _rbE("Toca ▶ para escuchar"); } else { _rbUserPaused=false; if(current) playWithModes39(current); } });
+    if(pr&&pr.catch) pr.catch(err=>{ rbLog("togglePlay resume play() rechazado:",err&&err.name,err&&err.message); if(categorizePlay46(err)==="autoplay"){ rbSyncUi46(false); _rbE("Toca ▶ para escuchar"); } else { _rbUserPaused=false; rbSyncUi46(false); if(current) playWithModes39(current); } });
     rbLog("togglePlay -> resume mismo elemento"); return;
   }
   _rbUserPaused=false;
   if(current){ playWithModes39(current); return; }
-  if(el&&el.play){ const pr=el.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+  if(el&&el.play){ const pr=el.play(); if(pr&&pr.catch) pr.catch(err=>{ rbLog("togglePlay play() rechazado:",err&&err.name,err&&err.message); rbSyncUi46(false); }); }
 }
 /* Paso46: los play/pause de #player ya no gobiernan la UI (suena _rbAudio/_rbVideo y rbSyncUi46 manda). Se retiran a proposito. */
 /* Paso46: error global de #player retirado — #player queda vacio; los errores de verdad llegan por failStep46 (red/codec/formato/timeout) y onSound46 confirma al sonar. */

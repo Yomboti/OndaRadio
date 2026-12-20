@@ -24,7 +24,7 @@ test("navegación web ofrece Explorar, Favoritos y Recientes",()=>{
 test("build y service worker incluyen los módulos web necesarios",()=>{
   for(const file of ["index.html","manifest.webmanifest","station-state.js","catalog-query.js","playback-recovery.js","quality-policy.js","playback-coordinator.js","pwa-ui.js","app.js","icon-192.png","icon-512.png"]) assert.ok(build.includes('"'+file+'"'),file);
   assert.match(sw,/playback-recovery\.js/);
-  assert.ok(sw.includes("ondaradio-shell-v15"));
+  assert.ok(sw.includes("ondaradio-shell-v16"));
   assert.ok(sw.includes("./playback-coordinator.js"));
   assert.ok(sw.includes("./apple-touch-icon.png"));
 });

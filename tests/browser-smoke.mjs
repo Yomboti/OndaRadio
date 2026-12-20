@@ -46,6 +46,13 @@ try {
       get src() { return this._src || ""; }
       play() {
         window.__mockAudioCalls.push(this._src || "");
+        if (window.__mockPlayRejects > 0) { /* Paso54: simula rechazo real de play() (NotAllowedError) */
+          window.__mockPlayRejects--;
+          const err = new Error("play() rechazado por politica del navegador (mock)");
+          err.name = "NotAllowedError";
+          this.paused = true;
+          return Promise.reject(err);
+        }
         this.paused = false; this.readyState = 4;
         if (typeof this.onplaying === "function") this.onplaying();
         return Promise.resolve();
@@ -145,8 +152,26 @@ try {
   }
   await page.locator("#pwaInstallBtn").evaluate(el => el.click());
   await page.waitForFunction(() => document.querySelector("#pwaInstallBtn").hidden);
+  /* Paso54: rechazo real de play() -> el boton vuelve a ▶, el diagnostico nombra el error,
+     y un segundo toque (esta vez aceptado) reproduce. */
+  await page.locator('#sectionTabs [data-section="explore"]').click();
+  await page.waitForSelector(".st");
+  await page.evaluate(() => { window.__mockAudioCalls.length = 0; window.__mockPlayRejects = 1; });
+  await page.locator(".st").first().click();
+  await page.waitForFunction(() => document.querySelector("#playBtn") && document.querySelector("#playBtn").textContent.includes("▶"), null, { timeout: 8000 });
+  const diag54 = await page.evaluate(() => {
+    try {
+      const v = document.querySelector("#diagView");
+      return (v && v.textContent) || "";
+    } catch (e) { return ""; }
+  });
+  if (!/NotAllowedError/.test(diag54 || "")) {
+    throw new Error("Paso54: el diagnostico no nombra el rechazo NotAllowedError. Log visible: " + diag54.slice(-800));
+  }
+  await page.locator("#playBtn").click();
+  await page.waitForFunction(() => window.__mockAudioCalls.length >= 2, null, { timeout: 8000 });
   if (pageErrors.length) throw new Error("Errores JavaScript en navegador: " + pageErrors.join(" | "));
-  console.log("Browser smoke OK: carga, módulos, toque→reproducción, mini-player, Favoritos y Recientes.");
+  console.log("Browser smoke OK: carga, módulos, toque→reproducción, mini-player, Favoritos, Recientes y rechazo de play() (Paso54).");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
