@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
     private LinearLayout genreChipRow;
     private final java.util.List<TextView> genreChips = new ArrayList<>();
     private TextView sortChip;
+    private int searchQualityTarget = 0; /* Paso68: 0=auto; filtra la busqueda */
     private TextView qModeChip = null; /* Paso63 */
     private TextView countryChipRef = null; /* Paso63 */
     private boolean onlyHistory = false;
@@ -239,6 +240,7 @@ public class MainActivity extends Activity {
         repo = new RadioBrowserRepository(prefs);
         repo.refreshMirrors();
         bestQualityPref = prefs.getBoolean("or_bestq", false);
+        searchQualityTarget = prefs.getInt("or_qtarget", 0); /* Paso68 */
         loadFavs();
 
         buildUi();
@@ -886,6 +888,9 @@ public class MainActivity extends Activity {
                     prefs.edit().putBoolean("or_bestq", false).apply();
                     int target = (w == 1) ? 128 : (w == 2) ? 96 : (w == 3) ? 64 : (w == 4) ? 48 : (w == 5) ? 32 : (w == 6) ? 192 : 128;
                     if (qModeChip != null) qModeChip.setText("Calidad: " + (w == 0 ? "Auto (128)" : target + " kbps"));
+                    searchQualityTarget = (w == 0 ? 0 : target); /* Paso68 */
+                    prefs.edit().putInt("or_qtarget", searchQualityTarget).apply(); /* Paso68 */
+                    loadStations(); /* Paso68: la pantalla principal refleja el filtro al momento */
                     if (w > 0 && siblingList != null && !siblingList.isEmpty()) {
                         Station want = null;
                         if (w == 4 || w == 5) { /* Paso64/65: "o menos" = la mas alta que no pase el tope */
@@ -925,6 +930,11 @@ public class MainActivity extends Activity {
         repo.searchStations(query, genreTag, countryName, 80, new RadioBrowserRepository.Callback<List<Station>>() {
             @Override public void onResult(List<Station> result) {
                 stations = result != null ? result : new ArrayList<>();
+                if (searchQualityTarget > 0) { /* Paso68: filtro de busqueda por calidad (margen 10) */
+                    ArrayList<Station> kept = new ArrayList<>();
+                    for (Station s : stations) { int b = effBitrate(s); if (b > 0 && b >= searchQualityTarget - 10 && b <= searchQualityTarget + 10) kept.add(s); }
+                    stations = kept;
+                }
                 sortStations();
                 adapter.setStations(stations);
                 finishLoad();
@@ -2235,9 +2245,8 @@ public class MainActivity extends Activity {
             String flag = flagEmoji(s.countryCode);
             String genre = firstGenre(s.tags);
             String sub = (flag.isEmpty() ? "" : flag + " ")
-                    + (s.country != null ? s.country : "")
+                    + qualityLabel(s) /* Paso68: sin nombre de pais, la calidad se ve completa */
                     + (genre.isEmpty() ? "" : " · " + genre)
-                    + " · " + qualityLabel(s)
                     + (isCurrent ? " \u00B7 \u25CF SONANDO" : "")
                     + (hasLiveMeta52(s) ? " \u00B7 \u266A titulo+caratula" : " \u00B7 sin titulo en vivo");
             holder.sub.setText(sub.trim());

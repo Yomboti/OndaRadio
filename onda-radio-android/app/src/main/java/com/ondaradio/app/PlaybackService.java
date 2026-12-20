@@ -16,6 +16,7 @@ import android.os.IBinder;
 import android.os.Bundle;
 
 import androidx.core.app.NotificationCompat;
+import androidx.media.app.NotificationCompat.MediaStyle;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
@@ -548,7 +549,7 @@ public class PlaybackService extends MediaSessionService {
         String sub = (lastMetaSubtitle != null && !lastMetaSubtitle.isEmpty()) ? lastMetaSubtitle : "En vivo · OndaRadio";
         Bitmap art;
         synchronized (artworkLock) { art = lastArtwork; }
-        return new NotificationCompat.Builder(this, "playback")
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(this, "playback")
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setLargeIcon(art)
                 .setContentTitle(title)
@@ -562,8 +563,18 @@ public class PlaybackService extends MediaSessionService {
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                 .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                         playing ? "Pausar" : "Reproducir", piToggle)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", piStop)
-                .build();
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", piStop);
+        /* Paso68: estilo de medios del sistema (como Poweramp). El token viene
+           de la MediaSession; si MIUI no lo acepta, la notificacion sigue como
+           la de Paso67 (caratula + botones). */
+        try {
+            if (session != null && session.getSessionCompat() != null) {
+                nb.setStyle(new MediaStyle()
+                        .setMediaSession(session.getSessionCompat().getSessionToken())
+                        .setShowActionsInCompactView(0, 1));
+            }
+        } catch (Exception ignored) {}
+        return nb.build();
     }
 
     private void refreshNotification() {
