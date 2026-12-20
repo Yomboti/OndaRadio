@@ -146,6 +146,10 @@ public class MainActivity extends Activity {
     private Bitmap artBitmap;
 
     private static final Map<String, Bitmap> artCache = new HashMap<>();
+    /* Paso57: logos que ya fallaron se recuerdan; un solo hilo por logo; el diagnostico no se inunda. */
+    private static final java.util.Set<String> artFailed = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final java.util.Set<String> artInFlight = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private volatile String wantedArt = ""; /* Paso56: caratula pedida; descargas viejas no pintan */
     private static final Map<String, String> resolvedCache = new HashMap<>();
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -1577,23 +1581,25 @@ public class MainActivity extends Activity {
 
     private void setArt(String src) {
         if (artView == null) return;
-        if (src == null || src.isEmpty()) {
+        final String want = src == null ? "" : src;
+        wantedArt = want; /* Paso56 */
+        if (want.isEmpty()) {
             artView.setImageBitmap(null);
             artView.setBackgroundColor(Color.rgb(30, 30, 44));
             return;
         }
         Bitmap cached;
-        synchronized (artCache) { cached = artCache.get(src); }
+        synchronized (artCache) { cached = artCache.get(want); }
         if (cached != null) {
             artView.setImageBitmap(cached);
             artBitmap = cached;
             return;
         }
         new Thread(() -> {
-            Bitmap b = downloadBitmap(src, 180000);
+            Bitmap b = downloadBitmap(want, 8000); /* Paso56: 8s, no 180s */
             if (b != null) {
-                synchronized (artCache) { artCache.put(src, b); }
-                ui.post(() -> { if (artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
+                synchronized (artCache) { artCache.put(want, b); }
+                ui.post(() -> { if (want.equals(wantedArt) && artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
             }
         }).start();
     }
@@ -2082,18 +2088,29 @@ public class MainActivity extends Activity {
             }
             if (s.favicon != null && !s.favicon.isEmpty() && cached == null) {
                 final String faviconUrl = s.favicon;
+                boolean launch57;
+                synchronized (artFailed) { launch57 = !artFailed.contains(faviconUrl); }
+                if (launch57) { synchronized (artInFlight) { launch57 = artInFlight.add(faviconUrl); } } /* Paso57: un hilo por logo */
+                if (launch57) {
                 new Thread(() -> {
-                    Bitmap b = downloadBitmapStatic(faviconUrl);
-                    if (b != null) {
-                        synchronized (artCache) { artCache.put(faviconUrl, b); }
-                        final int pos = holder.getAdapterPosition();
-                        if (pos >= 0 && holder.art != null) {
-                            holder.itemView.post(() -> {
-                                if (holder.getAdapterPosition() == pos && holder.art != null) holder.art.setImageBitmap(b);
-                            });
+                    try {
+                        Bitmap b = downloadBitmapStatic(faviconUrl);
+                        if (b != null) {
+                            synchronized (artCache) { artCache.put(faviconUrl, b); }
+                            final int pos = holder.getAdapterPosition();
+                            if (pos >= 0 && holder.art != null) {
+                                holder.itemView.post(() -> {
+                                    if (holder.getAdapterPosition() == pos && holder.art != null) holder.art.setImageBitmap(b);
+                                });
+                            }
+                        } else {
+                            synchronized (artFailed) { artFailed.add(faviconUrl); } /* Paso57 */
                         }
+                    } finally {
+                        synchronized (artInFlight) { artInFlight.remove(faviconUrl); }
                     }
                 }).start();
+                }
             }
         }
 

@@ -125,7 +125,7 @@ public final class CrashDiagnostics {
             try (FileOutputStream output = new FileOutputStream(current, true)) {
                 output.write(bytes);
                 output.flush();
-                output.getFD().sync();
+                // Paso56: sin getFD().sync() aqui — forzar disco en el hilo de UI congela la pantalla (ANR "no responde").
             }
         }
     }
@@ -189,4 +189,3 @@ public final class CrashDiagnostics {
         }
     }
 }
-
