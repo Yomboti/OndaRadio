@@ -119,6 +119,8 @@ public class MainActivity extends Activity {
     private LinearLayout genreChipRow;
     private final java.util.List<TextView> genreChips = new ArrayList<>();
     private TextView sortChip;
+    private TextView qModeChip = null; /* Paso63 */
+    private TextView countryChipRef = null; /* Paso63 */
     private boolean onlyHistory = false;
     private final java.util.List<Station> historyList = new ArrayList<>();
     private final java.util.List<String> diagLines = new ArrayList<>();
@@ -388,6 +390,9 @@ public class MainActivity extends Activity {
         sortRow.setOrientation(LinearLayout.HORIZONTAL);
         sortRow.setPadding(dp(12), dp(2), dp(12), dp(2));
         sortRow.addView(sortChip);
+        countryChipRef = makeChip(countryChipLabel(), false); /* Paso63 */
+        countryChipRef.setOnClickListener(v -> showCountryDialog()); /* Paso63 */
+        sortRow.addView(countryChipRef);
         // acceso visible a diagnostico/compartir log (siempre, tambien en Release)
         TextView diagChip = makeChip("🩺 Diagnóstico", false);
         diagChip.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -566,6 +571,9 @@ public class MainActivity extends Activity {
         qLabel.setTextSize(12);
         qLabel.setPadding(0, dp(10), 0, dp(4));
         col.addView(qLabel);
+        qModeChip = makeChip("Calidad: Auto (128)", false); /* Paso63 */
+        qModeChip.setOnClickListener(v -> showQualityDialog()); /* Paso63 */
+        col.addView(qModeChip);
         qualityRow = new LinearLayout(this);
         qualityRow.setOrientation(LinearLayout.HORIZONTAL);
         qualityRow.setGravity(Gravity.CENTER);
@@ -844,6 +852,57 @@ public class MainActivity extends Activity {
     }
 
     // ======================= lista =======================
+
+    /* Paso63: selector de pais (solo los 26 guardados) + selector de calidad */
+    private String countryChipLabel() {
+        return countryName == null || countryName.isEmpty() ? "Pais: Todos" : countryName;
+    }
+
+    private void showCountryDialog() {
+        final String[] names = {"Todos los paises", "The United States Of America", "Germany", "France", "Brazil", "The Russian Federation", "The United Kingdom Of Great Britain And Northern Ireland", "Mexico", "Spain", "Canada", "Colombia", "Argentina", "Chile", "Belgium", "Peru", "Bolivarian Republic Of Venezuela", "Uruguay", "The Dominican Republic", "Bolivia", "Paraguay", "Honduras", "El Salvador", "Guatemala", "Panama", "Nicaragua", "Costa Rica", "Puerto Rico"};
+        int checked = 0;
+        if (countryName != null) { for (int i = 0; i < names.length; i++) if (names[i].equals(countryName)) { checked = i; break; } }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Pais (solo tus 26)")
+            .setSingleChoiceItems(names, checked, (d, w) -> {
+                countryName = (w == 0) ? "" : names[w];
+                if (countryChipRef != null) countryChipRef.setText(countryChipLabel());
+                d.dismiss();
+                loadStations();
+            })
+            .setNegativeButton("Cancelar", null)
+            .show();
+    }
+
+    private void showQualityDialog() {
+        final String[] opts = {"Auto - empezar en 128k", "Siempre la mejor calidad", "128 kbps", "96 kbps", "64 kbps", "192 kbps o mas"};
+        int cur = bestQualityPref ? 1 : 0;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Calidad de senal")
+            .setSingleChoiceItems(opts, cur, (d, w) -> {
+                if (w == 1) {
+                    bestQualityPref = true;
+                    prefs.edit().putBoolean("or_bestq", true).apply();
+                    if (qModeChip != null) qModeChip.setText("Calidad: Mejor siempre");
+                    maybePickBest();
+                } else {
+                    bestQualityPref = false;
+                    prefs.edit().putBoolean("or_bestq", false).apply();
+                    int target = (w == 2) ? 128 : (w == 3) ? 96 : (w == 4) ? 64 : (w == 5) ? 192 : 128;
+                    if (qModeChip != null) qModeChip.setText("Calidad: " + (w == 0 ? "Auto (128)" : target + " kbps"));
+                    if (w > 0 && siblingList != null && !siblingList.isEmpty()) {
+                        Station want = null;
+                        for (Station s : siblingList) { if (effBitrate(s) >= target) { want = s; break; } }
+                        if (want == null) want = siblingList.get(siblingList.size() - 1);
+                        if (want != null && current != null && !streamKey(want.effectiveUrl()).equals(streamKey(current.effectiveUrl()))) switchQuality(want);
+                    }
+                    if (w == 0) pickStartQuality();
+                }
+                d.dismiss();
+            })
+            .setNegativeButton("Cancelar", null)
+            .show();
+    }
 
     private void loadStations() {
         if (loadingBar != null) loadingBar.setVisibility(View.VISIBLE);
