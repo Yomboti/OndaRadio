@@ -1765,11 +1765,13 @@ public class MainActivity extends Activity {
             artBitmap = cached;
             return;
         }
+        if (service != null) { try { service.setArtwork(cached); } catch (Exception ignored) {} } /* Paso67: caratula a la notificacion */
         new Thread(() -> {
             Bitmap b = downloadBitmap(want, 8000); /* Paso56: 8s, no 180s */
             if (b != null) {
                 synchronized (artCache) { artCache.put(want, b); }
                 ui.post(() -> { if (want.equals(wantedArt) && artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
+                ui.post(() -> { if (service != null) { try { service.setArtwork(b); } catch (Exception ignored) {} } }); /* Paso67 */
             }
         }).start();
     }

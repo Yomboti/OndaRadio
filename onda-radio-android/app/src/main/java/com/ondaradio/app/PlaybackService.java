@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.AudioManager;
 import android.media.audiofx.DynamicsProcessing;
 import android.os.Binder;
@@ -55,6 +57,10 @@ public class PlaybackService extends MediaSessionService {
     public static final String EXTRA_UUID = "uuid";
     public static final String EXTRA_HLS = "hls";
     public static final String EXTRA_VARIANTS = "variants";
+    /* Paso67: reproductor persistente tipo Poweramp (notificacion con controles) */
+    public static final String ACTION_TOGGLE_PLAY = "com.ondaradio.app.TOGGLE_PLAY";
+    public static final String ACTION_STOP_PLAYBACK = "com.ondaradio.app.STOP_PLAYBACK";
+    private static final int NOTIF_ID = 1001; /* Paso67 */
 
     /** Binder local: permite enlazar la Activity y recibir callbacks reales. */
     public class LocalBinder extends Binder {
@@ -89,6 +95,8 @@ public class PlaybackService extends MediaSessionService {
     private List<Station> variants = new ArrayList<>();
     private String lastMetaTitle = "";
     private String lastMetaSubtitle = "";
+    private volatile android.graphics.Bitmap lastArtwork = null; /* Paso67 caratula en la notificacion */
+    private final Object artworkLock = new Object(); /* Paso67 */
     // Paso 49: ultima cancion notificada; no reenviar duplicados a la Activity.
     private String lastNotifiedSong = null;
     private int variantIndex = -1;
@@ -103,6 +111,7 @@ public class PlaybackService extends MediaSessionService {
             boolean playing = player != null && player.isPlaying();
             String title = currentStation != null ? currentStation.name : "";
             callback.onStateChanged(playing, title);
+            refreshNotification(); /* Paso67: icono play/pausa al dia */
             if (state == Player.STATE_READY && player != null && player.getPlayWhenReady()) {
                 netRetries = 0;
                 updateMediaMetadata(title, "");
@@ -309,6 +318,12 @@ public class PlaybackService extends MediaSessionService {
                     s.hls = intent.getIntExtra(EXTRA_HLS, 0);
                     playStation(s, null);
                 }
+            } else if (ACTION_TOGGLE_PLAY.equals(action)) { /* Paso67 */
+                if (player != null) { if (player.isPlaying()) player.setPlayWhenReady(false); else player.setPlayWhenReady(true); }
+                refreshNotification(); /* Paso67 */
+            } else if (ACTION_STOP_PLAYBACK.equals(action)) { /* Paso67 */
+                if (player != null) { player.setPlayWhenReady(false); player.stop(); }
+                stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE); /* Paso67 */
             } else if (ACTION_SET_PARAM_EQ.equals(action)) { /* Paso60 */
                 applyParametricEqJson(intent.getStringExtra(EXTRA_PARAM_EQ_JSON), true);
             } else if (ACTION_SET_EQ.equals(action)) {
@@ -387,12 +402,24 @@ public class PlaybackService extends MediaSessionService {
         CrashDiagnostics.record("playback.streamAttempt", "stationPresent=" + (station != null) + " variantIndex=" + variantIndex);
         if (player == null || url == null || url.isEmpty()) return;
         try { player.stop(); } catch (Exception ignored) {}
+        MediaMetadata.Builder mmb = new MediaMetadata.Builder()
+                .setTitle(station != null && station.name != null ? station.name : "Radio")
+                .setDisplayTitle(station != null && station.name != null ? station.name : "Radio");
+        synchronized (artworkLock) { /* Paso67: caratula real (rescate PR#8, tope 512KB) */
+            if (lastArtwork != null) {
+                try {
+                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                    Bitmap scaled = lastArtwork;
+                    if (scaled.getWidth() > 512 || scaled.getHeight() > 512) scaled = Bitmap.createScaledBitmap(lastArtwork, 512, 512, true);
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 80, baos);
+                    byte[] ab = baos.toByteArray();
+                    if (ab.length <= 512 * 1024) mmb.setArtworkData(ab, MediaMetadata.PICTURE_TYPE_FRONT_COVER);
+                } catch (Exception ignored) {}
+            }
+        }
         MediaItem item = new MediaItem.Builder()
                 .setUri(url)
-                .setMediaMetadata(new MediaMetadata.Builder()
-                        .setTitle(station != null && station.name != null ? station.name : "Radio")
-                        .setDisplayTitle(station != null && station.name != null ? station.name : "Radio")
-                        .build())
+                .setMediaMetadata(mmb.build())
                 .build();
         player.setMediaItem(item);
         player.prepare();
@@ -448,10 +475,39 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void updateMediaMetadata(String title, String subtitle) {
-        // Media3 1.4.1: el Player no expone setMediaMetadata; el titulo
-        // visible va en el MediaItem al reproducir y en la notificacion.
         lastMetaTitle = title;
         lastMetaSubtitle = subtitle;
+        /* Paso67 (rescate PR#8): escribir titulo/artista/caratula en el MediaItem
+           para que el sistema (y Poweramp) los vean; sin bloquear la UI. */
+        try {
+            if (player != null && currentStation != null) {
+                MediaMetadata.Builder b = new MediaMetadata.Builder()
+                        .setTitle(title != null && !title.isEmpty() ? title : currentStation.name)
+                        .setArtist(subtitle);
+                synchronized (artworkLock) {
+                    if (lastArtwork != null) {
+                        try {
+                            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                            Bitmap scaled = lastArtwork;
+                            if (scaled.getWidth() > 512 || scaled.getHeight() > 512) scaled = Bitmap.createScaledBitmap(lastArtwork, 512, 512, true);
+                            scaled.compress(Bitmap.CompressFormat.JPEG, 80, baos);
+                            byte[] ab = baos.toByteArray();
+                            if (ab.length <= 512 * 1024) b.setArtworkData(ab, MediaMetadata.PICTURE_TYPE_FRONT_COVER);
+                        } catch (Exception ignored) {}
+                    }
+                }
+                player.replaceMediaItem(player.getCurrentMediaItemIndex(),
+                        player.getCurrentMediaItem().buildUpon().setMediaMetadata(b.build()).build());
+                CrashDiagnostics.record("mediaSession.metadataUpdated", "titleLength=" + (title == null ? 0 : title.length()));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /** Paso67: la Activity entrega la caratula ya descargada (sin red aqui). */
+    public void setArtwork(Bitmap bmp) {
+        synchronized (artworkLock) { lastArtwork = bmp; }
+        updateMediaMetadata(lastMetaTitle, lastMetaSubtitle);
+        refreshNotification();
     }
 
     public void notifySong(String songTitle) {
@@ -469,29 +525,57 @@ public class PlaybackService extends MediaSessionService {
     }
 
     private void startForegroundNotification(Station station) {
+        /* Paso67: reproductor persistente estilo Poweramp (caratula + titulo +
+           artista + botones Play/Pause y Stop); la MediaSession alimenta los
+           controles del sistema y esta notificacion se queda fija. */
+        refreshNotification();
+    }
+
+    private Notification buildPlayerNotification() {
+        Intent launch = new Intent(this, MainActivity.class);
+        launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, launch,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent toggle = new Intent(this, PlaybackService.class).setAction(ACTION_TOGGLE_PLAY);
+        PendingIntent piToggle = PendingIntent.getService(this, 1, toggle,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent stop = new Intent(this, PlaybackService.class).setAction(ACTION_STOP_PLAYBACK);
+        PendingIntent piStop = PendingIntent.getService(this, 2, stop,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        boolean playing = player != null && player.isPlaying();
+        String title = (lastMetaTitle != null && !lastMetaTitle.isEmpty()) ? lastMetaTitle
+                : (currentStation != null && currentStation.name != null ? currentStation.name : "OndaRadio");
+        String sub = (lastMetaSubtitle != null && !lastMetaSubtitle.isEmpty()) ? lastMetaSubtitle : "En vivo · OndaRadio";
+        Bitmap art;
+        synchronized (artworkLock) { art = lastArtwork; }
+        return new NotificationCompat.Builder(this, "playback")
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setLargeIcon(art)
+                .setContentTitle(title)
+                .setContentText(sub)
+                .setSubText("OndaRadio")
+                .setContentIntent(pi)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setShowWhen(false)
+                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                        playing ? "Pausar" : "Reproducir", piToggle)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", piStop)
+                .build();
+    }
+
+    private void refreshNotification() {
         try {
-            Intent launch = new Intent(this, MainActivity.class);
-            launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            PendingIntent pi = PendingIntent.getActivity(this, 0, launch,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            String title = (lastMetaTitle != null && !lastMetaTitle.isEmpty()) ? lastMetaTitle : (station != null && station.name != null ? station.name : "OndaRadio");
-            Notification n = new NotificationCompat.Builder(this, "playback")
-                    .setSmallIcon(android.R.drawable.ic_media_play)
-                    .setContentTitle(title)
-                    .setContentText((lastMetaSubtitle != null && !lastMetaSubtitle.isEmpty()) ? lastMetaSubtitle : "En vivo · OndaRadio")
-                    .setContentIntent(pi)
-                    .setOngoing(true)
-                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                    .setShowWhen(false)
-                    .build();
-
+            Notification n = buildPlayerNotification();
             if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(1001, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                startForeground(NOTIF_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             } else {
-                startForeground(1001, n);
+                startForeground(NOTIF_ID, n);
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            CrashDiagnostics.recordException("notification.playerError", "refresh failed", e);
         }
     }
 
