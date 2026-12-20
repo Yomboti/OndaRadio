@@ -1523,6 +1523,7 @@ public class MainActivity extends Activity {
         }
         lastAppliedArtist = candArtist;
         lastAppliedTitle = candTitle;
+        if (current != null && current.uuid != null) { metaOkUuids.add(current.uuid); } /* Paso52 */
         songArtist = candArtist;
         songTitle = candTitle;
         songSource = source;
@@ -1921,6 +1922,8 @@ public class MainActivity extends Activity {
 
     // ======================= adaptador =======================
 
+    static final java.util.Set<String> metaOkUuids = java.util.Collections.synchronizedSet(new java.util.HashSet<>()); /* Paso52: emisoras que ya dieron titulo en vivo */
+
     static class StationAdapter extends RecyclerView.Adapter<StationAdapter.VH> {
         private List<Station> items;
         private final java.util.function.Consumer<Station> onClick;
@@ -1941,6 +1944,16 @@ public class MainActivity extends Activity {
         java.util.function.Consumer<Station> onRemoveHistory;
         java.util.function.Consumer<Station> onShowLinks;
 
+
+        static boolean hasLiveMeta52(Station s) {
+            try {
+                if (s == null) return false;
+                if (s.uuid != null && metaOkUuids.contains(s.uuid)) return true;
+                String u = (s.url != null ? s.url : "") + " " + (s.effectiveUrl() != null ? s.effectiveUrl() : "");
+                u = u.toLowerCase(java.util.Locale.ROOT);
+                return u.contains("somafm.com") || u.contains("radioparadise.com");
+            } catch (Exception ignored) { return false; }
+        }
 
         void setStations(List<Station> list) {
             items = list != null ? list : new ArrayList<>();
@@ -2038,17 +2051,20 @@ public class MainActivity extends Activity {
         @Override
         public void onBindViewHolder(VH holder, int position) {
             Station s = items.get(position);
-            holder.name.setText(s.name);
+            boolean isCurrent = currentStation != null && s.uuid != null && s.uuid.equals(currentStation.uuid);
+            holder.name.setText((isCurrent ? "\u25CF " : "") + s.name);
+            holder.name.setTextColor(isCurrent ? Color.rgb(134, 239, 172) : Color.WHITE);
             String flag = flagEmoji(s.countryCode);
             String genre = firstGenre(s.tags);
             String sub = (flag.isEmpty() ? "" : flag + " ")
                     + (s.country != null ? s.country : "")
                     + (genre.isEmpty() ? "" : " · " + genre)
-                    + " · " + qualityLabel(s);
+                    + " · " + qualityLabel(s)
+                    + (isCurrent ? " \u00B7 \u25CF SONANDO" : "")
+                    + (hasLiveMeta52(s) ? " \u00B7 \u266A titulo+caratula" : " \u00B7 sin titulo en vivo");
             holder.sub.setText(sub.trim());
             boolean isFav = favs.containsKey(s.uuid);
             holder.fav.setText(isFav ? "❤️" : "🤍");
-            boolean isCurrent = currentStation != null && s.uuid != null && s.uuid.equals(currentStation.uuid);
             if (holder.playMark != null) holder.playMark.setText(isCurrent ? "▶" : "");
             holder.itemView.setBackground(null);
             Bitmap cached = null;
