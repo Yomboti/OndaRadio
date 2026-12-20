@@ -37,18 +37,7 @@ jobs:
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
-          set +e
-          ./gradlew :app:compileDebugJavaWithJavac :app:compileDebugUnitTestJavaWithJavac --stacktrace > /tmp/compileout.txt 2>&1
-          CCODE=$?
-          echo "=== COMPILE EXIT $CCODE ==="
-          grep -hE "error:|FAILED|What went wrong" /tmp/compileout.txt > /tmp/harddiag.txt || true
-          head -80 /tmp/harddiag.txt
-          while IFS= read -r line; do echo "::error::DIAG $line"; done < /tmp/harddiag.txt
-          ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/testout.txt 2>&1
-          CODE=$?
-          grep -hE "error:|FAILED|AssertionError|What went wrong" /tmp/testout.txt >> /tmp/harddiag.txt || true
-          while IFS= read -r line; do echo "::error::DIAG2 $line"; done < /tmp/harddiag.txt
-          exit $CODE
+          ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Build release APK only - Paso59
         working-directory: onda-radio-android
         env:
