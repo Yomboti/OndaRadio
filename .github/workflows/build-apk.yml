@@ -38,8 +38,15 @@ jobs:
           printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
           [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           set +e
+          ./gradlew :app:compileDebugJavaWithJavac --stacktrace > /tmp/compileout.txt 2>&1
+          CCODE=$?
+          echo "=== COMPILE EXIT $CCODE ==="
+          grep -n "error:" /tmp/compileout.txt | head -40
+          tail -n 120 /tmp/compileout.txt
           ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/testout.txt 2>&1
           CODE=$?
+          echo "=== TEST EXIT $CODE ==="
+          grep -n "error:" /tmp/testout.txt | head -40
           tail -n 300 /tmp/testout.txt
           echo "=== TEST HTML REPORTS ==="
           find app/build/reports/tests -name "*.html" | head -20
