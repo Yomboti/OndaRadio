@@ -30,7 +30,6 @@ import org.json.JSONArray;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
-import androidx.media3.session.MediaStyleNotificationHelper.MediaStyle;
 import androidx.media3.session.MediaSessionService;
 
 import java.util.ArrayList;
@@ -484,7 +483,6 @@ public class PlaybackService extends MediaSessionService {
                     .setContentIntent(pi)
                     .setOngoing(true)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                    .setStyle(new MediaStyle().setMediaSession(session != null ? session.getSessionCompatToken() : null))
                     .setShowWhen(false)
                     .build();
 
