@@ -49,9 +49,11 @@ public class RoundControlView extends View {
         float r = Math.min(w, h) / 2f;
         float cx = w / 2f, cy = h / 2f;
 
-        // Sin circulo ni fondo: solo el icono limpio (estilo Poweramp plano).
-        // El area tactil sigue siendo toda la vista (64dp / 48dp / 44dp).
+        // Paso71: disco negro como Poweramp (negro solido, icono blanco).
+        // El disco cubre toda la vista; el icono va dentro.
         paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Color.BLACK);
+        c.drawCircle(cx, cy, r, paint);
 
         int kind = icon;
         if (icon == ICON_PLAY && playing) kind = ICON_PAUSE;

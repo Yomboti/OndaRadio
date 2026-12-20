@@ -459,13 +459,30 @@ public class MainActivity extends Activity {
         setContentView(base);
     }
 
+    /* Paso71: botones redondos translucidos sobre la caratula (estilo Poweramp) */
+    private TextView roundIconBtn(String glyph) {
+        TextView t = new TextView(this);
+        t.setText(glyph);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(22);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(roundRect(Color.argb(110, 0, 0, 0), 999));
+        t.setClickable(true);
+        t.setFocusable(true);
+        return t;
+    }
+
+    private void payRoundBtn(View v) { /* Paso71: marca el boton (sin efecto extra) */ }
+
     private FrameLayout buildSheet() {
         FrameLayout s = new FrameLayout(this);
         s.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        s.setBackground(gradientBg(Color.rgb(20, 15, 40), Color.rgb(11, 10, 20)));
+        s.setBackground(gradientBg(Color.rgb(74, 62, 48), Color.rgb(16, 14, 10))); /* Paso71 estilo Poweramp */
         s.setVisibility(View.GONE);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setHorizontalScrollBarEnabled(false);
         scroll.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -474,50 +491,78 @@ public class MainActivity extends Activity {
         s.addView(scroll);
 
         // caratula cuadrada con botones dentro (como en la web)
-        FrameLayout artWrap = new FrameLayout(this);
-        int artSize = Math.min(getResources().getDisplayMetrics().widthPixels - dp(28),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.38f));
-        if (artSize < dp(180)) artSize = dp(180);
+        FrameLayout artWrap = new FrameLayout(this); /* Paso71: caratula grande como Poweramp */
+        int artW = getResources().getDisplayMetrics().widthPixels - dp(28);
+        int artSize = artW;
         FrameLayout.LayoutParams awLp = new FrameLayout.LayoutParams(artSize, artSize);
         awLp.gravity = Gravity.CENTER_HORIZONTAL;
         artWrap.setLayoutParams(awLp);
+        artWrap.setClipToOutline(true);
+        artWrap.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(18));
+            }
+        });
 
         artView = new ImageView(this);
-        artView.setScaleType(ImageView.ScaleType.CENTER_INSIDE); /* Paso70: caratula centrada, sin correrse */
+        artView.setScaleType(ImageView.ScaleType.CENTER_CROP); /* Paso71: llena la caratula (Poweramp) */
         artView.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        artView.setBackgroundColor(Color.rgb(30, 30, 44));
+        artView.setBackgroundColor(Color.rgb(40, 36, 28));
         artWrap.addView(artView);
 
-        RoundControlView closeBtn = new RoundControlView(this, RoundControlView.ICON_DOWN);
-        FrameLayout.LayoutParams cbLp = new FrameLayout.LayoutParams(dp(38), dp(38));
-        cbLp.gravity = Gravity.TOP | Gravity.LEFT;
-        cbLp.setMargins(dp(8), dp(8), 0, 0);
-        closeBtn.setLayoutParams(cbLp);
-        closeBtn.setOnClickListener(v -> closeSheet());
-        artWrap.addView(closeBtn);
+        /* Paso71: botones sobre la caratula como Poweramp (abajo izq. pulgar, abajo der. menu) */
+        TextView likeBtn = roundIconBtn("\u2764"); /* Paso71 corazon = guardar cancion */
+        FrameLayout.LayoutParams lbLp = new FrameLayout.LayoutParams(dp(52), dp(52));
+        lbLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+        lbLp.setMargins(dp(10), 0, dp(6), dp(10));
+        likeBtn.setLayoutParams(lbLp);
+        likeBtn.setOnClickListener(v -> toggleSongFavorite());
+        artWrap.addView(likeBtn);
 
-        RoundControlView songFavBtn = new RoundControlView(this, RoundControlView.ICON_HEART_OUTLINE);
-        FrameLayout.LayoutParams sfLp = new FrameLayout.LayoutParams(dp(38), dp(38));
-        sfLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
-        sfLp.setMargins(0, 0, dp(8), dp(8));
-        songFavBtn.setLayoutParams(sfLp);
-        songFavBtn.setOnClickListener(v -> toggleSongFavorite());
-        songFavBtnRef = songFavBtn; /* Paso60 */
-        artWrap.addView(songFavBtn);
+        payRoundBtn(likeBtn); /* Paso71 fondo redondo translucido */
+
+        TextView closeBtnT = roundIconBtn("\u25bc"); /* Paso71 cerrar (minimizar) */
+        FrameLayout.LayoutParams cbLp = new FrameLayout.LayoutParams(dp(52), dp(52));
+        cbLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+        cbLp.setMargins(0, 0, dp(6), dp(10));
+        closeBtnT.setLayoutParams(cbLp);
+        closeBtnT.setOnClickListener(v -> closeSheet());
+        artWrap.addView(closeBtnT);
+        payRoundBtn(closeBtnT);
+
+        TextView moreBtnT = roundIconBtn("\u22ee"); /* Paso71 menu (misma funcion que Mas) */
+        FrameLayout.LayoutParams mbLp = new FrameLayout.LayoutParams(dp(52), dp(52));
+        mbLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+        mbLp.setMargins(0, 0, dp(68), dp(10));
+        moreBtnT.setLayoutParams(mbLp);
+        moreBtnT.setOnClickListener(v -> showSheetOverflow(v));
+        artWrap.addView(moreBtnT);
+        payRoundBtn(moreBtnT);
+
+        songFavBtnRef = null; /* Paso71: el corazon paso a likeBtn; se deja la referencia limpia */
 
         col.addView(artWrap);
 
+        /* Paso71: titulo y artista como bloques redondeados translucidos (Poweramp) */
         songTitleView = bigText("En vivo", 24, true);
+        songTitleView.setBackground(roundRect(Color.argb(90, 0, 0, 0), 999));
+        songTitleView.setPadding(dp(18), dp(8), dp(18), dp(8));
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stLp.setMargins(0, dp(18), 0, dp(6));
+        songTitleView.setLayoutParams(stLp);
         col.addView(songTitleView);
         songArtistView = bigText("Buscando qué suena ahora…", 16, false);
-        songArtistView.setTextColor(Color.rgb(200, 200, 220));
+        songArtistView.setTextColor(Color.rgb(230, 228, 220));
+        songArtistView.setBackground(roundRect(Color.argb(70, 0, 0, 0), 999));
+        songArtistView.setPadding(dp(18), dp(7), dp(18), dp(7));
+        songArtistView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(songArtistView);
         songSrcView = bigText("", 12, false);
-        songSrcView.setTextColor(Color.rgb(150, 150, 170));
+        songSrcView.setTextColor(Color.rgb(200, 195, 180));
         col.addView(songSrcView);
 
         stNameView = bigText("—", 15, false);
-        stNameView.setTextColor(Color.rgb(170, 170, 195));
+        stNameView.setTextColor(Color.rgb(220, 215, 200));
         col.addView(stNameView);
 
         // transporte
@@ -528,17 +573,17 @@ public class MainActivity extends Activity {
         cLp.setMargins(0, dp(14), 0, dp(6));
         controls.setLayoutParams(cLp);
 
-        prevControl = new RoundControlView(this, RoundControlView.ICON_PREV);
-        prevControl.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
-        ((LinearLayout.LayoutParams) prevControl.getLayoutParams()).setMargins(dp(8), 0, dp(8), 0);
+        prevControl = new RoundControlView(this, RoundControlView.ICON_PREV); /* Paso71 */
+        prevControl.setLayoutParams(new LinearLayout.LayoutParams(dp(76), dp(76)));
+        ((LinearLayout.LayoutParams) prevControl.getLayoutParams()).setMargins(dp(2), 0, dp(2), 0);
         playControl = new RoundControlView(this, RoundControlView.ICON_PLAY);
         playControl.setPrimary(true);
-        LinearLayout.LayoutParams pcLp = new LinearLayout.LayoutParams(dp(64), dp(64));
-        pcLp.setMargins(dp(6), 0, dp(6), 0);
+        LinearLayout.LayoutParams pcLp = new LinearLayout.LayoutParams(dp(112), dp(112)); /* Paso71 */
+        pcLp.setMargins(dp(4), 0, dp(4), 0);
         playControl.setLayoutParams(pcLp);
         nextControl = new RoundControlView(this, RoundControlView.ICON_NEXT);
-        nextControl.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
-        ((LinearLayout.LayoutParams) nextControl.getLayoutParams()).setMargins(dp(8), 0, dp(8), 0);
+        nextControl.setLayoutParams(new LinearLayout.LayoutParams(dp(76), dp(76)));
+        ((LinearLayout.LayoutParams) nextControl.getLayoutParams()).setMargins(dp(2), 0, dp(2), 0);
         prevControl.setOnClickListener(v -> playPrevNext(-1));
         nextControl.setOnClickListener(v -> playPrevNext(1));
         playControl.setOnClickListener(v -> togglePlay());
@@ -552,7 +597,7 @@ public class MainActivity extends Activity {
         pills.setOrientation(LinearLayout.HORIZONTAL);
         pills.setGravity(Gravity.CENTER);
         pillCur = new TextView(this);
-        pillCur.setText("0:00 · ∞");
+        pillCur.setText("0:00"); /* Paso71 */
         pillCur.setTextColor(Color.rgb(220, 220, 240));
         pillCur.setBackground(roundRect(Color.argb(120, 0, 0, 0), 999));
         pillCur.setPadding(dp(12), dp(4), dp(12), dp(4));
@@ -1505,9 +1550,9 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(txt);
         t.setTextColor(on ? Color.rgb(180, 255, 180) : Color.WHITE);
-        t.setTextSize(15);
+        t.setTextSize(16);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(roundRect(on ? Color.rgb(46, 90, 46) : Color.rgb(52, 52, 70), 10));
+        t.setBackground(roundRect(on ? Color.rgb(46, 90, 46) : Color.BLACK, 999)); /* Paso71 */
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         lp.setMargins(dp(3), 0, dp(3), 0);
         t.setLayoutParams(lp);
