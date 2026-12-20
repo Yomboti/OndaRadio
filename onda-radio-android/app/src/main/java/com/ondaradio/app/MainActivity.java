@@ -292,7 +292,17 @@ public class MainActivity extends Activity {
         appTitle.setTextColor(Color.WHITE);
         appTitle.setTextSize(26);
         appTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        header.addView(appTitle);
+        LinearLayout titleRow = new LinearLayout(this); /* Paso70 */
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        appTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(appTitle);
+        TextView gearBtn = makeChip("\u2699", false); /* Paso70 icono de ajustes */
+        gearBtn.setTextSize(20);
+        gearBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class))); /* Paso70 */
+        titleRow.addView(gearBtn);
+        header.addView(titleRow);
         TextView appSub = new TextView(this);
         appSub.setText("Radio musical · por país, género y calidad");
         appSub.setTextColor(Color.rgb(170,165,200));
@@ -395,6 +405,9 @@ public class MainActivity extends Activity {
         countryChipRef = makeChip(countryChipLabel(), false); /* Paso63 */
         countryChipRef.setOnClickListener(v -> showCountryDialog()); /* Paso63 */
         sortRow.addView(countryChipRef);
+        qModeChip = makeChip("Calidad: Auto (128)", false); /* Paso70 selector en pantalla principal */
+        qModeChip.setOnClickListener(v -> showQualityDialog()); /* Paso70 */
+        sortRow.addView(qModeChip);
         // acceso visible a diagnostico/compartir log (siempre, tambien en Release)
         TextView diagChip = makeChip("🩺 Diagnóstico", false);
         diagChip.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -470,7 +483,7 @@ public class MainActivity extends Activity {
         artWrap.setLayoutParams(awLp);
 
         artView = new ImageView(this);
-        artView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artView.setScaleType(ImageView.ScaleType.CENTER_INSIDE); /* Paso70: caratula centrada, sin correrse */
         artView.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         artView.setBackgroundColor(Color.rgb(30, 30, 44));
         artWrap.addView(artView);
@@ -573,13 +586,15 @@ public class MainActivity extends Activity {
         qLabel.setTextSize(12);
         qLabel.setPadding(0, dp(10), 0, dp(4));
         col.addView(qLabel);
-        qModeChip = makeChip("Calidad: Auto (128)", false); /* Paso63 */
-        qModeChip.setOnClickListener(v -> showQualityDialog()); /* Paso63 */
-        col.addView(qModeChip);
+        /* Paso70: el selector de modo de calidad salio del reproductor (rojo);
+           queda en la pantalla principal. Abajo van TODAS las calidades de la emisora. */
+        HorizontalScrollView qScroll = new HorizontalScrollView(this); /* Paso70 */
+        qScroll.setHorizontalScrollBarEnabled(false);
         qualityRow = new LinearLayout(this);
         qualityRow.setOrientation(LinearLayout.HORIZONTAL);
         qualityRow.setGravity(Gravity.CENTER);
-        col.addView(qualityRow);
+        qScroll.addView(qualityRow);
+        col.addView(qScroll);
 
         // acciones secundarias como pastillas (sin Button) + menu de tres puntos
         LinearLayout actionsRow = new LinearLayout(this);
@@ -589,13 +604,9 @@ public class MainActivity extends Activity {
         arLp.setMargins(0, dp(12), 0, dp(4));
         actionsRow.setLayoutParams(arLp);
 
-        TextView eqPill = makeChip("🎚 EQ paramétrico", false); /* Paso61 */
-        eqPill.setOnClickListener(v -> startActivity(new Intent(this, ParametricEqActivity.class)));
+        TextView eqPill = makeChip("🎚 Ecualizador", false); /* Paso70: los dos EQ en uno solo */
+        eqPill.setOnClickListener(v -> showEqDialog()); /* Paso70 */
         actionsRow.addView(eqPill);
-
-        TextView eqGraphPill = makeChip("🎛 EQ gráfico", false); /* Paso61 */
-        eqGraphPill.setOnClickListener(v -> startActivity(new Intent(this, EqualizerActivity.class)));
-        actionsRow.addView(eqGraphPill);
 
         TextView linksPill = makeChip("🔗 Enlaces", false);
         linksPill.setOnClickListener(v -> showLinksDialog());
@@ -871,6 +882,18 @@ public class MainActivity extends Activity {
                 if (countryChipRef != null) countryChipRef.setText(countryChipLabel());
                 d.dismiss();
                 loadStations();
+            })
+            .setNegativeButton("Cancelar", null)
+            .show();
+    }
+
+    /* Paso70: un solo boton Ecualizador que elige el tipo */
+    private void showEqDialog() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Ecualizador")
+            .setItems(new String[]{"Param\u00e9trico", "Gr\u00e1fico (10 bandas)"}, (d, w) -> {
+                if (w == 0) startActivity(new Intent(this, ParametricEqActivity.class));
+                else startActivity(new Intent(this, EqualizerActivity.class));
             })
             .setNegativeButton("Cancelar", null)
             .show();
@@ -1435,11 +1458,23 @@ public class MainActivity extends Activity {
         return out;
     }
 
+    /* Paso70: todas las calidades disponibles = una entrada por bitrate+codec
+       (las variantes espejo con el mismo bitrate no se repiten). */
+    private List<Station> dedupQualities(List<Station> sibs) {
+        java.util.LinkedHashMap<String, Station> map = new java.util.LinkedHashMap<>();
+        for (Station s : sibs) {
+            if (s == null) continue;
+            String k = effBitrate(s) + "|" + qualityNum(s);
+            if (!map.containsKey(k)) map.put(k, s);
+        }
+        return new ArrayList<>(map.values());
+    }
+
     private void renderQuality() {
         if (qualityRow == null) return;
         qualityRow.removeAllViews();
         List<Station> sibs = siblingList != null ? siblingList : (current != null ? singleton(current) : new ArrayList<>());
-        List<Station> uniq = dedupByKey(sibs);
+        List<Station> uniq = dedupQualities(sibs); /* Paso70: una por calidad real */
         String curKey = current != null ? streamKey(current.effectiveUrl()) : "";
         if (uniq.size() <= 1) {
             Station s = !uniq.isEmpty() ? uniq.get(0) : current;
