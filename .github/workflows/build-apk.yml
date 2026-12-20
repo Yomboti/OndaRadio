@@ -45,6 +45,15 @@ jobs:
           find app/build/reports/tests -name "*.html" | head -20
           for f in $(find app/build/test-results -name "*.xml" | head -10); do echo "-- $f"; grep -o 'message="[^"]*"' "$f" | head -5; grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" | head -1; done
           exit $CODE
+      - name: Upload test results (Paso60 diag)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-60
+          path: |
+            onda-radio-android/app/build/test-results/**
+            onda-radio-android/app/build/reports/tests/**
+          if-no-files-found: ignore
       - name: Build release APK only - Paso59
         working-directory: onda-radio-android
         env:
