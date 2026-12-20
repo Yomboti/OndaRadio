@@ -52,6 +52,7 @@ public class PlaybackService extends MediaSessionService {
     public static final String EXTRA_PARAM_EQ_JSON = "param_eq_json"; /* Paso60 */
     public static final String EXTRA_EQ_ENABLED = "eq_enabled";
     public static final String EXTRA_EQ_BANDS = "eq_bands";
+    public static final String EXTRA_EQ_PREAMP = "eq_preamp"; /* Paso72 */
     public static final String EXTRA_NAME = "name";
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_UUID = "uuid";
@@ -84,6 +85,7 @@ public class PlaybackService extends MediaSessionService {
     private ExoPlayer player;
     private Callback callback;
     private DynamicsProcessing dynamicsProcessing;
+    private float eqPreampDb = 0f; /* Paso72 */
     private int audioSessionId = 0;
     private boolean eqEnabled = false;
     private ParametricEqAudioProcessor parametricEqProcessor; /* Paso60 */
@@ -184,6 +186,7 @@ public class PlaybackService extends MediaSessionService {
 
         parametricEqProcessor = new ParametricEqAudioProcessor(); /* Paso60 */
         loadParametricEqSettings(); /* Paso60 */
+        applyPreampVolume(); /* Paso72 */
         DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(this) {
             @Override
             protected AudioSink buildAudioSink(Context context, boolean enableFloatOutput,
@@ -216,6 +219,7 @@ public class PlaybackService extends MediaSessionService {
 
             android.content.SharedPreferences p = getSharedPreferences("ondaradio", MODE_PRIVATE);
             eqEnabled = p.getBoolean("eq_enabled", false);
+            eqPreampDb = p.getFloat("eq_preamp", 0f); /* Paso72 */
             String saved = p.getString("eq_bands", "0,0,0,0,0,0,0,0,0,0");
             String[] parts = saved.split(",");
             for (int i = 0; i < eqGains.length && i < parts.length; i++) {
@@ -254,6 +258,10 @@ public class PlaybackService extends MediaSessionService {
         }
     }
 
+    private void applyPreampVolume() { /* Paso72: Preamp = volumen del reproductor */
+        try { if (player != null) player.setVolume((float) Math.pow(10.0, eqPreampDb / 20.0)); } catch (Exception ignored) {}
+    }
+
     private void applyEqualizerSettings(boolean enabled, float[] gains) {
         eqEnabled = enabled;
         if (eqEnabled) deactivateParametricEq(); /* Paso60 */
@@ -270,6 +278,7 @@ public class PlaybackService extends MediaSessionService {
         getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
                 .putBoolean("eq_enabled", eqEnabled)
                 .putString("eq_bands", encoded.toString())
+                .putFloat("eq_preamp", eqPreampDb) /* Paso72 */
                 .apply();
 
         if (dynamicsProcessing == null) {
@@ -287,6 +296,7 @@ public class PlaybackService extends MediaSessionService {
         } catch (Throwable e) {
             android.util.Log.w("OndaRadio", "No se pudo aplicar el ecualizador", e);
         }
+        applyPreampVolume(); /* Paso72 */
     }
 
     private void createChannel() {
@@ -329,6 +339,7 @@ public class PlaybackService extends MediaSessionService {
             } else if (ACTION_SET_EQ.equals(action)) {
                 boolean enabled = intent.getBooleanExtra(EXTRA_EQ_ENABLED, false);
                 float[] gains = intent.getFloatArrayExtra(EXTRA_EQ_BANDS);
+                eqPreampDb = intent.getFloatExtra(EXTRA_EQ_PREAMP, eqPreampDb); /* Paso72 */
                 applyEqualizerSettings(enabled, gains);
             }
         }
