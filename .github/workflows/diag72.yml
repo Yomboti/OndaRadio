@@ -15,5 +15,7 @@ jobs:
           set +e
           ./gradlew :app:assembleRelease --console=plain > /tmp/build.log 2>&1
           echo "exit=$?"
-          grep -n "error:" /tmp/build.log | head -40 | while IFS= read -r l; do echo "::error::DIAG72 $(echo "$l" | sed 's/:/ /g')"; done
+          grep -n "error:" /tmp/build.log | head -10
+          grep -A2 "error:" /tmp/build.log | head -30
+          grep -n "FAILURE\|What went wrong" -A4 /tmp/build.log | head -30
           true
