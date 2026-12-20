@@ -479,7 +479,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #a78bfa;outline-offset:3p
   <div class="filter-heading"><span>Filtrar emisoras</span><small>Combina país, calidad y formato</small></div>
   <div class="frow">
     <label class="filter-field"><span>🌍 País</span><select id="countrySel" data-zid="country" aria-label="País"><option value="">Todos los países</option></select></label>
-    <label class="filter-field"><span>🔊 Calidad</span><select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">Cualquier calidad</option><option value="256">256 kbps (246–266)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="64">64 kbps (54–74)</option></select></label>
+    <label class="filter-field"><span>🔊 Calidad</span><select id="qualitySel" data-zid="quality" aria-label="Filtro de calidad"><option value="0">Auto (128)</option><option value="192">192 kbps (182–202)</option><option value="128">128 kbps (118–138)</option><option value="96">96 kbps (86–106)</option><option value="64">64 kbps (54–74)</option><option value="48">48 kbps (38–58)</option><option value="32">32 kbps (22–42)</option></select></label>
     <label class="filter-field"><span>🎵 Formato</span><select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">Todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select></label>
     <label class="filter-field"><span>↕ Ordenar</span><select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">Más votadas</option><option value="clickcount">Más escuchadas</option><option value="bitrate">Mayor calidad</option><option value="name">Nombre A–Z</option></select></label>
   </div>
@@ -572,7 +572,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #a78bfa;outline-offset:3p
     <h3>🌙 Dormir y más</h3>
     <p>Apagado automático del reproductor:</p>
       <p style="margin-top:12px">Calidad por defecto:</p>
-    <div class="sleeprow" id="bestRow"><button type="button" data-best="0" class="on">La de la emisora</button><button type="button" data-best="1">⭐ Siempre la mejor</button></div>
+    <div class="sleeprow" id="bestRow" style="display:none"></div>
   <div id="miniEq"><canvas id="miniEqCv" width="700" height="128"></canvas><div id="miniEqLab" style="color:#aaa;font-size:13px;margin-top:6px;text-align:center">Ecualizador · toca para abrir 🎚️</div></div>
     <div class="eq-actions"><button type="button" id="openEqBtn" style="flex:1">🎚️ Abrir ecualizador completo</button></div>
       <div class="sleeprow" id="sleepRow">

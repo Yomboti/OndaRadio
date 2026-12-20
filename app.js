@@ -22,7 +22,8 @@ const stationState=window.OndaStationState.createStationState(store);
 
 let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),qualityTarget=Number(store.get("or_quality",0))||0,favs=stationState.loadFavorites(),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null,stationSelectionGeneration=0,songLookupGeneration=0,artworkGeneration=0;
 const audio=$("#player");
-if(![0,64,128,192,256].includes(qualityTarget))qualityTarget=0;
+if(bestQualityPref){bestQualityPref=false;store.set("or_bestq",false)} /* Paso66 */
+if(![0,32,48,64,96,128,192].includes(qualityTarget))qualityTarget=0;
 if($("#qualitySel"))$("#qualitySel").value=String(qualityTarget);
 function qualityInRange(st,target){return window.OndaQualityPolicy.matches(effBitrate(st),target==null?qualityTarget:target,10)}
 function filterQualityVariants(list,target){return window.OndaQualityPolicy.filter(list,target==null?qualityTarget:target,effBitrate,10)}
@@ -1096,7 +1097,7 @@ $("#recBtn").onclick=async()=>{
     toast("Grabando… toca ⏹ para descargar");
   }catch(e){info.textContent="Esta emisora no permite grabar la señal directamente (su servidor no lo autoriza). Puedes pedir la canción con el bot de Telegram.";toast("Grabación no permitida por esta señal")}
 };
-const _br=document.querySelectorAll("#bestRow button");_br.forEach(b=>{b.classList.toggle("on",((b.dataset.best==="1")===bestQualityPref));b.onclick=()=>{_br.forEach(x=>x.classList.remove("on"));b.classList.add("on");bestQualityPref=(b.dataset.best==="1");store.set("or_bestq",bestQualityPref);maybePickBest();toast(bestQualityPref?"Siempre la mejor calidad \u2b50":"Calidad de la emisora")}});
+/* Paso66: sin "Siempre la mejor calidad"; la fila bestRow queda oculta (ver index.html). */
 
 
 /* ===== Ecualizador completo (estilo Poweramp) ===== */
