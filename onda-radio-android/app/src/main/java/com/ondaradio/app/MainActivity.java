@@ -139,6 +139,9 @@ public class MainActivity extends Activity {
             new android.util.LruCache<String, Bitmap>(16 * 1024) {
                 @Override protected int sizeOf(String key, Bitmap value) {
                     return Math.max(1, value.getAllocationByteCount() / 1024);
+    /* Paso57: logos que ya fallaron (host caido/timeout) se recuerdan para no reintentar en cada scroll; el diagnostico no se inunda. */
+    private static final java.util.Set<String> artFailed = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final java.util.Set<String> artInFlight = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
                 }
             };
     private static final Map<String, String> resolvedCache = new HashMap<>();
@@ -1847,18 +1850,31 @@ public class MainActivity extends Activity {
             holder.fav.setOnClickListener(v -> onFav.accept(s.uuid));
             if (s.favicon != null && !s.favicon.isEmpty() && cached == null) {
                 final String faviconUrl = s.favicon;
+                boolean launch57;
+                synchronized (artFailed) { launch57 = !artFailed.contains(faviconUrl); }
+                if (launch57) {
+                    synchronized (artInFlight) { launch57 = artInFlight.add(faviconUrl); } /* Paso57: un solo hilo por logo */
+                }
+                if (launch57) {
                 new Thread(() -> {
-                    Bitmap b = downloadBitmapStatic(faviconUrl);
-                    if (b != null) {
-                        synchronized (artCache) { artCache.put(faviconUrl, b); }
-                        final int pos = holder.getAdapterPosition();
-                        if (pos >= 0 && holder.art != null) {
-                            holder.itemView.post(() -> {
-                                if (holder.getAdapterPosition() == pos && holder.art != null) holder.art.setImageBitmap(b);
-                            });
+                    try {
+                        Bitmap b = downloadBitmapStatic(faviconUrl);
+                        if (b != null) {
+                            synchronized (artCache) { artCache.put(faviconUrl, b); }
+                            final int pos = holder.getAdapterPosition();
+                            if (pos >= 0 && holder.art != null) {
+                                holder.itemView.post(() -> {
+                                    if (holder.getAdapterPosition() == pos && holder.art != null) holder.art.setImageBitmap(b);
+                                });
+                            }
+                        } else {
+                            synchronized (artFailed) { artFailed.add(faviconUrl); } /* Paso57 */
                         }
+                    } finally {
+                        synchronized (artInFlight) { artInFlight.remove(faviconUrl); }
                     }
                 }).start();
+                }
             }
         }
 
