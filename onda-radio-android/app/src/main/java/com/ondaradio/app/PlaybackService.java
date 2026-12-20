@@ -19,6 +19,13 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import org.json.JSONObject;
+import org.json.JSONArray;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
@@ -38,6 +45,8 @@ public class PlaybackService extends MediaSessionService {
     public static final String ACTION_PLAY_STATION = "com.ondaradio.app.PLAY_STATION";
     public static final String ACTION_PLAY_URL = "com.ondaradio.app.PLAY_URL";
     public static final String ACTION_SET_EQ = "com.ondaradio.app.SET_EQ";
+    public static final String ACTION_SET_PARAM_EQ = "com.ondaradio.app.SET_PARAM_EQ"; /* Paso60 */
+    public static final String EXTRA_PARAM_EQ_JSON = "param_eq_json"; /* Paso60 */
     public static final String EXTRA_EQ_ENABLED = "eq_enabled";
     public static final String EXTRA_EQ_BANDS = "eq_bands";
     public static final String EXTRA_NAME = "name";
@@ -70,6 +79,8 @@ public class PlaybackService extends MediaSessionService {
     private DynamicsProcessing dynamicsProcessing;
     private int audioSessionId = 0;
     private boolean eqEnabled = false;
+    private ParametricEqAudioProcessor parametricEqProcessor; /* Paso60 */
+    private boolean parametricEqEnabled = false; /* Paso60 */
     private float[] eqGains = new float[]{0,0,0,0,0,0,0,0,0,0};
     private static final float[] EQ_FREQUENCIES = new float[]{31.25f,62.5f,125f,250f,500f,1000f,2000f,4000f,8000f,16000f};
 
@@ -161,7 +172,20 @@ public class PlaybackService extends MediaSessionService {
         DefaultMediaSourceFactory mediaFactory = new DefaultMediaSourceFactory(this)
                 .setDataSourceFactory(httpFactory);
 
-        player = new ExoPlayer.Builder(this)
+        parametricEqProcessor = new ParametricEqAudioProcessor(); /* Paso60 */
+        loadParametricEqSettings(); /* Paso60 */
+        DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(this) {
+            @Override
+            protected AudioSink buildAudioSink(Context context, boolean enableFloatOutput,
+                                               boolean enableAudioTrackPlaybackParams) {
+                return new DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .setAudioProcessors(new AudioProcessor[]{parametricEqProcessor})
+                        .build();
+            }
+        };
+        player = new ExoPlayer.Builder(this, renderersFactory)
                 .setMediaSourceFactory(mediaFactory)
                 .build();
         player.addListener(playerListener);
@@ -213,7 +237,7 @@ public class PlaybackService extends MediaSessionService {
                 dynamicsProcessing = null;
             }
             dynamicsProcessing = new DynamicsProcessing(0, audioSessionId, cfg);
-            dynamicsProcessing.setEnabled(eqEnabled);
+            dynamicsProcessing.setEnabled(eqEnabled && !parametricEqEnabled); /* Paso60 */
         } catch (Throwable e) {
             android.util.Log.w("OndaRadio", "DynamicsProcessing no disponible", e);
             dynamicsProcessing = null;
@@ -222,6 +246,7 @@ public class PlaybackService extends MediaSessionService {
 
     private void applyEqualizerSettings(boolean enabled, float[] gains) {
         eqEnabled = enabled;
+        if (eqEnabled) deactivateParametricEq(); /* Paso60 */
         if (gains != null && gains.length == EQ_FREQUENCIES.length) {
             for (int i = 0; i < eqGains.length; i++) {
                 eqGains[i] = Math.max(-12f, Math.min(12f, gains[i]));
@@ -248,7 +273,7 @@ public class PlaybackService extends MediaSessionService {
                             ch, i, new DynamicsProcessing.EqBand(true, EQ_FREQUENCIES[i], eqGains[i]));
                 }
             }
-            dynamicsProcessing.setEnabled(eqEnabled);
+            dynamicsProcessing.setEnabled(eqEnabled && !parametricEqEnabled); /* Paso60 */
         } catch (Throwable e) {
             android.util.Log.w("OndaRadio", "No se pudo aplicar el ecualizador", e);
         }
@@ -283,6 +308,8 @@ public class PlaybackService extends MediaSessionService {
                     s.hls = intent.getIntExtra(EXTRA_HLS, 0);
                     playStation(s, null);
                 }
+            } else if (ACTION_SET_PARAM_EQ.equals(action)) { /* Paso60 */
+                applyParametricEqJson(intent.getStringExtra(EXTRA_PARAM_EQ_JSON), true);
             } else if (ACTION_SET_EQ.equals(action)) {
                 boolean enabled = intent.getBooleanExtra(EXTRA_EQ_ENABLED, false);
                 float[] gains = intent.getFloatArrayExtra(EXTRA_EQ_BANDS);
@@ -491,5 +518,72 @@ public class PlaybackService extends MediaSessionService {
         }
         super.onDestroy();
     }
+    private void loadParametricEqSettings() {
+        String saved = getSharedPreferences("ondaradio", MODE_PRIVATE)
+                .getString("eq_parametric", "{\"enabled\":false,\"preampDb\":0,\"bands\":[]}");
+        applyParametricEqJson(saved, false);
+    }
+
+    private void applyParametricEqJson(String json, boolean persist) {
+        try {
+            JSONObject root = new JSONObject(json == null ? "{}" : json);
+            parametricEqEnabled = root.optBoolean("enabled", false);
+            float preampDb = (float) root.optDouble("preampDb", 0.0);
+            JSONArray rows = root.optJSONArray("bands");
+            ArrayList<ParametricEqAudioProcessor.Band> bands = new ArrayList<>();
+            if (rows != null) {
+                for (int i = 0; i < rows.length() && i < 16; i++) {
+                    JSONObject row = rows.optJSONObject(i);
+                    if (row == null) continue;
+                    String type = row.optString("type", ParametricEqAudioProcessor.PEAK)
+                            .toLowerCase(java.util.Locale.ROOT);
+                    float frequency = (float) row.optDouble("frequencyHz", 1000);
+                    float gain = (float) row.optDouble("gainDb", 0);
+                    float q = (float) row.optDouble("q", 1);
+                    float slope = (float) row.optDouble("slope", 1);
+                    if (frequency < 10 || frequency > 24000) continue;
+                    bands.add(new ParametricEqAudioProcessor.Band(type, frequency, gain, q, slope));
+                }
+            }
+            if (parametricEqProcessor != null) {
+                parametricEqProcessor.setConfiguration(parametricEqEnabled, preampDb,
+                        bands.toArray(new ParametricEqAudioProcessor.Band[0]));
+            }
+            if (parametricEqEnabled) {
+                eqEnabled = false;
+                getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                        .putBoolean("eq_enabled", false).apply();
+            }
+            if (dynamicsProcessing != null) dynamicsProcessing.setEnabled(eqEnabled && !parametricEqEnabled);
+            if (persist) {
+                getSharedPreferences("ondaradio", MODE_PRIVATE).edit()
+                        .putString("eq_parametric", root.toString()).apply();
+            }
+        } catch (Exception e) {
+            android.util.Log.w("OndaRadio", "Perfil paramétrico inválido; se mantiene el audio sin ese perfil", e);
+            parametricEqEnabled = false;
+            if (parametricEqProcessor != null) {
+                parametricEqProcessor.setConfiguration(false, 0f, new ParametricEqAudioProcessor.Band[0]);
+            }
+        }
+    }
+
+    private void deactivateParametricEq() {
+        if (!parametricEqEnabled) return;
+        try {
+            String saved = getSharedPreferences("ondaradio", MODE_PRIVATE)
+                .getString("eq_parametric", "{\"enabled\":false,\"preampDb\":0,\"bands\":[]}");
+            JSONObject root = new JSONObject(saved);
+            root.put("enabled", false);
+            applyParametricEqJson(root.toString(), true);
+        } catch (Exception ignored) {
+            parametricEqEnabled = false;
+            if (parametricEqProcessor != null) {
+                parametricEqProcessor.setConfiguration(false, 0f, new ParametricEqAudioProcessor.Band[0]);
+            }
+        }
+    }
+
+
 }
 
