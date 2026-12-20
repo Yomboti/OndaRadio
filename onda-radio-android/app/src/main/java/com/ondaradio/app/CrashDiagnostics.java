@@ -18,11 +18,36 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+
 import java.util.regex.Pattern;
 
 /** Persistent, bounded and privacy-filtered diagnostic log. */
 public final class CrashDiagnostics {
     private static final Object LOCK = new Object();
+    /* Paso62: escritura en hilo de fondo unico — nunca en el hilo llamante (UI/servicio). */
+    private static final BlockingQueue<String> WRITE_QUEUE = new ArrayBlockingQueue<>(512);
+    private static volatile boolean writerStarted = false;
+    private static void ensureWriter() {
+        if (writerStarted) return;
+        synchronized (LOCK) {
+            if (writerStarted) return;
+            writerStarted = true;
+            Thread t = new Thread(() -> {
+                while (true) {
+                    try {
+                        String line = WRITE_QUEUE.take();
+                        writeLine(line);
+                    } catch (InterruptedException e) {
+                        return;
+                    } catch (Throwable ignored) {}
+                }
+            }, "diag-writer");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
     private static final String LOG_NAME = "ondaradio-diagnostics.log";
     private static final long MAX_FILE_BYTES = 256L * 1024L;
     private static final int MAX_SHARE_CHARS = 120_000;
@@ -109,7 +134,16 @@ public final class CrashDiagnostics {
         return URL_PATTERN.matcher(safe).replaceAll("[URL_REDACTED]");
     }
 
-    private static void append(Context context, String line) throws Exception {
+    private static void append(Context context, String line) {
+        ensureWriter();
+        if (!WRITE_QUEUE.offer(line)) {
+            /* cola llena: se descarta la linea en vez de bloquear al llamante */
+        }
+    }
+
+    private static void writeLine(String line) throws Exception {
+        Context context = appContext;
+        if (context == null) return;
         synchronized (LOCK) {
             File dir = new File(context.getFilesDir(), "diagnostics");
             if (!dir.exists() && !dir.mkdirs()) return;

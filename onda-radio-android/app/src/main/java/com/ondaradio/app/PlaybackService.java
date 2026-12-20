@@ -317,7 +317,7 @@ public class PlaybackService extends MediaSessionService {
                 applyEqualizerSettings(enabled, gains);
             }
         }
-        return super.onStartCommand(intent, flags, startId);
+        return android.app.Service.START_STICKY; /* Paso62 */
     }
 
     private void playStationFromIntent(Intent intent) {
@@ -498,6 +498,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         CrashDiagnostics.record("service.onTaskRemoved", "playerPresent=" + (player != null) + " playing=" + (player != null && player.isPlaying()));
+        // Paso62: no detener al quitar de Recientes; la radio sigue sonando.
         super.onTaskRemoved(rootIntent);
     }
 
