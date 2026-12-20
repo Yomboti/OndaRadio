@@ -47,6 +47,10 @@ jobs:
           tail -n 160 /tmp/compileout.txt
           ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/testout.txt 2>&1
           CODE=$?
+          echo "=== HARD DIAG ==="
+          { grep -hE "error:|FAILED|AssertionError|Exception|What went wrong|Could not|Diagnostico|Diagnóstico|verifyDiagnostics" /tmp/compileout.txt /tmp/testout.txt; ls -R app/build/test-results app/build/reports/tests 2>&1 | head -80; find app/build/test-results -name "*.xml" -exec grep -h 'message=' {} + 2>/dev/null | head -20; } > /tmp/harddiag.txt || true
+          head -80 /tmp/harddiag.txt
+          while IFS= read -r line; do echo "::error::DIAG $line"; done < /tmp/harddiag.txt
           tail -n 300 /tmp/testout.txt
           echo "=== TEST HTML REPORTS ==="
           find app/build/reports/tests -name "*.html" | head -20
