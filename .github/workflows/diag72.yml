@@ -1,0 +1,19 @@
+name: Diag72
+on: [workflow_dispatch]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Diag compile
+        working-directory: onda-radio-android
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"; export ANDROID_SDK_ROOT="$SDK_ROOT"
+          set +e
+          ./gradlew :app:assembleRelease --console=plain > /tmp/build.log 2>&1
+          echo "exit=$?"
+          grep -n "error:" /tmp/build.log | head -40 | while IFS= read -r l; do echo "::error::DIAG72 $(echo "$l" | sed 's/:/ /g')"; done
+          true
