@@ -1350,25 +1350,28 @@ public class MainActivity extends Activity {
 
     // ======================= caratula =======================
 
+    private volatile String wantedArt = ""; /* Paso56: caratula pedida actualmente; descargas viejas no pintan */
     private void setArt(String src) {
         if (artView == null) return;
-        if (src == null || src.isEmpty()) {
+        final String want = src == null ? "" : src;
+        wantedArt = want;
+        if (want.isEmpty()) {
             artView.setImageBitmap(null);
             artView.setBackgroundColor(Color.rgb(30, 30, 44));
             return;
         }
         Bitmap cached;
-        synchronized (artCache) { cached = artCache.get(src); }
+        synchronized (artCache) { cached = artCache.get(want); }
         if (cached != null) {
             artView.setImageBitmap(cached);
             artBitmap = cached;
             return;
         }
         new Thread(() -> {
-            Bitmap b = downloadBitmap(src, 180000);
+            Bitmap b = downloadBitmap(want, 8000); /* Paso56: 8s, no 180s — un servidor lento ya no deja hilos colgados */
             if (b != null) {
-                synchronized (artCache) { artCache.put(src, b); }
-                ui.post(() -> { if (artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
+                synchronized (artCache) { artCache.put(want, b); }
+                ui.post(() -> { if (want.equals(wantedArt) && artView != null) { artView.setImageBitmap(b); artBitmap = b; } });
             }
         }).start();
     }
