@@ -42,20 +42,31 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             preparePublicLog();
             previousHandler = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-                writeFatal(thread, error);
-                if (previousHandler != null) {
-                    previousHandler.uncaughtException(thread, error);
-                } else {
-                    Process.killProcess(Process.myPid());
-                    System.exit(10);
+                // A diagnostic failure must never swallow or replace the app's
+                // original uncaught-exception handling, including native-thread crashes.
+                try {
+                    writeFatal(thread, error);
+                } catch (Throwable ignored) {
+                    // Continue to the original Android/Poweramp handler.
+                } finally {
+                    Thread.UncaughtExceptionHandler delegate = previousHandler;
+                    if (delegate != null) {
+                        delegate.uncaughtException(thread, error);
+                    } else {
+                        Process.killProcess(Process.myPid());
+                        System.exit(10);
+                    }
                 }
             });
             append("START", "package=" + getContext().getPackageName()
                     + " model=" + Build.MODEL + " sdk=" + Build.VERSION.SDK_INT
                     + " pid=" + Process.myPid());
             recordPreviousExits();
-        } catch (Throwable ignored) {
-            // Diagnostics must never prevent Poweramp from starting.
+        } catch (Throwable error) {
+            // Initialization failures are best-effort diagnostics, never a
+            // reason to prevent the original Application from starting.
+            try { append("DIAGNOSTICS_INIT_ERROR", error.toString()); }
+            catch (Throwable ignored) { }
         }
         return true;
     }
@@ -124,8 +135,8 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
                 out.flush();
                 out.getFD().sync();
             } catch (Throwable ignored) { }
-            appendPublic((timestamp() + " | FATAL | " + detail + "\n")
-                    .getBytes(StandardCharsets.UTF_8));
+            // Do not perform MediaStore I/O on the fatal path. The private
+            // file is synchronously flushed before delegating to Android.
         }
     }
 
