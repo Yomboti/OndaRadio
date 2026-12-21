@@ -7,16 +7,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
-      - name: Compilar y mostrar errores
+      - name: Tests y mostrar fallos
         working-directory: onda-radio-android
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_HOME="$SDK_ROOT"; export ANDROID_SDK_ROOT="$SDK_ROOT"
           set +e
-          ./gradlew :app:assembleRelease --console=plain > /tmp/b.log 2>&1
-          echo "build_exit=$?"
-          echo "----- ERRORES -----"
-          grep -n "error:" /tmp/b.log | head -25
-          echo "----- PRIMERAS 60 LINEAS DEL FALLO -----"
-          grep -n "FAILURE" -A 30 /tmp/b.log | head -60
+          ./gradlew :app:testReleaseUnitTest --console=plain > /tmp/t.log 2>&1
+          echo "test_exit=$?"
+          echo "----- FALLOS DE TEST -----"
+          grep -n "FAILED\|AssertionError\|expected\|tests completed" /tmp/t.log | head -40
+          echo "----- TAIL -----"
+          tail -40 /tmp/t.log
           exit 0
