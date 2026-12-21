@@ -2,7 +2,7 @@ name: Build Paso77 radio module (dex)
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,33 +19,51 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35 build-tools;35.0.0'
-      - name: Gradle wrapper generate
+      - name: Download Gradle 8.7
         run: |
-          echo "::error::DIAG77 inicio wrapper"
-          ls -la
-          if ! command -v gradle >/dev/null 2>&1; then
-            echo "::error::DIAG77 descargando gradle"
-            curl -sL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
-            unzip -q /tmp/g.zip -d /tmp
-            export PATH=/tmp/gradle-8.7/bin:$PATH
-          fi
-          gradle --version > /tmp/gv.txt 2>&1; echo "::error::DIAG77 gradlever $(head -3 /tmp/gv.txt | )"
-          gradle wrapper --gradle-version 8.7 --distribution-type bin > /tmp/gw.txt 2>&1; ec=$?
-          echo "::error::DIAG77 wrapper exit=$ec out=$(tail -5 /tmp/gw.txt | )"
-=self or True
-      - name: Build AAR and extract classes.jar
+          curl -sL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q /tmp/g.zip -d /tmp
+          echo "GRADLE=/tmp/gradle-8.7/bin/gradle" >> $GITHUB_ENV
+          /tmp/gradle-8.7/bin/gradle --version
+      - name: Build AAR
         run: |
-          ./gradlew :app:assembleRelease --stacktrace
+          set +e
+          $GRADLE :app:assembleRelease --stacktrace > /tmp/build.txt 2>&1; ec=$?
+          grep -A 6 -m 3 "What went wrong" /tmp/build.txt | sed 's/^/::error::DIAG77 /' || true
+          grep -m 12 -E "error:|FAILED|Could not|e: |not found|Failed to" /tmp/build.txt | sed 's/^/::error::DIAG77 /' || true
+          echo "::error::DIAG77 exit=$ec"
+          tail -30 /tmp/build.txt
+          exit $ec
       - name: Extract dex
         run: |
+          set +e
           mkdir -p out-dex
-          cd app/build/outputs/aar && unzip -o -q app-release.aar classes.jar
-          ~/Android/Sdk/build-tools/35.0.0/d8 --output ../../../../out-dex classes.jar || true
-          ls -la ../../../../out-dex/ || true
-          ls -la . || true
+          find . -name "*.aar" -print
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls $ANDROID_HOME/build-tools/ 2>/dev/null || true
+          AAR=$(find . -name "app-release.aar" | head -1)
+          echo "::error::DIAG77 aar=$AAR"
+          cd /tmp && rm -rf aarx && mkdir aarx && cd aarx && unzip -o -q $GITHUB_WORKSPACE/$AAR && ls -la
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
+          echo "::error::DIAG77 bt=$BT"
+          $BT/d8 --output $GITHUB_WORKSPACE/out-dex classes.jar; ec=$?
+          echo "::error::DIAG77 d8 exit=$ec"
+          ls -la $GITHUB_WORKSPACE/out-dex/
+          exit $ec
+      - name: Commit dex to branch paso77dex
+        run: |
+          set +e
+          git config user.email "ci@ondaradio.local"
+          git config user.name "Paso77 CI"
+          git checkout -B paso77dex
+          mkdir -p dexout && cp out-dex/classes.dex dexout/classes.dex
+          git add dexout/classes.dex
+          git commit -m "Paso77: classes.dex del modulo radio" || echo "::error::DIAG77 nada que commitear"
+          git push origin paso77dex
+          echo "::error::DIAG77 dex publicado en paso77dex"
       - name: Upload dex artifact
         uses: actions/upload-artifact@v4
         with:
           name: paso77-dex
-          path: "**/out-dex/*.dex"
-          if-no-files-found: warn
+          path: out-dex/*.dex
+          if-no-files-found: error
