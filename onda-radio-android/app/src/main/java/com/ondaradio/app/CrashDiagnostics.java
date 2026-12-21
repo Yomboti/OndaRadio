@@ -147,7 +147,7 @@ public final class CrashDiagnostics {
         String stack = sanitize(buffer.toString()).replace("\r", "").replace("\n", "\\n");
         if (stack.length() > 24_000) stack = stack.substring(0, 24_000) + " [stack truncated]";
         String safeDetail = sanitize(detail == null ? "" : detail)
-                .replace('\\r', ' ').replace('\\n', ' ');
+                .replace('\r', ' ').replace('\n', ' ');
         String safeEvent = sanitize(event == null ? "unknown" : event);
         String time = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
                 .format(new Date());
