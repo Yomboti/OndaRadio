@@ -29,10 +29,10 @@ jobs:
           git show origin/paso81dex:dexout/classes.dex > radio.dex
           test -s radio.dex
           sha256sum paso77-base.apk paso77-split.apk radio.dex
-      - name: Decode original Poweramp without touching resources or dex
+      - name: Decode original manifest without disassembling Poweramp DEX
         run: |
           set -euo pipefail
-          java -Xmx2g -jar /tmp/apktool.jar d -f -s -r -o clean-dec paso77-base.apk
+          java -Xmx2g -jar /tmp/apktool.jar d -f -s -o clean-dec paso77-base.apk
           python3 - <<'PY'
           import re
           p='clean-dec/AndroidManifest.xml'
@@ -40,13 +40,12 @@ jobs:
           app=re.search(r'<application\\b[^>]*>',t,re.S)
           app_tag=app.group(0) if app else ''
           name=re.search(r'android:name="([^"]+)"',app_tag)
-          launchers=re.findall(r'<activity-alias\\b[^>]*>|<activity\\b[^>]*>',t,re.S)
           launcher_count=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\\s*/>',t))
           print('ORIGINAL package=',re.search(r'package="([^"]+)"',t).group(1))
           print('ORIGINAL application class=',name.group(1) if name else '(framework default)')
           print('ORIGINAL launcher category count=',launcher_count)
-          print('ORIGINAL activity/alias declarations=',len(launchers))
           print('ORIGINAL app tag=',app_tag[:1000])
+          assert 'com.maxmpz.audioplayer.Application' in app_tag, 'Original Poweramp Application class not found in manifest'
           PY
       - name: Apply only Android identity and one launcher entry
         run: |
@@ -62,9 +61,7 @@ jobs:
           t=re.sub(r'\\s+android:sharedUserMaxSdkVersion="[^"]*"','',t,count=1)
           t=re.sub(r'\\s+android:requiredSplitTypes="[^"]*"','',t,count=1)
           t=re.sub(r'<meta-data\\s+android:name="(?:com\\.android\\.vending\\.splits\\.required|com\\.android\\.stamp\\.source|com\\.android\\.stamp\\.type|com\\.android\\.vending\\.splits|com\\.android\\.vending\\.derived\\.apk\\.id)"[^>]*/>','',t)
-          # Rename only the app-owned Milk permission in the manifest. No DEX strings are edited.
           t=t.replace(old+'.permission.ACCESS_MILK_PRESETS',new+'.permission.ACCESS_MILK_PRESETS')
-          # AndroidX dynamic receiver permission must match the installed application ID.
           old_dyn=old+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           new_dyn=new+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           t=t.replace(old_dyn,new_dyn)
@@ -72,7 +69,6 @@ jobs:
               permission='<permission android:name="'+new_dyn+'" android:protectionLevel="signature"/>'
               uses='<uses-permission android:name="'+new_dyn+'"/>'
               t=t.replace('</manifest>',permission+uses+'</manifest>',1)
-          # Keep Poweramp's Application class and every com.maxmpz.* implementation class unchanged.
           app_match=re.search(r'<application\\b[^>]*>',t,re.S)
           assert app_match, 'Application tag missing'
           app_tag=app_match.group(0)
@@ -81,7 +77,6 @@ jobs:
           if app_tag2==app_tag and 'android:label=' not in app_tag:
               app_tag2=app_tag[:-1]+' android:label="OndaRadio">'
           t=t[:app_match.start()]+app_tag2+t[app_match.end():]
-          # Remove every old launcher category, including aliases, then add exactly one radio launcher.
           t=re.sub(r'<category android:name="android.intent.category.LAUNCHER"\\s*/>','',t)
           t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000020"',t,count=1)
           t=re.sub(r'android:versionName="[^"]*"','android:versionName="clean01"',t,count=1)
@@ -94,35 +89,26 @@ jobs:
           assert launchers==1, 'Expected exactly one launcher category, got '+str(launchers)
           assert 'com.maxmpz.audioplayer.Application' in t
           assert 'com.ondaradio.radio.RadioScannerActivity' in t
-          print('CLEAN manifest: package=',new,'application class kept=com.maxmpz.audioplayer.Application','launcher_count=',launchers)
+          print('CLEAN manifest: package=',new,'Poweramp Application class preserved','launcher_count=',launchers)
           PY
-      - name: Rebuild manifest while preserving original resources and DEX
+      - name: Rebuild manifest
         run: |
           set -euo pipefail
-          java -Xmx2g -jar /tmp/apktool.jar b -f clean-dec -o rebuilt-base.apk
-          python3 - <<'PY'
-          import zipfile,hashlib,sys
-          a=zipfile.ZipFile('paso77-base.apk')
-          b=zipfile.ZipFile('rebuilt-base.apk')
-          def h(z,n): return hashlib.sha256(z.read(n)).hexdigest()
-          for n in ('classes.dex','classes2.dex','resources.arsc'):
-              if n not in a.namelist(): 
-                  print('ORIGINAL lacks',n); continue
-              if n not in b.namelist():
-                  print('REBUILT missing',n); sys.exit(2)
-              same=h(a,n)==h(b,n)
-              print('PRESERVE',n,'byte_identical=',same,'sha256=',h(b,n))
-              if not same: sys.exit('Refusing build: original '+n+' changed')
-          PY
-      - name: Merge original ARM64 split libraries and radio dex without patching Poweramp internals
+          java -Xmx2g -jar /tmp/apktool.jar b -f clean-dec -o rebuilt-manifest.apk
+          unzip -l rebuilt-manifest.apk | grep AndroidManifest.xml
+      - name: Merge original APK, original split libraries and radio DEX
         run: |
           python3 - <<'PY'
-          import zipfile,os,sys
-          base=zipfile.ZipFile('rebuilt-base.apk')
+          import zipfile,sys,hashlib
+          original=zipfile.ZipFile('paso77-base.apk')
+          rebuilt=zipfile.ZipFile('rebuilt-manifest.apk')
           split=zipfile.ZipFile('paso77-split.apk')
           radio=open('radio.dex','rb').read()
-          names=set(base.namelist())
-          dex_names=[n for n in names if n=='classes.dex' or (n.startswith('classes') and n.endswith('.dex'))]
+          assert 'AndroidManifest.xml' in rebuilt.namelist()
+          manifest=rebuilt.read('AndroidManifest.xml')
+          assert manifest[:2] != b'<?', 'Rebuilt manifest is not binary XML'
+          names=set(original.namelist())
+          dex_names=sorted([n for n in names if n=='classes.dex' or (n.startswith('classes') and n.endswith('.dex'))])
           idx=3
           while 'classes%d.dex'%idx in names: idx+=1
           radio_name='classes%d.dex'%idx
@@ -130,27 +116,34 @@ jobs:
           for n in split.namelist():
               if n.startswith('lib/') and not n.endswith('/'):
                   data=split.read(n)
-                  if n in names and base.read(n)!=data:
+                  if n in names and original.read(n)!=data:
                       sys.exit('Native library conflict: '+n)
                   libs[n]=data
           if not libs: sys.exit('No native libraries found in original split')
           with zipfile.ZipFile('unsigned.apk','w') as out:
-              for item in base.infolist():
+              for item in original.infolist():
                   n=item.filename
                   if n.startswith('META-INF/') and n.upper().endswith(('.SF','.RSA','.DSA','.MF')):
                       continue
-                  out.writestr(item,base.read(n))
+                  data=manifest if n=='AndroidManifest.xml' else original.read(n)
+                  out.writestr(item,data)
               for n,data in libs.items():
                   if n not in names:
                       zi=zipfile.ZipInfo(n); zi.compress_type=zipfile.ZIP_STORED; zi.external_attr=0o755<<16
                       out.writestr(zi,data)
               zi=zipfile.ZipInfo(radio_name); zi.compress_type=zipfile.ZIP_DEFLATED
               out.writestr(zi,radio)
-          print('Original DEX files preserved:',sorted(dex_names))
-          print('Radio dex added:',radio_name,'bytes=',len(radio))
-          print('Original split libraries merged unchanged:',sorted(libs))
+          final=zipfile.ZipFile('unsigned.apk')
+          for n in dex_names+['resources.arsc']:
+              assert hashlib.sha256(original.read(n)).digest()==hashlib.sha256(final.read(n)).digest(), 'Original file changed: '+n
+          for n,data in libs.items():
+              assert final.read(n)==data, 'Split library changed: '+n
+          print('ORIGINAL DEX preserved byte-for-byte:',dex_names)
+          print('ORIGINAL resources.arsc preserved byte-for-byte')
+          print('Original ARM64 libraries merged unchanged:',sorted(libs))
+          print('Radio DEX added:',radio_name,'bytes=',len(radio))
           PY
-      - name: Verify DEX, manifest, resources, libraries and sign
+      - name: Verify original Application class, package, single launcher and signature
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -159,10 +152,13 @@ jobs:
         run: |
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          unzip -p unsigned.apk classes.dex > /tmp/poweramp-classes.dex
-          "$BT/dexdump" -f /tmp/poweramp-classes.dex > /tmp/poweramp-dexdump.txt
-          grep -F 'Lcom/maxmpz/audioplayer/Application;' /tmp/poweramp-dexdump.txt
+          mkdir -p /tmp/dexcheck
+          unzip -p unsigned.apk classes.dex > /tmp/dexcheck/classes.dex
+          "$BT/dexdump" -f /tmp/dexcheck/classes.dex > /tmp/dexcheck/classes.txt
+          grep -F 'Lcom/maxmpz/audioplayer/Application;' /tmp/dexcheck/classes.txt
           "$BT/aapt2" dump badging unsigned.apk | grep -E "^package:|application-label:"
+          "$BT/aapt2" dump xmltree unsigned.apk --file AndroidManifest.xml > /tmp/manifest-tree.txt
+          grep -c 'android.intent.category.LAUNCHER' /tmp/manifest-tree.txt | grep -x '1'
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
           "$BT/apksigner" sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out poweramp-clean-01.apk aligned.apk
@@ -173,6 +169,6 @@ jobs:
         with:
           tag_name: poweramp-clean-01
           name: OndaRadio Poweramp clean rebuild 01
-          body: "Reconstrucción limpia desde paso77-base.apk y paso77-split.apk. DEX original, resources.arsc y librerías nativas conservados sin parches. Solo identidad Android, launcher único y módulo de radio en un DEX independiente. Prueba física pendiente."
+          body: "Reconstrucción desde la APK original Poweramp: DEX y recursos originales preservados byte por byte; librerías ARM64 originales sin parches; identidad Android separada; un único launcher de radio; módulo de radio en DEX independiente. Prueba física pendiente."
           files: poweramp-clean-01.apk
           overwrite_files: true
