@@ -172,12 +172,12 @@ jobs:
           "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
           "$BT/apksigner" sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out poweramp-clean-02.apk aligned.apk
           "$BT/apksigner" verify --verbose poweramp-clean-02.apk
-          sha256sum poweramp-clean-01.apk
+          sha256sum poweramp-clean-02.apk
       - name: Publish isolated clean build
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: poweramp-clean-01
+          tag_name: poweramp-clean-02
           name: OndaRadio Poweramp clean rebuild 02
           body: "Reconstrucción Clean 02 desde la APK original Poweramp. Se conserva DEX, recursos, componentes, launchers y bibliotecas ARM64 originales. Se elimina el sharedUserId heredado y los requisitos/metadatos de splits incompatibles con el APK monolítico, siguiendo la política de manifiesto de Paso91. No se parchea el motor ni se inyecta DEX de radio. Prueba física pendiente."
-          files: poweramp-clean-01.apk
+          files: poweramp-clean-02.apk
           overwrite_files: true
