@@ -1,4 +1,4 @@
-name: Build Paso83 Poweramp+Radio bundle (one-time)
+name: Build Paso84 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -38,7 +38,7 @@ jobs:
           t=t.replace('android:name="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:name="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           t=t.replace('android:sharedUserMaxSdkVersion="32"','',1)
           t=t.replace(' android:requiredSplitTypes="base__abi"','',1)
-          # Paso83: identidad visible OndaRadio (sin tocar codigo/clases/authorities internas)
+          # Paso84: identidad visible OndaRadio (sin tocar codigo/clases/authorities internas)
           t=t.replace('android:permission="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:permission="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           for meta in ['com.android.vending.splits.required','com.android.stamp.source','com.android.stamp.type','com.android.vending.splits','com.android.vending.derived.apk.id']:
               t=re.sub(r'<meta-data android:name="'+re.escape(meta)+r'"[^>]*/>','',t)
@@ -49,8 +49,8 @@ jobs:
               t=t.replace('android:label="@7F0800CA" android:icon=', 'android:label="OndaRadio" android:icon=',1) if act.endswith('MainActivity') else t
           t=t.replace('android:label="@7F0800CA"','android:label="OndaRadio"')
           print('identidad82: vending fuera=', 'com.android.vending.splits.required' not in t, '| label OndaRadio=', t.count('android:label="OndaRadio"'))
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000005"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso83"',t,count=1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000006"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso84"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
               t=t.replace('</application>', act+'</application>',1)
@@ -74,21 +74,34 @@ jobs:
           import zipfile
           zo=zipfile.ZipFile('paso77-base.apk')
           zn=zipfile.ZipFile('rebuilt.apk')
-          man=zn.read('AndroidManifest.xml')  # Paso83: manifiesto recompilado; arsc original parcheado same-length
+          man=zn.read('AndroidManifest.xml')  # Paso84: manifiesto recompilado; arsc original parcheado same-length
           _arsc=zo.read('resources.arsc').replace('com.maxmpz.audioplayer'.encode('utf-16le'),'com.ondaradio.poweramp'.encode('utf-16le')).replace(b'com.maxmpz.audioplayer',b'com.ondaradio.poweramp')
           print('arsc parcheado: quedan maxmpz=', _arsc.count(b'com.maxmpz.audioplayer'), 'nuevos=', _arsc.count(b'com.ondaradio.poweramp'))
           radio=open('paso77-radio.dex','rb').read()
+          # Paso84: parche datos (sin tocar logica) - fragmento de firma embebido -> fragmento de la clave release estable
+          _dex=bytearray(zo.read('classes.dex'))
+          _base=0x1e4a18
+          _frag=bytes.fromhex('820265a00302010202145aa30724c8c62942518a25cdf518ab272ec141a8300d06092a864886f70d01010b0500304d31')
+          assert len(_frag)==96
+          _dex[_base+8:_base+8+96]=_frag
+          _dex=bytes(_dex)
+          print('dex firma parcheado len ok', len(_dex)==len(zo.read('classes.dex')))
           zs=zipfile.ZipFile('paso77-split.apk')
           split_libs={n:zs.read(n) for n in zs.namelist() if n.startswith('lib/')}
           out=zipfile.ZipFile('merged.apk','w')
           for n,d in split_libs.items():
+              if n.endswith('libpowerampcore.so'):
+                  d=d.replace(b'com.maxmpz.audioplayer',b'com.ondaradio.poweramp')
               zi=zipfile.ZipInfo(n); zi.compress_type=zipfile.ZIP_STORED; zi.external_attr=0o755<<16
               out.writestr(zi,d)
           for item in zo.infolist():
               n=item.filename
               if n.startswith('META-INF/') and (n.endswith('.SF') or n.endswith('.RSA') or n.endswith('.MF')) and ('BNDLTOOL' in n or n=='META-INF/MANIFEST.MF'):
                   continue
-              data = man if n=='AndroidManifest.xml' else (_arsc if n=='resources.arsc' else zo.read(n))
+              if n=='AndroidManifest.xml': data = man
+              elif n=='resources.arsc': data = _arsc
+              elif n=='classes.dex': data = _dex
+              else: data = zo.read(n)
               zi=zipfile.ZipInfo(n, date_time=item.date_time)
               zi.compress_type=item.compress_type; zi.external_attr=item.external_attr; zi.create_system=item.create_system
               out.writestr(zi,data)
@@ -107,16 +120,16 @@ jobs:
           set +e
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
-          $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG83 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso83-final.apk aligned.apk; ec=$?
-          echo "::error::DIAG83 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso83-final.apk | head -15
-          $BT/aapt2 dump badging paso83-final.apk | grep -E "^package:|application-label:|application:" | head -5
+          $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG84 zipalign=$?"
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso84-final.apk aligned.apk; ec=$?
+          echo "::error::DIAG84 apksigner exit=$ec"
+          $BT/apksigner verify --verbose paso84-final.apk | head -15
+          $BT/aapt2 dump badging paso84-final.apk | grep -E "^package:|application-label:|application:" | head -5
           exit $ec
-      - name: Publish Release paso83
+      - name: Publish Release paso84
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso83
+          tag_name: paso84
           name: OndaRadio Paso 81 (base Poweramp + radio, bundle)
-          body: "Paso83: igual que Paso82 mas parche same-length del nombre de paquete dentro de resources.arsc (com.maxmpz.audioplayer->com.ondaradio.poweramp, UTF-16/UTF-8, sin recompilar recursos) para que la busqueda de temas por nombre de paquete encuentre los recursos; manifiesto con identidad OndaRadio y metadatos Play fuera; permiso propio renombrado; firma estable; version interna 2000005; radio como classes3.dex; GuardDiagProvider activo."
-          files: paso83-final.apk
+          body: "Paso84: igual que Paso82 mas parche same-length del nombre de paquete dentro de resources.arsc (com.maxmpz.audioplayer->com.ondaradio.poweramp, UTF-16/UTF-8, sin recompilar recursos) para que la busqueda de temas por nombre de paquete encuentre los recursos; manifiesto con identidad OndaRadio y metadatos Play fuera; permiso propio renombrado; firma estable; version interna 2000006; radio como classes3.dex; GuardDiagProvider activo."
+          files: paso84-final.apk
