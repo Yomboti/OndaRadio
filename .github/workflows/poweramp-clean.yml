@@ -34,62 +34,87 @@ jobs:
           set -euo pipefail
           java -Xmx2g -jar /tmp/apktool.jar d -f -s -o clean-dec paso77-base.apk
           python3 - <<'PY'
-          import re
+          import xml.etree.ElementTree as ET
           p='clean-dec/AndroidManifest.xml'
-          t=open(p,encoding='utf-8').read()
-          app=re.search(r'<application\b[^>]*>',t,re.S)
-          app_tag=app.group(0) if app else ''
-          name=re.search(r'android:name="([^"]+)"',app_tag)
-          launcher_count=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\s*/>',t))
-          print('ORIGINAL package=',re.search(r'package="([^"]+)"',t).group(1))
-          print('ORIGINAL application class=',name.group(1) if name else '(framework default)')
-          print('ORIGINAL launcher category count=',launcher_count)
-          print('ORIGINAL app tag=',app_tag[:1000])
-          assert 'com.maxmpz.audioplayer.Application' in app_tag, 'Original Poweramp Application class not found in manifest'
+          ns='{http://schemas.android.com/apk/res/android}'
+          root=ET.parse(p).getroot()
+          app=root.find('application')
+          assert app is not None, 'Original manifest has no application element'
+          app_name=app.get(ns+'name')
+          launchers=[e for e in root.iter() for i in e.findall('intent-filter') for c in i.findall('category') if c.get(ns+'name')=='android.intent.category.LAUNCHER']
+          print('ORIGINAL package=',root.get('package'))
+          print('ORIGINAL application class=',app_name)
+          print('ORIGINAL launcher category count=',len(launchers))
+          print('ORIGINAL app attributes=',app.attrib)
+          assert app_name=='com.maxmpz.audioplayer.Application', 'Unexpected original Application class: '+str(app_name)
           PY
       - name: Apply only Android identity and one launcher entry
         run: |
           python3 - <<'PY'
-          import re
+          import xml.etree.ElementTree as ET
           p='clean-dec/AndroidManifest.xml'
-          t=open(p,encoding='utf-8').read()
-          old='com.maxmpz.audioplayer'
-          new='com.ondaradio.poweramp'
-          assert 'package="'+old+'"' in t, 'Unexpected original package in manifest'
-          t=t.replace('package="'+old+'"','package="'+new+'"',1)
-          t=re.sub(r'\s+android:sharedUserId="[^"]*"','',t,count=1)
-          t=re.sub(r'\s+android:sharedUserMaxSdkVersion="[^"]*"','',t,count=1)
-          t=re.sub(r'\s+android:requiredSplitTypes="[^"]*"','',t,count=1)
-          t=re.sub(r'<meta-data\s+android:name="(?:com\.android\.vending\.splits\.required|com\.android\.stamp\.source|com\.android\.stamp\.type|com\.android\.vending\.splits|com\.android\.vending\.derived\.apk\.id)"[^>]*/>','',t)
-          t=t.replace(old+'.permission.ACCESS_MILK_PRESETS',new+'.permission.ACCESS_MILK_PRESETS')
-          old_dyn=old+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
-          new_dyn=new+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
-          t=t.replace(old_dyn,new_dyn)
-          if new_dyn not in t:
-              permission='<permission android:name="'+new_dyn+'" android:protectionLevel="signature"/>'
-              uses='<uses-permission android:name="'+new_dyn+'"/>'
-              t=t.replace('</manifest>',permission+uses+'</manifest>',1)
-          app_match=re.search(r'<application\b[^>]*>',t,re.S)
-          assert app_match, 'Application tag missing'
-          app_tag=app_match.group(0)
-          assert 'com.maxmpz.audioplayer.Application' in app_tag, 'Original Poweramp Application class was unexpectedly changed'
-          app_tag2=re.sub(r'android:label="[^"]*"','android:label="OndaRadio"',app_tag,count=1)
-          if app_tag2==app_tag and 'android:label=' not in app_tag:
-              app_tag2=app_tag[:-1]+' android:label="OndaRadio">'
-          t=t[:app_match.start()]+app_tag2+t[app_match.end():]
-          t=re.sub(r'<category android:name="android.intent.category.LAUNCHER"\s*/>','',t)
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000020"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="clean01"',t,count=1)
-          activity='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
-          provider='<provider android:authorities="com.ondaradio.poweramp.guarddiag" android:exported="false" android:name="com.ondaradio.radio.GuardDiagProvider"/>'
-          assert 'com.ondaradio.radio.RadioScannerActivity' not in t
-          t=t.replace('</application>',activity+provider+'</application>',1)
-          open(p,'w',encoding='utf-8').write(t)
-          launchers=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\s*/>',t))
-          assert launchers==1, 'Expected exactly one launcher category, got '+str(launchers)
-          assert 'com.maxmpz.audioplayer.Application' in t
-          assert 'com.ondaradio.radio.RadioScannerActivity' in t
-          print('CLEAN manifest: package=',new,'Poweramp Application class preserved','launcher_count=',launchers)
+          ns='{http://schemas.android.com/apk/res/android}'
+          ET.register_namespace('android','http://schemas.android.com/apk/res/android')
+          tree=ET.parse(p); root=tree.getroot()
+          app=root.find('application')
+          assert app is not None
+          old='com.maxmpz.audioplayer'; new='com.ondaradio.poweramp'
+          assert root.get('package')==old
+          root.set('package',new)
+          root.attrib.pop(ns+'sharedUserId',None)
+          root.attrib.pop(ns+'sharedUserMaxSdkVersion',None)
+          root.attrib.pop(ns+'requiredSplitTypes',None)
+          root.set(ns+'versionCode','2000020')
+          root.set(ns+'versionName','clean01')
+          # Preserve the original Poweramp Application class and all implementation classes.
+          assert app.get(ns+'name')=='com.maxmpz.audioplayer.Application'
+          app.set(ns+'label','OndaRadio')
+          # Remove bundle-only split metadata.
+          for node in list(app.findall('meta-data')):
+              if node.get(ns+'name') in {
+                  'com.android.vending.splits.required','com.android.stamp.source',
+                  'com.android.stamp.type','com.android.vending.splits',
+                  'com.android.vending.derived.apk.id'
+              }:
+                  app.remove(node)
+          # Rename the one app-owned permission in the manifest, without rewriting DEX strings.
+          for node in root.iter():
+              for key,value in list(node.attrib.items()):
+                  if key in (ns+'name',ns+'permission') and value==old+'.permission.ACCESS_MILK_PRESETS':
+                      node.set(key,new+'.permission.ACCESS_MILK_PRESETS')
+          # AndroidX runtime receiver permission is scoped to the new installed package.
+          dyn=new+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+          if not any(e.get(ns+'name')==dyn for e in root.findall('permission')):
+              ET.SubElement(root,'permission',{ns+'name':dyn,ns+'protectionLevel':'signature'})
+          if not any(e.get(ns+'name')==dyn for e in root.findall('uses-permission')):
+              ET.SubElement(root,'uses-permission',{ns+'name':dyn})
+          # Remove every existing launcher category, including aliases, to guarantee one icon.
+          for element in root.iter():
+              for intent in element.findall('intent-filter'):
+                  for category in list(intent.findall('category')):
+                      if category.get(ns+'name')=='android.intent.category.LAUNCHER':
+                          intent.remove(category)
+          activity=ET.SubElement(app,'activity',{
+              ns+'exported':'true',ns+'label':'Radio',
+              ns+'name':'com.ondaradio.radio.RadioScannerActivity',
+              ns+'theme':'@android:style/Theme.Material.NoActionBar'
+          })
+          intent=ET.SubElement(activity,'intent-filter')
+          ET.SubElement(intent,'action',{ns+'name':'android.intent.action.MAIN'})
+          ET.SubElement(intent,'category',{ns+'name':'android.intent.category.LAUNCHER'})
+          ET.SubElement(app,'provider',{
+              ns+'authorities':new+'.guarddiag',ns+'exported':'false',
+              ns+'name':'com.ondaradio.radio.GuardDiagProvider'
+          })
+          tree.write(p,encoding='utf-8',xml_declaration=True)
+          # Reparse and assert the exact final manifest structure.
+          check=ET.parse(p).getroot()
+          check_app=check.find('application')
+          count=sum(1 for e in check.iter() for i in e.findall('intent-filter') for c in i.findall('category') if c.get(ns+'name')=='android.intent.category.LAUNCHER')
+          assert check.get('package')==new
+          assert check_app.get(ns+'name')=='com.maxmpz.audioplayer.Application'
+          assert count==1, 'Expected one launcher category, got '+str(count)
+          print('CLEAN manifest: package=',new,'Poweramp Application class preserved','launcher_count=',count)
           PY
       - name: Rebuild manifest
         run: |
