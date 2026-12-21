@@ -73,6 +73,12 @@ jobs:
           done
           grep -R -n -E 'loadLibrary|native_create|MilkLoader|NativePluginManager|plugin\\.milk|System;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/references.txt || true
           grep -R -n -E 'loadLibrary|System;->load|Runtime;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-load-sites.txt || true
+          LOADER=/tmp/milk-smali/ׅ/yd0.smali
+          if test -s "$LOADER"; then
+            cp "$LOADER" inspection/milk-jni/java-registration/NativeLibraryLoader.smali
+            sed -n '11320,11420p' "$LOADER" > inspection/milk-jni/java-registration/loadLibrary-method.txt
+            sed -n '12050,12160p' "$LOADER" > inspection/milk-jni/java-registration/load-method.txt
+          fi
           grep -R -n -E '\\.method.*native|native_get_plugins|native_create' /tmp/milk-smali/com/maxmpz/audioplayer/plugin /tmp/milk-smali/com/maxmpz/milk > inspection/milk-jni/java-registration/native-declarations-and-calls.txt || true
           grep -n -A8 -B4 -E 'native_create|native_release|\\.method.*native' "$TARGET" > inspection/milk-jni/native-methods.txt || true
           unzip -l paso77-base.apk > inspection/milk-jni/base-files.txt
