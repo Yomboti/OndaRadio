@@ -38,8 +38,8 @@ jobs:
           t=t.replace('android:name="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:name="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           t=t.replace('android:sharedUserMaxSdkVersion="32"','',1)
           t=t.replace(' android:requiredSplitTypes="base__abi"','',1)
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000001"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso79"',t,count=1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000002"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso80"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
               t=t.replace('</application>', act+'</application>',1)
@@ -61,7 +61,7 @@ jobs:
           import zipfile
           zo=zipfile.ZipFile('paso77-base.apk')
           zn=zipfile.ZipFile('rebuilt.apk')
-          man=zn.read('AndroidManifest.xml'); ars=zn.read('resources.arsc')
+          man=zn.read('AndroidManifest.xml')  # Paso80: solo el manifiesto recompilado
           radio=open('paso77-radio.dex','rb').read()
           zs=zipfile.ZipFile('paso77-split.apk')
           split_libs={n:zs.read(n) for n in zs.namelist() if n.startswith('lib/')}
@@ -73,7 +73,7 @@ jobs:
               n=item.filename
               if n.startswith('META-INF/') and (n.endswith('.SF') or n.endswith('.RSA') or n.endswith('.MF')) and ('BNDLTOOL' in n or n=='META-INF/MANIFEST.MF'):
                   continue
-              data = man if n=='AndroidManifest.xml' else ars if n=='resources.arsc' else zo.read(n)
+              data = man if n=='AndroidManifest.xml' else zo.read(n)  # Paso80: arsc original intacto
               zi=zipfile.ZipInfo(n, date_time=item.date_time)
               zi.compress_type=item.compress_type; zi.external_attr=item.external_attr; zi.create_system=item.create_system
               out.writestr(zi,data)
@@ -93,14 +93,14 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
           $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG77 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso79-final.apk aligned.apk; ec=$?
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso80-final.apk aligned.apk; ec=$?
           echo "::error::DIAG77 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso79-final.apk | head -15
+          $BT/apksigner verify --verbose paso80-final.apk | head -15
           exit $ec
       - name: Publish Release paso77
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso79
-          name: OndaRadio Paso 79 (base Poweramp + radio, bundle)
+          tag_name: paso80
+          name: OndaRadio Paso 80 (base Poweramp + radio, bundle)
           body: "APK construida desde la APK de Poweramp build-1039 enviada por el usuario: paquete com.ondaradio.poweramp, firma release estable, nombre OndaRadio, dex de radio inyectado (escaner 26 paises/solo musica) como classes3.dex, RadioScannerActivity declarada y librerias arm64 del split incrustadas (sin requisito de split). Codigo de Poweramp intacto."
-          files: paso79-final.apk
+          files: paso80-final.apk
