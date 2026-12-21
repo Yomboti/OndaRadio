@@ -21,12 +21,18 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0'
       - name: Gradle wrapper generate
         run: |
-          set +e
-          which gradle || echo "::error::DIAG77 gradle no esta en PATH"
+          echo "::error::DIAG77 inicio wrapper"
           ls -la
-          gradle wrapper --gradle-version 8.7 --distribution-type bin; ec=$?
-          echo "::error::DIAG77 wrapper exit=$ec"
-          ls
+          if ! command -v gradle >/dev/null 2>&1; then
+            echo "::error::DIAG77 descargando gradle"
+            curl -sL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+            unzip -q /tmp/g.zip -d /tmp
+            export PATH=/tmp/gradle-8.7/bin:$PATH
+          fi
+          gradle --version > /tmp/gv.txt 2>&1; echo "::error::DIAG77 gradlever $(head -3 /tmp/gv.txt | )"
+          gradle wrapper --gradle-version 8.7 --distribution-type bin > /tmp/gw.txt 2>&1; ec=$?
+          echo "::error::DIAG77 wrapper exit=$ec out=$(tail -5 /tmp/gw.txt | )"
+=self or True
       - name: Build AAR and extract classes.jar
         run: |
           ./gradlew :app:assembleRelease --stacktrace
