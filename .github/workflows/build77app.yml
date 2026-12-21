@@ -1,4 +1,4 @@
-name: Build Paso78 Poweramp+Radio bundle (one-time)
+name: Build Paso79 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -38,6 +38,8 @@ jobs:
           t=t.replace('android:name="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:name="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           t=t.replace('android:sharedUserMaxSdkVersion="32"','',1)
           t=t.replace(' android:requiredSplitTypes="base__abi"','',1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000001"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso79"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
               t=t.replace('</application>', act+'</application>',1)
@@ -91,14 +93,14 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
           $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG77 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso78-final.apk aligned.apk; ec=$?
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso79-final.apk aligned.apk; ec=$?
           echo "::error::DIAG77 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso78-final.apk | head -15
+          $BT/apksigner verify --verbose paso79-final.apk | head -15
           exit $ec
       - name: Publish Release paso77
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso78
-          name: OndaRadio Paso 78 (base Poweramp + radio, bundle completo)
+          tag_name: paso79
+          name: OndaRadio Paso 79 (base Poweramp + radio, bundle)
           body: "APK construida desde la APK de Poweramp build-1039 enviada por el usuario: paquete com.ondaradio.poweramp, firma release estable, nombre OndaRadio, dex de radio inyectado (escaner 26 paises/solo musica) como classes3.dex, RadioScannerActivity declarada y librerias arm64 del split incrustadas (sin requisito de split). Codigo de Poweramp intacto."
-          files: paso78-final.apk
+          files: paso79-final.apk
