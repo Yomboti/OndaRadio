@@ -68,7 +68,11 @@ jobs:
           ls dec/res | grep values-sw320dp || echo 'sin carpeta sw320dp'
       - name: Rebuild base APK
         run: |
-          java -Xmx2g -jar /tmp/apktool.jar b -f dec -o rebuilt.apk > /tmp/apktool_build.log 2>&1; ec=$?; tail -40 /tmp/apktool_build.log; echo "::error::DIAG82 apktool_b_exit=$ec"; ls -lh rebuilt.apk; exit $ec
+          java -Xmx2g -jar /tmp/apktool.jar b -f dec -o rebuilt.apk > /tmp/apktool_build.log 2>&1; ec=$?
+          grep -iE "error|exception|failed|exception in thread|could not|nullpointer|aapt" /tmp/apktool_build.log | head -20 | while IFS= read -r L; do echo "::error::DIAG82B $L"; done
+          echo "::error::DIAG82B apktool_b_exit=$ec lines=$(wc -l < /tmp/apktool_build.log)"
+          ls -lh rebuilt.apk 2>/dev/null || echo 'sin rebuilt.apk'
+          exit $ec
       - name: Merge dex radio into rebuilt base (zip quirurgico)
         run: |
           python3 - <<'PY'
