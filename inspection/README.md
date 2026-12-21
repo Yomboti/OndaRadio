@@ -9,3 +9,5 @@ The inspection now includes the provider's nested handler and worker classes.
 Experimental isolated Poweramp provider build is now defined in build-diag-poweramp.yml.
 
 D8 input is now packaged as a JAR before conversion.
+
+The diagnostic log now mirrors to Download/OndaRadio/OndaRadio_diagnostico.txt on Android 10+.
