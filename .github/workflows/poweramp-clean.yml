@@ -173,10 +173,24 @@ jobs:
           "$BT/apksigner" sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out poweramp-clean-02.apk aligned.apk
           "$BT/apksigner" verify --verbose poweramp-clean-02.apk
           sha256sum poweramp-clean-02.apk
+      - name: Correct release tag to the source commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag_ref="tags/poweramp-clean-02"
+          before="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$tag_ref" --jq '.object.sha')"
+          echo "Previous tag object: $before"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/$tag_ref" \
+            -f sha="$GITHUB_SHA" -F force=true
+          after="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$tag_ref" --jq '.object.sha')"
+          echo "Corrected tag target: $after"
+          test "$after" = "$GITHUB_SHA"
       - name: Publish isolated clean build
         uses: softprops/action-gh-release@v2
         with:
           tag_name: poweramp-clean-02
+          target_commitish: poweramp-clean
           name: OndaRadio Poweramp clean rebuild 02
           body: "Reconstrucción Clean 02 desde la APK original Poweramp. Se conserva DEX, recursos, componentes, launchers y bibliotecas ARM64 originales. Se elimina el sharedUserId heredado y los requisitos/metadatos de splits incompatibles con el APK monolítico, siguiendo la política de manifiesto de Paso91. No se parchea el motor ni se inyecta DEX de radio. Prueba física pendiente."
           files: poweramp-clean-02.apk
