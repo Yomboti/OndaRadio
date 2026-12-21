@@ -1,0 +1,201 @@
+name: Experimental Poweramp diagnostic APK (isolated)
+on:
+  push:
+    branches:
+      - diag-guard-provider-inspection
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+      - name: Compile isolated diagnostics provider
+        run: |
+          set -euo pipefail
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p /tmp/diag-classes /tmp/diag-dex
+          javac -source 8 -target 8 -classpath "$ANDROID_JAR" -d /tmp/diag-classes poweramp-diagnostics/src/com/ondaradio/poweramp/diagnostics/OndaRadioDiagnosticsProvider.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --lib "$ANDROID_JAR" --min-api 23 --output /tmp/diag-dex /tmp/diag-classes
+          test -s /tmp/diag-dex/classes.dex
+      - name: Download apktool
+        run: |
+          curl -fsSL -o /tmp/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar
+          java -jar /tmp/apktool.jar --version
+      - name: Verify original base and ARM64 split
+        run: |
+          set -euo pipefail
+          sha256sum paso77-base.apk paso77-split.apk
+          unzip -l paso77-base.apk | grep -E 'AndroidManifest.xml|classes[0-9]*.dex|resources.arsc'
+          unzip -l paso77-split.apk | grep 'lib/arm64-v8a/'
+      - name: Decode original manifest without disassembling Poweramp DEX
+        run: |
+          set -euo pipefail
+          java -Xmx2g -jar /tmp/apktool.jar d -f -s -o clean-dec paso77-base.apk
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p='clean-dec/AndroidManifest.xml'
+          ns='{http://schemas.android.com/apk/res/android}'
+          root=ET.parse(p).getroot()
+          app=root.find('application')
+          assert app is not None, 'Original manifest has no application element'
+          app_name=app.get(ns+'name')
+          launchers=[e for e in root.iter() for i in e.findall('intent-filter') for c in i.findall('category') if c.get(ns+'name')=='android.intent.category.LAUNCHER']
+          print('ORIGINAL package=',root.get('package'))
+          print('ORIGINAL application class=',app_name)
+          print('ORIGINAL launcher category count=',len(launchers))
+          print('ORIGINAL app attributes=',app.attrib)
+          assert app_name=='com.maxmpz.audioplayer.Application', 'Unexpected original Application class: '+str(app_name)
+          PY
+      - name: Change app identity without altering Poweramp components
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p='clean-dec/AndroidManifest.xml'
+          ns='{http://schemas.android.com/apk/res/android}'
+          ET.register_namespace('android','http://schemas.android.com/apk/res/android')
+          tree=ET.parse(p); root=tree.getroot()
+          app=root.find('application')
+          assert app is not None
+          old='com.maxmpz.audioplayer'; new='com.ondaradio.poweramp'
+          assert root.get('package')==old
+          before=[(e.get(ns+'name'), i.get(ns+'priority')) for e in root.iter() for i in e.findall('intent-filter') if any(x.get(ns+'name')=='android.intent.category.LAUNCHER' for x in i.findall('category'))]
+          root.set('package',new)
+          root.set(ns+'versionCode','2000021')
+          root.set(ns+'versionName','clean02')
+          # Match the install-compatible manifest policy already used by Paso91:
+          # this is a new application ID, so it must not reintroduce Poweramp's
+          # legacy shared Linux UID after Paso91 was built without it.
+          for attr in ('sharedUserId','sharedUserMaxSdkVersion','sharedUserLabel','requiredSplitTypes'):
+              root.attrib.pop(ns+attr,None)
+          obsolete_split_metadata={
+              'com.android.vending.splits.required',
+              'com.android.stamp.source',
+              'com.android.stamp.type',
+              'com.android.vending.splits',
+              'com.android.vending.derived.apk.id',
+          }
+          for node in list(app.findall('meta-data')):
+              if node.get(ns+'name') in obsolete_split_metadata:
+                  app.remove(node)
+          assert root.get(ns+'sharedUserId') is None
+          assert root.get(ns+'sharedUserMaxSdkVersion') is None
+          assert root.get(ns+'requiredSplitTypes') is None
+          assert not any(node.get(ns+'name') in obsolete_split_metadata for node in app.findall('meta-data'))
+          # Only the Android-visible app label changes. Keep the original icon,
+          # all activities/aliases, launcher filters, permissions, providers,
+          # services, application class and component names intact.
+          app.set(ns+'label','OndaRadio')
+          provider=ET.SubElement(app,'provider')
+          provider.set(ns+'name','com.ondaradio.poweramp.diagnostics.OndaRadioDiagnosticsProvider')
+          provider.set(ns+'authorities','com.ondaradio.poweramp.ondaradio-diagnostics')
+          provider.set(ns+'exported','false')
+          provider.set(ns+'initOrder','100')
+          tree.write(p,encoding='utf-8',xml_declaration=True)
+          check=ET.parse(p).getroot()
+          check_app=check.find('application')
+          after=[(e.get(ns+'name'), i.get(ns+'priority')) for e in check.iter() for i in e.findall('intent-filter') if any(x.get(ns+'name')=='android.intent.category.LAUNCHER' for x in i.findall('category'))]
+          assert check.get('package')==new
+          assert check_app.get(ns+'name')=='com.maxmpz.audioplayer.Application'
+          assert check_app.get(ns+'appComponentFactory')=='com.maxmpz.audioplayer.PaComponentFactory'
+          assert len(after)==len(before) and after==before, 'Original launcher components changed'
+          print('Identity updated; Poweramp application, factory, launchers and components preserved:',len(after))
+          PY
+      - name: Rebuild binary manifest only
+        run: |
+          set -euo pipefail
+          # The rebuilt APK is used only as a source for AndroidManifest.xml.
+          # Skip resource compilation entirely: Poweramp's original resources.arsc
+          # and every resource file are preserved from paso77-base.apk below.
+          # This legacy resource qualifier is not accepted by current aapt2.
+          # Remove it only from the temporary Apktool workspace; final APK
+          # takes every resource and resources.arsc byte-for-byte from original.
+          rm -rf clean-dec/res/values-sw320dp-h659dp-long-highdr-widecg-port-v26
+          java -Xmx2g -jar /tmp/apktool.jar b -f -r clean-dec -o rebuilt-manifest.apk
+          unzip -l rebuilt-manifest.apk | grep AndroidManifest.xml
+      - name: Merge original APK, original split libraries and radio DEX
+        run: |
+          python3 - <<'PY'
+          import zipfile,sys,hashlib,copy
+          original=zipfile.ZipFile('paso77-base.apk')
+          rebuilt=zipfile.ZipFile('rebuilt-manifest.apk')
+          split=zipfile.ZipFile('paso77-split.apk')
+          assert 'AndroidManifest.xml' in rebuilt.namelist()
+          manifest=rebuilt.read('AndroidManifest.xml')
+          assert manifest[:2] != b'<?', 'Rebuilt manifest is not binary XML'
+          names=set(original.namelist())
+          dex_names=sorted([n for n in names if n=='classes.dex' or (n.startswith('classes') and n.endswith('.dex'))])
+          libs={}
+          for n in split.namelist():
+              if n.startswith('lib/') and not n.endswith('/'):
+                  data=split.read(n)
+                  if n in names and original.read(n)!=data:
+                      sys.exit('Native library conflict: '+n)
+                  libs[n]=data
+          if not libs: sys.exit('No native libraries found in original split')
+          diag_dex=open('/tmp/diag-dex/classes.dex','rb').read()
+          with zipfile.ZipFile('unsigned.apk','w') as out:
+              for item in original.infolist():
+                  n=item.filename
+                  if n.startswith('META-INF/') and n.upper().endswith(('.SF','.RSA','.DSA','.MF')):
+                      continue
+                  data=manifest if n=='AndroidManifest.xml' else original.read(n)
+                  out.writestr(copy.copy(item),data)
+              out.writestr('classes3.dex',diag_dex,compress_type=zipfile.ZIP_DEFLATED)
+              for n,data in libs.items():
+                  if n not in names:
+                      zi=zipfile.ZipInfo(n); zi.compress_type=zipfile.ZIP_STORED; zi.external_attr=0o755<<16
+                      out.writestr(zi,data)
+          final=zipfile.ZipFile('unsigned.apk')
+          for n in dex_names+['resources.arsc']:
+              assert hashlib.sha256(original.read(n)).digest()==hashlib.sha256(final.read(n)).digest(), 'Original file changed: '+n
+          for n,data in libs.items():
+              assert final.read(n)==data, 'Split library changed: '+n
+          print('ORIGINAL DEX preserved byte-for-byte:',dex_names)
+          print('ORIGINAL resources.arsc preserved byte-for-byte')
+          print('Original ARM64 libraries merged unchanged:',sorted(libs))
+          assert 'classes3.dex' in final.namelist()
+          print('Isolated diagnostics provider added as classes3.dex; original Poweramp DEX remains byte-identical')
+          PY
+      - name: Verify original Application, launcher entries, package and signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p /tmp/dexcheck
+          unzip -p unsigned.apk classes.dex > /tmp/dexcheck/classes.dex
+          "$BT/dexdump" -f /tmp/dexcheck/classes.dex > /tmp/dexcheck/classes.txt
+          grep -F 'Lcom/maxmpz/audioplayer/Application;' /tmp/dexcheck/classes.txt
+          unzip -p unsigned.apk classes3.dex > /tmp/dexcheck/classes3.dex
+          "$BT/dexdump" -f /tmp/dexcheck/classes3.dex > /tmp/dexcheck/diag.txt
+          grep -F 'Lcom/ondaradio/poweramp/diagnostics/OndaRadioDiagnosticsProvider;' /tmp/dexcheck/diag.txt
+          "$BT/aapt2" dump badging unsigned.apk | grep -E "^package:|application-label:"
+          "$BT/aapt2" dump xmltree unsigned.apk --file AndroidManifest.xml > /tmp/manifest-tree.txt
+          grep -c 'android.intent.category.LAUNCHER' /tmp/manifest-tree.txt | grep -x '16'
+          # Verify the original Poweramp launchers remain intact; no scanner
+          # activity/provider is declared until its exact implementation is validated.
+          echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
+          "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out poweramp-clean-02.apk aligned.apk
+          "$BT/apksigner" verify --verbose poweramp-clean-02.apk
+          sha256sum poweramp-clean-02.apk
+      - name: Upload experimental APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OndaRadio-Poweramp-diagnostics-experimental
+          path: poweramp-clean-02.apk
+          if-no-files-found: error
+          retention-days: 14
