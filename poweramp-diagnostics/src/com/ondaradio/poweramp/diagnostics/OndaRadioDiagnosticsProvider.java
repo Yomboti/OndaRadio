@@ -4,6 +4,9 @@ import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.ContentResolver;
+import android.provider.MediaStore;
+import android.os.Environment;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -27,6 +30,7 @@ import java.util.Locale;
 public final class OndaRadioDiagnosticsProvider extends ContentProvider {
     private static final Object LOCK = new Object();
     private static File logFile;
+    private static Uri publicLogUri;
     private static Thread.UncaughtExceptionHandler previousHandler;
 
     @Override public boolean onCreate() {
@@ -35,6 +39,7 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             File dir = new File(getContext().getFilesDir(), "ondaradio-diagnostics");
             if (!dir.exists() && !dir.mkdirs()) return true;
             logFile = new File(dir, "OndaRadio_diagnostico.txt");
+            preparePublicLog();
             previousHandler = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
                 writeFatal(thread, error);
@@ -55,6 +60,36 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
         return true;
     }
 
+    private void preparePublicLog() {
+        if (Build.VERSION.SDK_INT < 29 || getContext() == null) return;
+        try {
+            ContentResolver resolver = getContext().getContentResolver();
+            staticResolver = resolver;
+            String relativePath = Environment.DIRECTORY_DOWNLOADS + "/OndaRadio/";
+            String[] projection = { MediaStore.MediaColumns._ID };
+            String selection = MediaStore.MediaColumns.DISPLAY_NAME + "=? AND "
+                    + MediaStore.MediaColumns.RELATIVE_PATH + "=?";
+            try (Cursor cursor = resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    projection, selection,
+                    new String[] { "OndaRadio_diagnostico.txt", relativePath }, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    publicLogUri = Uri.withAppendedPath(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            Long.toString(cursor.getLong(0)));
+                }
+            }
+            if (publicLogUri == null) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, "OndaRadio_diagnostico.txt");
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+                publicLogUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            }
+        } catch (Throwable ignored) {
+            publicLogUri = null;
+        }
+    }
+
     private static String timestamp() {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date());
     }
@@ -66,10 +101,12 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
                 + (detail == null ? "" : detail.replace('\r', ' ').replace('\n', ' '))
                 + "\n";
         synchronized (LOCK) {
+            byte[] bytes = line.getBytes(StandardCharsets.UTF_8);
             try (FileOutputStream out = new FileOutputStream(target, true)) {
-                out.write(line.getBytes(StandardCharsets.UTF_8));
+                out.write(bytes);
                 out.flush();
             } catch (Throwable ignored) { }
+            appendPublic(bytes);
         }
     }
 
@@ -87,8 +124,21 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
                 out.flush();
                 out.getFD().sync();
             } catch (Throwable ignored) { }
+            appendPublic((timestamp() + " | FATAL | " + detail + "\\n")
+                    .getBytes(StandardCharsets.UTF_8));
         }
     }
+
+    private static void appendPublic(byte[] bytes) {
+        Uri uri = publicLogUri;
+        if (uri == null || bytes == null) return;
+        try (java.io.OutputStream out = getStaticResolver().openOutputStream(uri, "wa")) {
+            if (out != null) { out.write(bytes); out.flush(); }
+        } catch (Throwable ignored) { }
+    }
+
+    private static ContentResolver staticResolver;
+    private static ContentResolver getStaticResolver() { return staticResolver; }
 
     private void recordPreviousExits() {
         if (Build.VERSION.SDK_INT < 30 || getContext() == null) return;
