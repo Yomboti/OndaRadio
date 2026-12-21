@@ -68,7 +68,7 @@ public final class CrashDiagnostics {
             appContext = context.getApplicationContext();
             previousHandler = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-                recordException("process.uncaughtException",
+                recordFatalException("process.uncaughtException",
                         "thread=" + (thread == null ? "unknown" : thread.getName()), error);
                 if (previousHandler != null) previousHandler.uncaughtException(thread, error);
                 else {
@@ -127,6 +127,35 @@ public final class CrashDiagnostics {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * Fatal exceptions are written synchronously before delegating to Android's
+     * original uncaught-exception handler. The normal event queue may not drain
+     * before that handler terminates the process.
+     */
+    private static void recordFatalException(String event, String detail, Throwable error) {
+        if (appContext == null) return;
+        try {
+            writeFatalLine(formatFatalRecord(event, detail, error));
+        } catch (Throwable ignored) {
+            // A diagnostic failure must never replace the original crash handling.
+        }
+    }
+
+    static String formatFatalRecord(String event, String detail, Throwable error) {
+        StringWriter buffer = new StringWriter();
+        if (error != null) error.printStackTrace(new PrintWriter(buffer));
+        String stack = sanitize(buffer.toString()).replace("\\r", "").replace("\\n", "\\\\n");
+        if (stack.length() > 24_000) stack = stack.substring(0, 24_000) + " [stack truncated]";
+        String safeDetail = sanitize(detail == null ? "" : detail)
+                .replace('\\r', ' ').replace('\\n', ' ');
+        String safeEvent = sanitize(event == null ? "unknown" : event);
+        String time = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
+                .format(new Date());
+        return time + " | " + safeEvent + " | FATAL | " + safeDetail
+                + " | exception=" + sanitize(error == null ? "unknown" : error.toString())
+                + " | stack=" + stack + "\\n";
+    }
+
     static String sanitize(String value) {
         if (value == null) return "";
         String safe = AUTH_PATTERN.matcher(value).replaceAll("$1[REDACTED]");
@@ -142,6 +171,14 @@ public final class CrashDiagnostics {
     }
 
     private static void writeLine(String line) throws Exception {
+        writeLineToDisk(line, false);
+    }
+
+    private static void writeFatalLine(String line) throws Exception {
+        writeLineToDisk(line, true);
+    }
+
+    private static void writeLineToDisk(String line, boolean forceSync) throws Exception {
         Context context = appContext;
         if (context == null) return;
         synchronized (LOCK) {
@@ -159,7 +196,8 @@ public final class CrashDiagnostics {
             try (FileOutputStream output = new FileOutputStream(current, true)) {
                 output.write(bytes);
                 output.flush();
-                // Paso56: sin getFD().sync() aqui — forzar disco en el hilo de UI congela la pantalla (ANR "no responde").
+                // Only the fatal path forces storage; normal writes stay off the UI thread.
+                if (forceSync) output.getFD().sync();
             }
         }
     }
