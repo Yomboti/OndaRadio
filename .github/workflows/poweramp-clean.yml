@@ -146,7 +146,7 @@ jobs:
           grep -F 'Lcom/maxmpz/audioplayer/Application;' /tmp/dexcheck/classes.txt
           "$BT/aapt2" dump badging unsigned.apk | grep -E "^package:|application-label:"
           "$BT/aapt2" dump xmltree unsigned.apk --file AndroidManifest.xml > /tmp/manifest-tree.txt
-          grep -c 'android.intent.category.LAUNCHER' /tmp/manifest-tree.txt | grep -x '1'
+          grep -c 'android.intent.category.LAUNCHER' /tmp/manifest-tree.txt | grep -x '16'
           # Verify the original Poweramp launchers remain intact; no scanner
           # activity/provider is declared until its exact implementation is validated.
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
