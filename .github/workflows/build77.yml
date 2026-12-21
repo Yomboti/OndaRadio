@@ -1,0 +1,42 @@
+name: Build Paso77 radio module (dex)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: paso77src
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK 35
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+      - name: Gradle wrapper generate
+        run: |
+          cd app
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+      - name: Build AAR and extract classes.jar
+        run: |
+          cd app
+          ./gradlew :app:assembleRelease --stacktrace
+      - name: Extract dex
+        run: |
+          mkdir -p out-dex
+          cd app/build/outputs/aar && unzip -o -q app-release.aar classes.jar
+          ~/Android/Sdk/build-tools/35.0.0/d8 --output ../../../../out-dex classes.jar || true
+          ls -la ../../../../out-dex/ || true
+          ls -la . || true
+      - name: Upload dex artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paso77-dex
+          path: "**/out-dex/*.dex"
+          if-no-files-found: warn
