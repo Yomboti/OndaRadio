@@ -50,6 +50,18 @@ jobs:
           print('PROVIDERS:',[(x.get(ns+'name'),x.get(ns+'authorities')) for x in app.findall('provider')])
           print('LAUNCHER FILTERS:',sum(1 for e in root.iter() for i in e.findall('intent-filter') if any(x.get(ns+'name')=='android.intent.category.LAUNCHER' for x in i.findall('category'))))
           PY
+          java -Xmx2g -jar /tmp/apktool.jar d -f -s -o split-dec paso77-split.apk
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns='{http://schemas.android.com/apk/res/android}'
+          base=ET.parse('orig-dec/AndroidManifest.xml').getroot()
+          split=ET.parse('split-dec/AndroidManifest.xml').getroot()
+          fields=('package',ns+'versionCode',ns+'versionName')
+          for field in fields:
+              assert base.get(field)==split.get(field), (field,base.get(field),split.get(field))
+          print('BASE/SPLIT MATCH:',{field:base.get(field) for field in fields})
+          print('SPLIT NAME:',split.get('split'))
+          PY
       - name: Preserve original application ID and change only visible label
         run: |
           python3 - <<'PY'
