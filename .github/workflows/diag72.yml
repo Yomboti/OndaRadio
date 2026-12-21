@@ -7,13 +7,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
-      - name: Tests verbatim
+      - name: Test debug exacto
         working-directory: onda-radio-android
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_HOME="$SDK_ROOT"; export ANDROID_SDK_ROOT="$SDK_ROOT"
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
           set +e
-          ./gradlew :app:testReleaseUnitTest --console=plain > /tmp/t.log 2>&1
+          ./gradlew :app:testDebugUnitTest --console=plain > /tmp/t.log 2>&1
           echo "test_exit=$?"
-          sed -n '1,120p' /tmp/t.log
+          grep -n "FAILED\|error:\|What went wrong\|tests completed" /tmp/t.log | head -30
+          grep -n "What went wrong" -A 12 /tmp/t.log | head -30
           exit 0
