@@ -73,6 +73,8 @@ jobs:
           done
           grep -R -n -E 'loadLibrary|native_create|MilkLoader|NativePluginManager|plugin\\.milk|System;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/references.txt || true
           grep -R -n -E 'loadLibrary|System;->load|Runtime;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-load-sites.txt || true
+          grep -R -n -F 'Lׅ/yd0;->d(Lcom/maxmpz/app/base/BaseApplication;Ljava/lang/String;)V' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-loader-callers.txt || true
+          grep -R -n -E 'powerampcore|ffmpeg_neon|libpoweramp|milk_module_init' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-name-references.txt || true
           LOADER=/tmp/milk-smali/ׅ/yd0.smali
           if test -s "$LOADER"; then
             cp "$LOADER" inspection/milk-jni/java-registration/NativeLibraryLoader.smali
