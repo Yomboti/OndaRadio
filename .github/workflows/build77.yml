@@ -36,10 +36,20 @@ jobs:
           exit $ec
       - name: Extract dex
         run: |
+          set +e
           mkdir -p out-dex
-          cd app/build/outputs/aar && unzip -o -q app-release.aar classes.jar && ls -la
-          $HOME/Android/Sdk/build-tools/35.0.0/d8 --output $GITHUB_WORKSPACE/out-dex classes.jar
+          find . -name "*.aar" -print
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls $ANDROID_HOME/build-tools/ 2>/dev/null || true
+          AAR=$(find . -name "app-release.aar" | head -1)
+          echo "::error::DIAG77 aar=$AAR"
+          cd /tmp && rm -rf aarx && mkdir aarx && cd aarx && unzip -o -q $GITHUB_WORKSPACE/$AAR && ls -la
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
+          echo "::error::DIAG77 bt=$BT"
+          $BT/d8 --output $GITHUB_WORKSPACE/out-dex classes.jar; ec=$?
+          echo "::error::DIAG77 d8 exit=$ec"
           ls -la $GITHUB_WORKSPACE/out-dex/
+          exit $ec
       - name: Upload dex artifact
         uses: actions/upload-artifact@v4
         with:
