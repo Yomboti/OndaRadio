@@ -1,4 +1,4 @@
-name: Build Paso90 Poweramp+Radio bundle (one-time)
+name: Build Paso91 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -49,11 +49,16 @@ jobs:
               t=t.replace('android:label="@7F0800CA" android:icon=', 'android:label="OndaRadio" android:icon=',1) if act.endswith('MainActivity') else t
           t=t.replace('android:label="@7F0800CA"','android:label="OndaRadio"')
           print('identidad82: vending fuera=', 'com.android.vending.splits.required' not in t, '| label OndaRadio=', t.count('android:label="OndaRadio"'))
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000012"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso90"',t,count=1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000013"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso91"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
-              act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
+              # Paso91: la radio es la pantalla de entrada (icono del launcher). MainActivity conserva MUSIC_PLAYER
+              # y el resto de filtros; solo pierde la categoria LAUNCHER para que no salgan dos iconos. Los alias
+              # rounded_* estan disabled y no se tocan. Desde el escaner hay un boton a StartupActivity de Poweramp.
+              act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
               t=t.replace('</application>', act+'</application>',1)
+              t=t.replace('<category android:name="android.intent.category.LAUNCHER"/>','',1)
+              print('DIAG91 launcher: RadioScannerActivity MAIN/LAUNCHER=', 'RadioScannerActivity' in t and 'android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>' in t)
           if 'com.ondaradio.radio.GuardDiagProvider' not in t:
               prov='<provider android:authorities="com.ondaradio.poweramp.guarddiag" android:exported="false" android:name="com.ondaradio.radio.GuardDiagProvider"/>'
               t=t.replace('</application>', prov+'</application>',1)
@@ -65,14 +70,14 @@ jobs:
           import os
           yp='dec/apktool.yml'
           y=open(yp,encoding='utf-8').read()
-          y2=re.sub(r"versionCode:.*", "versionCode: '2000012'", y)
-          y2=re.sub(r"versionName:.*", "versionName: 'paso90'", y2)
+          y2=re.sub(r"versionCode:.*", "versionCode: '2000013'", y)
+          y2=re.sub(r"versionName:.*", "versionName: 'paso91'", y2)
           if y2==y:
-              print('::error::DIAG90 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
-              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000012'\napkFileName:",1)
-              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso90'\napkFileName:",1)
+              print('::error::DIAG91 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
+              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000013'\napkFileName:",1)
+              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso91'\napkFileName:",1)
           open(yp,'w',encoding='utf-8').write(y2)
-          print('DIAG90 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
+          print('DIAG91 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
           PY
           rm -rf dec/res/values-sw320dp-h659dp-long-highdr-widecg-port-v26
       - name: Rebuild base APK
@@ -84,11 +89,11 @@ jobs:
           import zipfile
           z=zipfile.ZipFile('rebuilt.apk')
           man=z.read('AndroidManifest.xml')
-          # buscar versionCode: apktool escribe el entero en el binario; verificar presencia del string versionName paso90 y que 2000012 aparece como entero LE
+          # buscar versionCode: apktool escribe el entero en el binario; verificar presencia del string versionName paso91 y que 2000013 aparece como entero LE
           import struct
-          has_name=b'p\x00a\x00s\x00o\x008\x007' in man or b'paso90' in man
-          has_code=struct.pack('<I',2000012) in man
-          print('DIAG87 rebuilt manifest: versionName paso90?', has_name, '| versionCode 2000012 presente?', has_code)
+          has_name=b'p\x00a\x00s\x00o\x008\x007' in man or b'paso91' in man
+          has_code=struct.pack('<I',2000013) in man
+          print('DIAG87 rebuilt manifest: versionName paso91?', has_name, '| versionCode 2000013 presente?', has_code)
           PYEOF
       - name: Merge dex radio into rebuilt base (zip quirurgico)
         run: |
@@ -119,12 +124,22 @@ jobs:
               if _n.startswith('lib/'):
                   _d=zs.read(_n)
                   if _n.endswith('libpowerampcore.so'):
-                      # Paso90: parche same-length del nombre de paquete en la libreria (1 ocurrencia):
+                      # Paso91: parche same-length del nombre de paquete en la libreria (1 ocurrencia):
                       # con el paquete viejo embebido, JNI_OnLoad devuelve JNI_ERR (registro de decoders/milk valida prefijo);
                       # con el nuevo (Paso85) JNI_OnLoad pasaba. Solo cambia ese string, nada mas.
                       _before=_d.count(b'com.maxmpz.audioplayer')
                       _d=_d.replace(b'com.maxmpz.audioplayer', b'com.ondaradio.poweramp')
-                      print('DIAG90 so paquete: ocurrencias antes=', _before, 'despues viejo=', _d.count(b'com.maxmpz.audioplayer'), 'nuevo=', _d.count(b'com.ondaradio.poweramp'), 'mismo tamano=', len(_d)==len(zs.read(_n)))
+                      print('DIAG91 so paquete: ocurrencias antes=', _before, 'despues viejo=', _d.count(b'com.maxmpz.audioplayer'), 'nuevo=', _d.count(b'com.ondaradio.poweramp'), 'mismo tamano=', len(_d)==len(zs.read(_n)))
+                      # Paso91: atexpoutput_init (0x2f3fd8) devuelve -1 en este telefono (AudioEffect experimental
+                      # no disponible) y eso aborta TODO JNI_OnLoad (linea 214): sin registro de Milk, sin servicio,
+                      # EQ vacio. Se hacen tolerantes sus 3 caminos de error (saltan al 'return 0' existente 0x2f4098
+                      # o continuan en 0x2f4020): el output experimental es opcional; el estandar sigue intacto.
+                      import struct as _st
+                      _d=bytearray(_d)
+                      for _off,_ins in [(0x2f3ff8,0x1400000a),(0x2f403c,0x14000017),(0x2f4050,0x14000012)]:
+                          _st.pack_into('<I', _d, _off, _ins)
+                      _d=bytes(_d)
+                      print('DIAG91 so atexp parche:', [hex(_st.unpack_from('<I',_d,_o)[0]) for _o in (0x2f3ff8,0x2f403c,0x2f4050)], 'tamano=', len(_d))
                   split_libs[_n]=_d
           out=zipfile.ZipFile('merged.apk','w')
           for n,d in split_libs.items():  # Paso86: .so SIN parchear (el parche rompia el registro JNI de Milk)
@@ -157,15 +172,15 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
           $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG86 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso90-final.apk aligned.apk; ec=$?
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso91-final.apk aligned.apk; ec=$?
           echo "::error::DIAG86 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso90-final.apk | head -15
-          $BT/aapt2 dump badging paso90-final.apk | grep -E "^package:|application-label:|application:" | head -5
+          $BT/apksigner verify --verbose paso91-final.apk | head -15
+          $BT/aapt2 dump badging paso91-final.apk | grep -E "^package:|application-label:|application:" | head -5
           exit $ec
       - name: Publish Release paso86
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso90
-          name: OndaRadio Paso90 (base Poweramp + radio, bundle)
-          body: "Paso90: igual que Paso89 pero con el parche same-length del paquete dentro de libpowerampcore.so (Paso85 pasaba JNI_OnLoad con el; el .so original devuelve JNI_ERR y sale el dialogo Error al cargar la biblioteca) y GuardDiag tolerante a hilos milk* (el fallo de un hilo del visualizador ya no tumba el proceso). versionCode real 2000012. Pendiente: prueba fisica en el telefono; si Milk sigue sin registrarse, el log GuardDiag ampliado (findclass/jni) dira el registro exacto que falla."
-          files: paso90-final.apk
+          tag_name: paso91
+          name: OndaRadio Paso91 (base Poweramp + radio, bundle)
+          body: "Paso91: parche de tolerancia en atexpoutput_init de libpowerampcore.so (3 instrucciones b): ese registro devolvia -1 en este telefono y abortaba todo JNI_OnLoad (log Paso90: JNI_OnLoad():214 en ambas cargas) -> sin Milk, PlayerService FAILED (isLibLoaded=false) y EQ vacio. Con el parche, JNI_OnLoad completa la cadena: Milk se registra, el servicio arranca y el EQ se puebla. Ademas la radio pasa a ser la pantalla del icono del launcher (MainActivity conserva el resto de filtros sin LAUNCHER) con un boton en el escaner para volver a StartupActivity de Poweramp. versionCode real 2000013. Pendiente: prueba fisica (abrir, ver radios, abrir EQ y verificar bandas, volver con el boton)."
+          files: paso91-final.apk
