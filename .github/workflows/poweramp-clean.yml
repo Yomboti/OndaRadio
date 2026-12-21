@@ -66,10 +66,8 @@ jobs:
           root.attrib.pop(ns+'requiredSplitTypes',None)
           root.set(ns+'versionCode','2000020')
           root.set(ns+'versionName','clean01')
-          # Preserve the original Poweramp Application class and all implementation classes.
           assert app.get(ns+'name')=='com.maxmpz.audioplayer.Application'
           app.set(ns+'label','OndaRadio')
-          # Remove bundle-only split metadata.
           for node in list(app.findall('meta-data')):
               if node.get(ns+'name') in {
                   'com.android.vending.splits.required','com.android.stamp.source',
@@ -77,18 +75,15 @@ jobs:
                   'com.android.vending.derived.apk.id'
               }:
                   app.remove(node)
-          # Rename the one app-owned permission in the manifest, without rewriting DEX strings.
           for node in root.iter():
               for key,value in list(node.attrib.items()):
                   if key in (ns+'name',ns+'permission') and value==old+'.permission.ACCESS_MILK_PRESETS':
                       node.set(key,new+'.permission.ACCESS_MILK_PRESETS')
-          # AndroidX runtime receiver permission is scoped to the new installed package.
           dyn=new+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           if not any(e.get(ns+'name')==dyn for e in root.findall('permission')):
               ET.SubElement(root,'permission',{ns+'name':dyn,ns+'protectionLevel':'signature'})
           if not any(e.get(ns+'name')==dyn for e in root.findall('uses-permission')):
               ET.SubElement(root,'uses-permission',{ns+'name':dyn})
-          # Remove every existing launcher category, including aliases, to guarantee one icon.
           for element in root.iter():
               for intent in element.findall('intent-filter'):
                   for category in list(intent.findall('category')):
@@ -107,7 +102,6 @@ jobs:
               ns+'name':'com.ondaradio.radio.GuardDiagProvider'
           })
           tree.write(p,encoding='utf-8',xml_declaration=True)
-          # Reparse and assert the exact final manifest structure.
           check=ET.parse(p).getroot()
           check_app=check.find('application')
           count=sum(1 for e in check.iter() for i in e.findall('intent-filter') for c in i.findall('category') if c.get(ns+'name')=='android.intent.category.LAUNCHER')
@@ -116,10 +110,13 @@ jobs:
           assert count==1, 'Expected one launcher category, got '+str(count)
           print('CLEAN manifest: package=',new,'Poweramp Application class preserved','launcher_count=',count)
           PY
-      - name: Rebuild manifest
+      - name: Rebuild binary manifest only
         run: |
           set -euo pipefail
-          java -Xmx2g -jar /tmp/apktool.jar b -f clean-dec -o rebuilt-manifest.apk
+          # The rebuilt APK is used only as a source for AndroidManifest.xml.
+          # Skip resource compilation entirely: Poweramp's original resources.arsc
+          # and every resource file are preserved from paso77-base.apk below.
+          java -Xmx2g -jar /tmp/apktool.jar b -f -r clean-dec -o rebuilt-manifest.apk
           unzip -l rebuilt-manifest.apk | grep AndroidManifest.xml
       - name: Merge original APK, original split libraries and radio DEX
         run: |
