@@ -28,9 +28,9 @@ This narrows the failure: the native code contains a registration path for the c
 
 ## Package identity hypothesis
 
-The Java `NativePluginManager` code reads `Context.getPackageName()`, queries `PackageManager`, and uses the application class loader when resolving plugin classes. The native plugin interface also receives the original package string `com.maxmpz.audioplayer`.
+The Java `NativePluginManager.x()` code reads `Context.getPackageName()`, queries `PackageManager`, and uses the application class loader when resolving plugin classes. It also compares each native plugin's declared package with its internal package field; when they match, it substitutes the actual `Context.getPackageName()` before querying `PackageManager`. This is an explicit remapping path that may allow the application ID to differ from the native plugin's original package.
 
-Changing the Android application ID to `com.ondaradio.poweramp` may therefore affect plugin discovery or class resolution. This is a plausible cause, not yet a proven sole cause. A separate experimental build now retains the original Android application ID while displaying the label `OndaRadio`.
+Therefore, the package-ID change is not proven to be the cause, and this remapping weakens that hypothesis for the native plugin discovery path. The original-package experiment remains useful as a controlled comparison, but the next investigation must also verify which class loader loads the library and which class object receives `RegisterNatives`.
 
 ## Diagnostic provider
 
