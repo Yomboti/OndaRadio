@@ -20,8 +20,9 @@ jobs:
       - name: Disassemble DEX without modifying APK sources
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar
-          java -cp /tmp/baksmali.jar org.jf.baksmali.Main disassemble paso77-radio.dex -o /tmp/paso91-smali
+          mvn -q dependency:get -Dartifact=org.smali:baksmali:2.5.2
+          BAKSMALI_CP="$(find "$HOME/.m2/repository" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')"
+          java -cp "$BAKSMALI_CP" org.jf.baksmali.Main disassemble paso77-radio.dex -o /tmp/paso91-smali
           TARGET=/tmp/paso91-smali/com/ondaradio/radio/GuardDiagProvider.smali
           test -s "$TARGET"
           mkdir -p inspection
