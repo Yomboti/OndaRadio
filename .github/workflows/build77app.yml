@@ -65,11 +65,10 @@ jobs:
           print('strings visibles Poweramp->OndaRadio:',total_p)
           print('manifest+strings ok:', 'RadioScannerActivity' in t, 'GuardDiagProvider' in t)
           PY
-          rm -rf dec/res/values-sw320dp-h659dp-long-highdr-widecg-port-v26
+          ls dec/res | grep values-sw320dp || echo 'sin carpeta sw320dp'
       - name: Rebuild base APK
         run: |
-          java -Xmx2g -jar /tmp/apktool.jar b -f dec -o rebuilt.apk
-          ls -lh rebuilt.apk
+          java -Xmx2g -jar /tmp/apktool.jar b -f dec -o rebuilt.apk > /tmp/apktool_build.log 2>&1; ec=$?; tail -40 /tmp/apktool_build.log; echo "::error::DIAG82 apktool_b_exit=$ec"; ls -lh rebuilt.apk; exit $ec
       - name: Merge dex radio into rebuilt base (zip quirurgico)
         run: |
           python3 - <<'PY'
