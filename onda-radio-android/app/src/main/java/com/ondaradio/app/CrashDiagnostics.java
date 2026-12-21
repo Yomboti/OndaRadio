@@ -144,7 +144,7 @@ public final class CrashDiagnostics {
     static String formatFatalRecord(String event, String detail, Throwable error) {
         StringWriter buffer = new StringWriter();
         if (error != null) error.printStackTrace(new PrintWriter(buffer));
-        String stack = sanitize(buffer.toString()).replace("\\r", "").replace("\\n", "\\\\n");
+        String stack = sanitize(buffer.toString()).replace("\r", "").replace("\n", "\\n");
         if (stack.length() > 24_000) stack = stack.substring(0, 24_000) + " [stack truncated]";
         String safeDetail = sanitize(detail == null ? "" : detail)
                 .replace('\\r', ' ').replace('\\n', ' ');
@@ -153,7 +153,7 @@ public final class CrashDiagnostics {
                 .format(new Date());
         return time + " | " + safeEvent + " | FATAL | " + safeDetail
                 + " | exception=" + sanitize(error == null ? "unknown" : error.toString())
-                + " | stack=" + stack + "\\n";
+                + " | stack=" + stack + "\n";
     }
 
     static String sanitize(String value) {
