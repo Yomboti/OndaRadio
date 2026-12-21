@@ -55,7 +55,8 @@ jobs:
           set +e
           git config user.email "ci@ondaradio.local"
           git config user.name "Paso77 CI"
-          git checkout -B paso81dex
+          git fetch origin paso81dex
+          git checkout -B paso81dex origin/paso81dex
           mkdir -p dexout && cp out-dex/classes.dex dexout/classes.dex
           git add dexout/classes.dex
           git commit -m "Paso81: classes.dex del modulo radio" || echo "::error::DIAG77 nada que commitear"
