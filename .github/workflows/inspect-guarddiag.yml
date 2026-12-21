@@ -61,6 +61,17 @@ jobs:
           TARGET=/tmp/milk-smali/com/maxmpz/milk/MilkLoader.smali
           test -s "$TARGET"
           cp "$TARGET" inspection/milk-jni/MilkLoader.smali
+          mkdir -p inspection/milk-jni/java-registration
+          for cls in \
+            com/maxmpz/audioplayer/plugin/NativePluginManager.smali \
+            com/maxmpz/milk/MilkNativeUtils.smali \
+            com/maxmpz/milk/MilkRenderer.smali \
+            com/maxmpz/audioplayer/Application.smali; do
+            if test -s "/tmp/milk-smali/$cls"; then
+              cp "/tmp/milk-smali/$cls" inspection/milk-jni/java-registration/
+            fi
+          done
+          grep -R -n -E 'loadLibrary|native_create|MilkLoader|NativePluginManager|plugin\\.milk|System;->load' /tmp/milk-smali/com/maxmpz > inspection/milk-jni/java-registration/references.txt || true
           grep -n -A8 -B4 -E 'native_create|native_release|\\.method.*native' "$TARGET" > inspection/milk-jni/native-methods.txt || true
           unzip -l paso77-base.apk > inspection/milk-jni/base-files.txt
           unzip -l paso77-split.apk > inspection/milk-jni/split-files.txt
@@ -68,9 +79,18 @@ jobs:
           for f in /tmp/milk-libs/*.so; do
             {
               echo "===== $(basename "$f") ====="
-              readelf -Ws "$f" | grep -E 'JNI_OnLoad|MilkLoader|native_create|RegisterNatives' || true
+              echo "--- NEEDED libraries ---"
+              readelf -dW "$f" | grep -E 'NEEDED|SONAME' || true
+              echo "--- JNI / plugin interface symbols ---"
+              readelf -Ws "$f" | grep -E 'JNI_OnLoad|MilkLoader|native_create|RegisterNatives|internal_plugininterface_set_package' || true
+              echo "--- plugin interface dynamic symbols ---"
+              nm -D "$f" 2>/dev/null | grep -E 'internal_plugininterface_set_package|RegisterNatives|JNI_OnLoad' || true
+              echo "--- Milk strings ---"
               strings -a "$f" | grep -i -E 'MilkLoader|native_create|native_release|milk' | head -250 || true
             } >> inspection/milk-jni/native-inspection.txt
+          done
+          for f in /tmp/milk-libs/*.so; do
+            readelf -Ws "$f" | grep -q 'internal_plugininterface_set_package' && echo "$(basename "$f") references/defines internal_plugininterface_set_package" >> inspection/milk-jni/plugin-interface-symbol-map.txt || true
           done
           {
             echo "=== MilkLoader declaration ==="
