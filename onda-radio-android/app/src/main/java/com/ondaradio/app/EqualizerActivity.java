@@ -446,8 +446,8 @@ public class EqualizerActivity extends Activity {
             c.drawLine(cx, top, cx, bottom, paint);
             paint.setStrokeWidth(dp(4));
             paint.setColor(Color.rgb(0, 230, 0));
-            if (y < mid) c.drawLine(cx, y, mid, paint);
-            else if (y > mid) c.drawLine(cx, mid, y, paint);
+            if (y < mid) c.drawLine(cx, y, cx, mid, paint); /* Paso72 fix */
+            else if (y > mid) c.drawLine(cx, mid, cx, y, paint); /* Paso72 fix */
             float hw = getWidth() * 0.34f, hh = dp(26);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.rgb(46, 46, 46));
