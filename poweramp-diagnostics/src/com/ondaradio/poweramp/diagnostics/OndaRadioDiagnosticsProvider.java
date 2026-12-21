@@ -93,7 +93,12 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             Application app = (Application) appContext;
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity activity, Bundle state) {
-                    append("ACTIVITY_CREATED", activity.getClass().getName());
+                    String activityLoader = "unknown";
+                    try { activityLoader = String.valueOf(activity.getClass().getClassLoader()); }
+                    catch (Throwable ignored) { }
+                    append("ACTIVITY_CREATED", activity.getClass().getName()
+                            + " activityClassLoader=" + activityLoader
+                            + " nativeLibraryMappings=" + nativeLibraryMappings());
                 }
                 @Override public void onActivityStarted(Activity activity) {
                     append("ACTIVITY_STARTED", activity.getClass().getName());
