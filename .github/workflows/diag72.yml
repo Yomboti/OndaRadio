@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
-      - name: Tests y mostrar fallos
+      - name: Tests verbatim
         working-directory: onda-radio-android
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -15,8 +15,5 @@ jobs:
           set +e
           ./gradlew :app:testReleaseUnitTest --console=plain > /tmp/t.log 2>&1
           echo "test_exit=$?"
-          echo "----- FALLOS DE TEST -----"
-          grep -n "FAILED\|AssertionError\|expected\|tests completed" /tmp/t.log | head -40
-          echo "----- TAIL -----"
-          tail -40 /tmp/t.log
+          sed -n '1,120p' /tmp/t.log
           exit 0
