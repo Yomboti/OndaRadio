@@ -122,8 +122,18 @@ jobs:
           # symbol-name selector in llvm-objdump can emit an empty file for
           # this stripped/packed binary even though readelf reports the symbol.
           llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn --start-address=0x20ecf8 --stop-address=0x20f374 "$LIB" > inspection/milk-jni/deep/JNI_OnLoad.asm
-          llvm-objdump -s --start-address=0x53480 --stop-address=0x534f0 "$LIB" > inspection/milk-jni/deep/plugin-package-string-bytes.txt
-          llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn "$LIB" > inspection/milk-jni/deep/full-disassembly.asm
+          python3 - "$LIB" <<'PY'
+          import subprocess,sys
+          lib=sys.argv[1]
+          lines=subprocess.check_output(["strings","-a","-t","x",lib],text=True).splitlines()
+          with open("inspection/milk-jni/deep/plugin-package-string.txt","w") as out:
+              for line in lines:
+                  try: offset=int(line.split(None,1)[0],16)
+                  except (ValueError,IndexError): continue
+                  if 0x53480 <= offset <= 0x534f0:
+                      out.write(line+"\\n")
+          PY
+          llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn --start-address=0x307fa0 --stop-address=0x3081dc "$LIB" > inspection/milk-jni/deep/plugin-init-calls.asm
           strings -a -t x "$LIB" | grep -i -E 'com\\.maxmpz\\.audioplayer|com/maxmpz/audioplayer|com/maxmpz/milk|MilkLoader|native_create|internal_plugininterface_set_package|milk_module_init|RegisterNatives|registerNatives' > inspection/milk-jni/deep/interesting-strings-offsets.txt || true
           {
             echo "=== JNI_OnLoad disassembly ==="
@@ -132,15 +142,19 @@ jobs:
             echo "=== Relevant strings and file offsets ==="
             cat inspection/milk-jni/deep/interesting-strings-offsets.txt
             echo
-            echo "=== Native package string bytes at the JNI_OnLoad callsite target ==="
-            cat inspection/milk-jni/deep/plugin-package-string-bytes.txt
+            echo "=== Exact string at the JNI_OnLoad package pointer ==="
+            cat inspection/milk-jni/deep/plugin-package-string.txt
+            echo
+            echo "=== Related plugin initialization callsites ==="
+            cat inspection/milk-jni/deep/plugin-init-calls.asm
             echo
             echo "=== Candidate references in disassembly ==="
             grep -n -i -E 'JNI_OnLoad|internal_plugininterface_set_package|milk_module_init|milk_nativeutils_init|MilkLoader|native_create|RegisterNatives|com.maxmpz.audioplayer' inspection/milk-jni/deep/full-disassembly.asm | head -500 || true
           } > inspection/milk-jni/deep/TRACE-REPORT.txt
           test -s inspection/milk-jni/deep/JNI_OnLoad.asm
           grep -q 'internal_plugininterface_set_package' inspection/milk-jni/deep/JNI_OnLoad.asm
-          test -s inspection/milk-jni/deep/plugin-package-string-bytes.txt
+          grep -q 'com.maxmpz.audioplayer' inspection/milk-jni/deep/plugin-package-string.txt
+          test -s inspection/milk-jni/deep/plugin-init-calls.asm
       - name: Upload Milk JNI inspection
         uses: actions/upload-artifact@v4
         with:
