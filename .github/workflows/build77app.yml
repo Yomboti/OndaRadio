@@ -69,10 +69,8 @@ jobs:
           y2=re.sub(r"versionName: '[^']*'", "versionName: 'paso88'", y2)
           if y2==y:
               print('::error::DIAG88 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
-              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000010'\
-apkFileName:",1)
-              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso88'\
-apkFileName:",1)
+              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000010'\napkFileName:",1)
+              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso88'\napkFileName:",1)
           open(yp,'w',encoding='utf-8').write(y2)
           print('DIAG88 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
           PY
