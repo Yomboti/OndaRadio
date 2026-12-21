@@ -71,7 +71,9 @@ jobs:
               cp "/tmp/milk-smali/$cls" inspection/milk-jni/java-registration/
             fi
           done
-          grep -R -n -E 'loadLibrary|native_create|MilkLoader|NativePluginManager|plugin\\.milk|System;->load' /tmp/milk-smali/com/maxmpz > inspection/milk-jni/java-registration/references.txt || true
+          grep -R -n -E 'loadLibrary|native_create|MilkLoader|NativePluginManager|plugin\\.milk|System;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/references.txt || true
+          grep -R -n -E 'loadLibrary|System;->load|Runtime;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-load-sites.txt || true
+          grep -R -n -E '\\.method.*native|native_get_plugins|native_create' /tmp/milk-smali/com/maxmpz/audioplayer/plugin /tmp/milk-smali/com/maxmpz/milk > inspection/milk-jni/java-registration/native-declarations-and-calls.txt || true
           grep -n -A8 -B4 -E 'native_create|native_release|\\.method.*native' "$TARGET" > inspection/milk-jni/native-methods.txt || true
           unzip -l paso77-base.apk > inspection/milk-jni/base-files.txt
           unzip -l paso77-split.apk > inspection/milk-jni/split-files.txt
