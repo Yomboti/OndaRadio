@@ -7,3 +7,5 @@ Inspection workflow dependency resolution is being validated in CI.
 The inspection now includes the provider's nested handler and worker classes.
 
 Experimental isolated Poweramp provider build is now defined in build-diag-poweramp.yml.
+
+D8 input is now packaged as a JAR before conversion.
