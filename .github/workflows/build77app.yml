@@ -1,4 +1,4 @@
-name: Build Paso77 Poweramp+Radio (one-time)
+name: Build Paso78 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -37,6 +37,7 @@ jobs:
           t=t.replace(' android:sharedUserId="com.maxmpz"','',1)
           t=t.replace('android:name="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:name="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           t=t.replace('android:sharedUserMaxSdkVersion="32"','',1)
+          t=t.replace(' android:requiredSplitTypes="base__abi"','',1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
               t=t.replace('</application>', act+'</application>',1)
@@ -60,7 +61,12 @@ jobs:
           zn=zipfile.ZipFile('rebuilt.apk')
           man=zn.read('AndroidManifest.xml'); ars=zn.read('resources.arsc')
           radio=open('paso77-radio.dex','rb').read()
+          zs=zipfile.ZipFile('paso77-split.apk')
+          split_libs={n:zs.read(n) for n in zs.namelist() if n.startswith('lib/')}
           out=zipfile.ZipFile('merged.apk','w')
+          for n,d in split_libs.items():
+              zi=zipfile.ZipInfo(n); zi.compress_type=zipfile.ZIP_STORED; zi.external_attr=0o755<<16
+              out.writestr(zi,d)
           for item in zo.infolist():
               n=item.filename
               if n.startswith('META-INF/') and (n.endswith('.SF') or n.endswith('.RSA') or n.endswith('.MF')) and ('BNDLTOOL' in n or n=='META-INF/MANIFEST.MF'):
@@ -85,14 +91,14 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
           $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG77 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso77-final.apk aligned.apk; ec=$?
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso78-final.apk aligned.apk; ec=$?
           echo "::error::DIAG77 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso77-final.apk | head -15
+          $BT/apksigner verify --verbose paso78-final.apk | head -15
           exit $ec
       - name: Publish Release paso77
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso77
-          name: OndaRadio Paso 77 (base Poweramp + radio)
-          body: "APK construida desde la APK de Poweramp build-1039 enviada por el usuario: paquete com.ondaradio.poweramp, firma release estable, nombre OndaRadio, dex de radio inyectado (escaner 26 paises/solo musica) como classes3.dex y RadioScannerActivity declarada. Codigo de Poweramp intacto."
-          files: paso77-final.apk
+          tag_name: paso78
+          name: OndaRadio Paso 78 (base Poweramp + radio, bundle completo)
+          body: "APK construida desde la APK de Poweramp build-1039 enviada por el usuario: paquete com.ondaradio.poweramp, firma release estable, nombre OndaRadio, dex de radio inyectado (escaner 26 paises/solo musica) como classes3.dex, RadioScannerActivity declarada y librerias arm64 del split incrustadas (sin requisito de split). Codigo de Poweramp intacto."
+          files: paso78-final.apk
