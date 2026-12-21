@@ -62,11 +62,30 @@ jobs:
           assert root.get('package')==old
           before=[(e.get(ns+'name'), i.get(ns+'priority')) for e in root.iter() for i in e.findall('intent-filter') if any(x.get(ns+'name')=='android.intent.category.LAUNCHER' for x in i.findall('category'))]
           root.set('package',new)
-          root.set(ns+'versionCode','2000020')
-          root.set(ns+'versionName','clean01')
+          root.set(ns+'versionCode','2000021')
+          root.set(ns+'versionName','clean02')
+          # Match the install-compatible manifest policy already used by Paso91:
+          # this is a new application ID, so it must not reintroduce Poweramp's
+          # legacy shared Linux UID after Paso91 was built without it.
+          for attr in ('sharedUserId','sharedUserMaxSdkVersion','sharedUserLabel','requiredSplitTypes'):
+              root.attrib.pop(ns+attr,None)
+          obsolete_split_metadata={
+              'com.android.vending.splits.required',
+              'com.android.stamp.source',
+              'com.android.stamp.type',
+              'com.android.vending.splits',
+              'com.android.vending.derived.apk.id',
+          }
+          for node in list(app.findall('meta-data')):
+              if node.get(ns+'name') in obsolete_split_metadata:
+                  app.remove(node)
+          assert root.get(ns+'sharedUserId') is None
+          assert root.get(ns+'sharedUserMaxSdkVersion') is None
+          assert root.get(ns+'requiredSplitTypes') is None
+          assert not any(node.get(ns+'name') in obsolete_split_metadata for node in app.findall('meta-data'))
           # Only the Android-visible app label changes. Keep the original icon,
           # all activities/aliases, launcher filters, permissions, providers,
-          # services, metadata, application class and component names intact.
+          # services, application class and component names intact.
           app.set(ns+'label','OndaRadio')
           tree.write(p,encoding='utf-8',xml_declaration=True)
           check=ET.parse(p).getroot()
@@ -131,7 +150,7 @@ jobs:
           print('Original ARM64 libraries merged unchanged:',sorted(libs))
           print('No unverified radio DEX injected; original Poweramp code remains intact')
           PY
-      - name: Verify original Application class, package, single launcher and signature
+      - name: Verify original Application, launcher entries, package and signature
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -151,14 +170,14 @@ jobs:
           # activity/provider is declared until its exact implementation is validated.
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           "$BT/zipalign" -p -f 4 unsigned.apk aligned.apk
-          "$BT/apksigner" sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out poweramp-clean-01.apk aligned.apk
-          "$BT/apksigner" verify --verbose poweramp-clean-01.apk
+          "$BT/apksigner" sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out poweramp-clean-02.apk aligned.apk
+          "$BT/apksigner" verify --verbose poweramp-clean-02.apk
           sha256sum poweramp-clean-01.apk
       - name: Publish isolated clean build
         uses: softprops/action-gh-release@v2
         with:
           tag_name: poweramp-clean-01
-          name: OndaRadio Poweramp clean rebuild 01
-          body: "Reconstrucción conservadora desde la APK original Poweramp: DEX, recursos, componentes y launchers originales preservados; librerías ARM64 originales sin parches; solo cambia identidad Android visible y paquete. Integración del escáner pendiente de validar. Prueba física pendiente."
+          name: OndaRadio Poweramp clean rebuild 02
+          body: "Reconstrucción Clean 02 desde la APK original Poweramp. Se conserva DEX, recursos, componentes, launchers y bibliotecas ARM64 originales. Se elimina el sharedUserId heredado y los requisitos/metadatos de splits incompatibles con el APK monolítico, siguiendo la política de manifiesto de Paso91. No se parchea el motor ni se inyecta DEX de radio. Prueba física pendiente."
           files: poweramp-clean-01.apk
           overwrite_files: true
