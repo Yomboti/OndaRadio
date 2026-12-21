@@ -66,12 +66,20 @@ jobs:
             com/maxmpz/audioplayer/plugin/NativePluginManager.smali \
             com/maxmpz/milk/MilkNativeUtils.smali \
             com/maxmpz/milk/MilkRenderer.smali \
-            com/maxmpz/audioplayer/Application.smali; do
+            com/maxmpz/audioplayer/Application.smali \
+            com/maxmpz/app/base/BaseApplication.smali; do
             if test -s "/tmp/milk-smali/$cls"; then
               cp "/tmp/milk-smali/$cls" inspection/milk-jni/java-registration/
             fi
           done
           grep -R -n -E 'loadLibrary|native_create|MilkLoader|NativePluginManager|plugin\\.milk|System;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/references.txt || true
+          BASEAPP=/tmp/milk-smali/com/maxmpz/app/base/BaseApplication.smali
+          if test -s "$BASEAPP"; then
+            cp "$BASEAPP" inspection/milk-jni/java-registration/BaseApplication.smali
+            sed -n '1085,1180p' "$BASEAPP" > inspection/milk-jni/java-registration/BaseApplication-native-load-sequence.txt
+            grep -q 'ffmpeg_neon' inspection/milk-jni/java-registration/BaseApplication-native-load-sequence.txt
+            grep -q 'powerampcore' inspection/milk-jni/java-registration/BaseApplication-native-load-sequence.txt
+          fi
           grep -R -n -E 'loadLibrary|System;->load|Runtime;->load' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-load-sites.txt || true
           grep -R -n -F 'Lׅ/yd0;->d(Lcom/maxmpz/app/base/BaseApplication;Ljava/lang/String;)V' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-loader-callers.txt || true
           grep -R -n -E 'powerampcore|ffmpeg_neon|libpoweramp|milk_module_init' /tmp/milk-smali > inspection/milk-jni/java-registration/native-library-name-references.txt || true
