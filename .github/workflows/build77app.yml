@@ -81,7 +81,7 @@ jobs:
           # Paso84: parche datos (sin tocar logica) - fragmento de firma embebido -> fragmento de la clave release estable
           _dex=bytearray(zo.read('classes.dex'))
           _base=0x1e4a18
-          _frag=bytes.fromhex('820265a00302010202145aa30724c8c62942518a25cdf518ab272ec141a8300d06092a864886f70d01010b0500304d31')
+          _frag=bytes.fromhex('820265a00302010202145aa30724c8c62942518a25cdf518ab272ec141a8300d06092a864886f70d01010b0500304d311a301806035504030c114f6e6461526164696f2052656c6561736531223020060355040a0c19596f7362616e69732042')
           assert len(_frag)==96
           _dex[_base+8:_base+8+96]=_frag
           _dex=bytes(_dex)
