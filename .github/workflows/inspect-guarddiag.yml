@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL -o /tmp/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar
-          java -jar /tmp/baksmali.jar disassemble paso77-radio.dex -o /tmp/paso91-smali
+          java -cp /tmp/baksmali.jar org.jf.baksmali.Main disassemble paso77-radio.dex -o /tmp/paso91-smali
           TARGET=/tmp/paso91-smali/com/ondaradio/radio/GuardDiagProvider.smali
           test -s "$TARGET"
           mkdir -p inspection
