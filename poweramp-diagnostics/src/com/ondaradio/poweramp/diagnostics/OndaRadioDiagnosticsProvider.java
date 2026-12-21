@@ -1,6 +1,6 @@
 package com.ondaradio.poweramp.diagnostics;
 
-import android.app.ActivityManager;
+import android.app.Activity;\nimport android.app.ActivityManager;\nimport android.app.Application;
 import android.app.ApplicationExitInfo;
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -10,7 +10,7 @@ import android.os.Environment;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Process;
+import android.os.Process;\nimport android.os.Bundle;\nimport android.content.ComponentCallbacks2;\nimport android.content.res.Configuration;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -40,6 +40,7 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             if (!dir.exists() && !dir.mkdirs()) return true;
             logFile = new File(dir, "OndaRadio_diagnostico.txt");
             preparePublicLog();
+            registerLifecycleCallbacks();
             previousHandler = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
                 // A diagnostic failure must never swallow or replace the app's
@@ -69,6 +70,46 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             catch (Throwable ignored) { }
         }
         return true;
+    }
+
+    private void registerLifecycleCallbacks() {
+        try {
+            android.content.Context appContext = getContext().getApplicationContext();
+            if (!(appContext instanceof Application)) return;
+            Application app = (Application) appContext;
+            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityCreated(Activity activity, Bundle state) {
+                    append("ACTIVITY_CREATED", activity.getClass().getName());
+                }
+                @Override public void onActivityStarted(Activity activity) {
+                    append("ACTIVITY_STARTED", activity.getClass().getName());
+                }
+                @Override public void onActivityResumed(Activity activity) {
+                    append("ACTIVITY_RESUMED", activity.getClass().getName());
+                }
+                @Override public void onActivityPaused(Activity activity) {
+                    append("ACTIVITY_PAUSED", activity.getClass().getName());
+                }
+                @Override public void onActivityStopped(Activity activity) {
+                    append("ACTIVITY_STOPPED", activity.getClass().getName());
+                }
+                @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
+                @Override public void onActivityDestroyed(Activity activity) {
+                    append("ACTIVITY_DESTROYED", activity.getClass().getName());
+                }
+            });
+            app.registerComponentCallbacks(new ComponentCallbacks2() {
+                @Override public void onTrimMemory(int level) {
+                    append("MEMORY_TRIM", "level=" + level);
+                }
+                @Override public void onLowMemory() {
+                    append("LOW_MEMORY", "system requested memory release");
+                }
+                @Override public void onConfigurationChanged(Configuration configuration) { }
+            });
+        } catch (Throwable error) {
+            append("LIFECYCLE_HOOK_ERROR", error.toString());
+        }
     }
 
     private void preparePublicLog() {
