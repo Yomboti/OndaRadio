@@ -1,0 +1,37 @@
+name: Diag72
+on: [workflow_dispatch]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Test debug y emitir error
+        working-directory: onda-radio-android
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"; export ANDROID_SDK_ROOT="$SDK_ROOT"
+          SM="$(command -v sdkmanager || true)"
+          if [ -z "$SM" ]; then SM="$(find "$SDK_ROOT" -name sdkmanager -type f | head -n1)"; fi
+          yes | "$SM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
+          set +e
+          ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/t.log 2>&1
+          EC=$?
+          python3 - <<'PY'
+          lines=open('/tmp/t.log',encoding='utf-8',errors='replace').read().splitlines()
+          def emit(tag,s):
+              s=s.replace(':',' ').replace('%',' ').strip()[:450]
+              if s: print(f"::error::{tag} {s}")
+          for i,l in enumerate(lines):
+              if any(k in l for k in ['FAILED','error:','What went wrong','Exception','AssertionError','tests completed','BUILD']):
+                  emit('DIAG72X',f"L{i+1} {l}")
+          emit('DIAG72X','---TAIL---')
+          for l in lines[-35:]:
+              if l.strip(): emit('DIAG72TAIL',l)
+          PY
+          echo "test_exit=$EC"
+          exit 0

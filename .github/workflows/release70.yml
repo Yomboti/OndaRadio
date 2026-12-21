@@ -1,0 +1,47 @@
+name: Publish Paso74 APK (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK 35
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          SM="$(command -v sdkmanager || true)"
+          if [ -z "$SM" ]; then SM="$(find "$SDK_ROOT" -name sdkmanager -type f | head -n1)"; fi
+          yes | "$SM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Build release APK
+        working-directory: onda-radio-android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/ondaradio-release.jks
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          [ -f gradle/wrapper/gradle-wrapper.properties ] || gradle wrapper --gradle-version 8.7
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          ./gradlew :app:assembleRelease
+          ls -lh app/build/outputs/apk/release/
+      - name: Publish GitHub Release paso70
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: paso74
+          name: OndaRadio Paso 74
+          body: "APK Paso 74 (todo Poweramp: EQ completo, reproductor, mini, notificacion y barra inferior). Instalar encima de la anterior, misma firma."
+          files: onda-radio-android/app/build/outputs/apk/release/*.apk

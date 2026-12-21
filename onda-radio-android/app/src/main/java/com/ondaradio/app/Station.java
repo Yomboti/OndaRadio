@@ -1,4 +1,4 @@
-package com.ondaradio.radio;
+package com.ondaradio.app;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

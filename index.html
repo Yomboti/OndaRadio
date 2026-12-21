@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OndaRadio — Radio de música del mundo</title>
+<!-- Paso50: solo 26 paises (seleccion del usuario) -->
+<meta name="description" content="Escucha radios de música de todos los países. Filtra por género y calidad, mira qué suena ahora y descarga la canción con tu bot de Telegram.">
+<meta name="theme-color" content="#0b0a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OndaRadio — Radio de música del mundo">
+<meta property="og:description" content="Miles de emisoras de música por país y género, con carátula de la canción que suena ahora.">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b0a14;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#f4f2ff;--dim:#a49ec4;--vio:#7c3aed;--pink:#ff2d78;--cyan:#22d3ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100dvh;padding-bottom:120px;background:radial-gradient(900px 500px at 15% -10%,rgba(124,58,237,.35),transparent 60%),radial-gradient(800px 500px at 90% 0%,rgba(255,45,120,.22),transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select{font:inherit}
+header{padding:20px 16px 6px;max-width:1100px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--vio),var(--pink));display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 30px rgba(124,58,237,.5);flex:none}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+h1 span{background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);font-size:13px;margin-top:2px}
+main{max-width:1100px;margin:auto;padding:10px 16px 0}
+.searchbox{display:flex;gap:8px;margin:14px 0 10px}
+.searchbox input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 16px;color:var(--txt);font-size:16px;outline:none;min-width:0}
+.searchbox input:focus{border-color:var(--vio)}
+.searchbox button{background:linear-gradient(135deg,var(--vio),var(--pink));border-radius:14px;padding:0 18px;font-weight:700;min-height:48px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 15px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--dim)}
+.chip.on{background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;border-color:transparent;font-weight:700}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.frow select{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--txt);font-size:15px;min-width:0}
+.frow select option{background:#17142a}
+.meta{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:13px;margin:8px 2px}
+.meta button{color:var(--cyan);font-weight:700;padding:6px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}.frow{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:1000px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer;transition:border-color .15s,transform .1s}
+.st:active{transform:scale(.985)}
+.st.live{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 10px 30px rgba(255,45,120,.18)}
+.st img{width:58px;height:58px;border-radius:14px;object-fit:cover;background:#241f42;flex:none}
+.st .fb{width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,var(--vio),var(--pink));display:none;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex:none}
+.st .inf{flex:1;min-width:0}
+.st .nm{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .sb{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.badges{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.bdg{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.09);color:var(--dim)}
+.bdg.q1{background:rgba(34,211,238,.18);color:#67e8f9}.bdg.q2{background:rgba(52,211,153,.18);color:#6ee7b7}.bdg.q3{background:rgba(250,204,21,.18);color:#fde047}.bdg.q4{background:rgba(251,146,60,.2);color:#fdba74}
+.st .fav{min-width:44px;min-height:44px;font-size:21px;color:var(--dim)}
+.st .fav.on{color:var(--pink)}
+.eq{display:none;gap:2px;align-items:flex-end;height:16px;margin-top:6px}
+.eq i{width:4px;background:linear-gradient(var(--cyan),var(--pink));border-radius:2px;height:30%}
+.st.live.playing-eq .eq{display:flex}
+.st.live.playing-eq .eq i{animation:eq .7s ease-in-out infinite alternate}
+.st.live{outline:2px solid #22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.35),0 10px 30px rgba(34,197,94,.20)}
+.bdg.meta-ok{background:rgba(34,197,94,.20);color:#86efac}
+.bdg.meta-no{background:rgba(251,146,60,.16);color:#fdba74}
+.bdg.live-bdg{background:#22c55e;color:#06281a}
+.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.45s}
+@keyframes eq{from{height:18%}to{height:100%}}
+/* mini player */
+#mini{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(23,19,43,.94);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:10px 12px;display:flex;align-items:center;gap:12px;z-index:40;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#mini.hide{transform:translateY(140%);opacity:0;pointer-events:none}
+#mini{transition:transform .25s,opacity .25s}
+#mini img{width:50px;height:50px;border-radius:12px;object-fit:cover;background:#241f42;flex:none}
+#mini .mi{flex:1;min-width:0}
+#mini .mt{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini .ms{color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini .pp{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--vio),var(--pink));font-size:22px;flex:none;display:flex;align-items:center;justify-content:center}
+/* player sheet */
+#sheet{position:fixed;inset:0;overscroll-behavior:contain;background:linear-gradient(180deg,#171331,#0b0a14);z-index:60;transform:translateY(102%);transition:transform .3s ease;overflow-y:auto;padding:14px 18px calc(30px + env(safe-area-inset-bottom))}
+#sheet.open{transform:translateY(0)}
+#sheet .top{display:flex;justify-content:space-between;align-items:center}
+#sheet .x{width:44px;height:44px;font-size:20px;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+.artwrap{width:100%;max-width:560px;margin:10px auto 6px;position:relative}
+#art{width:100%;aspect-ratio:1;border-radius:26px;object-fit:cover;background:#241f42;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.spin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:90px;opacity:.9;pointer-events:none}
+.song{text-align:center;margin-top:14px}
+#songTitle{font-size:21px;font-weight:800;margin:0}
+#songArtist{color:var(--dim);margin-top:3px;font-size:15px}
+#stName{color:var(--cyan);font-weight:700;margin-top:6px;font-size:14px}
+.songsearch{display:flex;gap:8px;max-width:460px;margin:14px auto 0}
+.songsearch input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--txt);font-size:15px;min-width:0;outline:none}
+.songsearch button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-weight:700;min-height:46px}
+.qbtns{display:flex;gap:6px;flex-wrap:wrap;min-height:42px;align-items:stretch}
+.qbtn{flex:1;min-width:82px;padding:9px 6px;border-radius:13px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--dim)}
+.qbtn.on{background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;border-color:transparent}
+.controls{display:flex;align-items:center;justify-content:center;gap:20px;margin:18px 0 6px}
+.controls .cbtn{width:56px;height:56px;border-radius:50%;font-size:24px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.controls .play{width:76px;height:76px;font-size:32px;background:linear-gradient(135deg,var(--vio),var(--pink));border:none;box-shadow:0 12px 34px rgba(255,45,120,.4)}
+.volrow{display:flex;align-items:center;gap:10px;max-width:380px;margin:10px auto 0;color:var(--dim)}
+.volrow input{flex:1;accent-color:var(--pink);height:32px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:16px auto 0;max-width:560px}
+.panel h3{margin:0 0 4px;font-size:16px}
+.panel p{margin:4px 0;color:var(--dim);font-size:13.5px;line-height:1.45}
+.dlgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dlgrid a,.dlgrid button{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 8px;border-radius:13px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--txt);font-weight:700;font-size:14px;min-height:48px;text-align:center}
+.dlgrid a.tg{background:linear-gradient(135deg,#229ed9,#1b7fb8);border:none}
+.dlgrid a.wide{grid-column:1/-1}
+.botrow{display:flex;gap:8px;margin-top:10px}
+.botrow input{flex:1;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--txt);font-size:15px;min-width:0;outline:none}
+.botrow button{background:var(--vio);border-radius:12px;padding:0 16px;font-weight:700;min-height:46px}
+.linkrow{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-top:8px}
+.linkrow code{flex:1;font-size:12px;color:#c9c4ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.linkrow button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700;font-size:13px;flex:none}
+.sleeprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sleeprow button{padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--dim)}
+.sleeprow button.on{background:var(--vio);color:#fff;border-color:transparent}
+.sleeprow button.rec.on{background:#dc2626}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#241f42;border:1px solid var(--line);color:var(--txt);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{text-align:center;color:var(--dim);padding:44px 20px;line-height:1.6}
+.skels{display:grid;gap:10px}
+.sk{height:86px;border-radius:18px;background:linear-gradient(100deg,rgba(255,255,255,.04) 40%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 60%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:26px 16px 10px;line-height:1.6}
+
+#eqSheet{position:fixed;inset:0;background:#050505;z-index:70;transform:translateY(102%);transition:transform .3s ease;overflow-y:auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom))}
+#eqSheet.open{transform:translateY(0)}
+#eqSheet .topbar{display:flex;align-items:center;background:#1c1c1e;border-radius:999px;padding:10px 18px;gap:14px}
+#eqSheet .topbar .tb-ico{font-size:20px;color:#888;background:none;border:none}
+#eqSheet .topbar .tb-ico.on{color:#fff}
+#eqSheet .topbar .sp{flex:1}
+.eq-tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px}
+.eq-tabs button{flex:none;padding:10px 18px;border-radius:999px;background:#242426;color:#aaa;font-weight:700;font-size:14px;border:none}
+.eq-tabs button.on{background:#3a3a3c;color:#fff}
+.faders{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 4px}
+.fader{flex:none;width:74px;text-align:center}
+.fader .track{position:relative;width:44px;height:230px;margin:0 auto}
+.fader .rail{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#3a3a3c;border-radius:2px}
+.fader .fill{position:absolute;left:50%;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(#c6ff4d,#7ee82a);box-shadow:0 0 8px rgba(140,255,60,.55)}
+.fader .knob{position:absolute;left:50%;transform:translate(-50%,-50%);width:40px;height:64px;border-radius:22px;background:#2b2b2e;border:1px solid #454549;box-shadow:0 4px 10px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;color:#ddd;font-size:16px;touch-action:none}
+.fader .lab{font-weight:700;font-size:13px;margin-top:8px;color:#eee}
+.fader .val{color:#999;font-size:12.5px}
+#eqCurve{width:100%;height:86px;background:#161617;border-radius:16px;margin-top:12px}
+.eq-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.eq-actions button{padding:11px 22px;border-radius:999px;background:#242426;color:#ddd;font-weight:700;font-size:14px;border:none}
+.eq-actions button.warn{background:#3a2b12;color:#fbbf24}
+#eqPresets{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 2px}
+#eqPresets button{flex:none;padding:10px 16px;border-radius:999px;background:#1c1c1e;border:1px solid #333;color:#ccc;font-size:13.5px;font-weight:600}
+#eqPresets button.on{border-color:#7ee82a;color:#c6ff4d}
+.knobs{display:flex;gap:14px;justify-content:space-around;padding:16px 6px 4px;flex-wrap:wrap}
+.dial{text-align:center;width:120px}
+.dial canvas{width:104px;height:104px;touch-action:none}
+.dial .dl{font-weight:700;font-size:13.5px;margin-top:4px}
+.dial .dv{color:#999;font-size:12.5px}
+#miniEq{margin-top:10px;background:#1c1c1e;border-radius:16px;padding:12px;cursor:pointer}
+#miniEq canvas{width:100%;height:64px;display:block}
+#eqNoteWarn{display:none;background:#3a2b12;color:#fbbf24;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:10px}
+#eqNoteWarn.show{display:block}
+.transport-zone{position:relative;margin-top:8px;padding:26px 10px 10px;border-radius:26px;overflow:hidden;background:rgba(10,8,20,.35)}
+#vizCv{position:absolute;left:0;right:0;top:34px;width:100%;height:150px;pointer-events:none;opacity:.92}
+.transport-zone .controls{position:relative;z-index:2;margin:34px 0 2px}
+.transport-zone .volrow{position:relative;z-index:2}
+.pills{display:flex;gap:10px;justify-content:center;margin-top:12px;position:relative;z-index:2}
+.pills span{background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.12);color:#e9e6ff;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.iconrow{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.iconrow button{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);font-size:20px;display:flex;align-items:center;justify-content:center;color:#d8d3ff}
+.iconrow button.on{background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;border-color:transparent}
+
+
+/* reproductor a pantalla completa */
+#sheet{padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet .artwrap{width:100%;max-width:none;margin:8px 0 6px}
+#sheet .song{margin-top:8px}
+#sheet .songsearch{max-width:min(480px,100%)}
+#sheet .controls{margin-top:6px}
+#sheet .transport-zone{margin-top:22px}
+#sheet .volrow{margin-top:2px}
+#sheetFooter{color:var(--dim);font-size:12px;text-align:center;padding:14px 6px 4px;line-height:1.5}
+/* menú de 3 puntos + ajustes */
+.menu-btn{position:relative}
+#dotsMenu{position:fixed;right:10px;top:calc(56px + env(safe-area-inset-top));width:min(320px,92vw);background:#1b1830;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:80;padding:8px;display:none}
+#dotsMenu.open{display:block}
+#dotsMenu button{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:13px 12px;border-radius:14px;font-size:15px;font-weight:600;color:var(--txt)}
+#dotsMenu button:active{background:rgba(255,255,255,.08)}
+#dotsMenu .dm-sub{color:var(--dim);font-size:12px;font-weight:400}
+#settingsSheet{position:fixed;inset:0;overscroll-behavior:contain;background:#0b0a14;z-index:85;transform:translateY(102%);transition:transform .3s ease;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+#settingsSheet.open{transform:translateY(0)}
+/* Ajustes: solo visible con .open; nunca asoma al subir el reproductor */
+#settingsSheet{visibility:hidden;pointer-events:none}
+#settingsSheet.open{visibility:visible;pointer-events:auto}
+
+#settingsSheet .set-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#settingsSheet .set-head h2{margin:0;font-size:20px;flex:1}
+#settingsSheet .x{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:18px}
+.set-sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+.set-sec h3{margin:0 0 4px;font-size:16px}
+.set-sec p{margin:4px 0;color:var(--dim);font-size:13.5px;line-height:1.5}
+.set-sec .panel{margin:0;border:none;background:none;padding:0}
+.set-sec .panel h3{display:none}
+
+/* ===== Ajuste móvil 360-430px (Paso 9) ===== */
+@media (max-width:480px){
+  body{padding-bottom:104px}
+  header{padding:14px 12px 4px}
+  main{padding:8px 12px 0}
+  h1{font-size:22px}
+  .logo{width:46px;height:46px;font-size:24px;border-radius:14px}
+  .sub{font-size:12px}
+  .searchbox{margin:10px 0 8px}
+  .searchbox input{padding:12px 13px;font-size:15px}
+  .searchbox button{padding:0 14px}
+  .chip{padding:8px 13px;font-size:13.5px}
+  .frow{grid-template-columns:1fr 1fr;gap:7px}
+  .frow select{padding:11px 9px;font-size:14px}
+  .meta{font-size:12.5px}
+  .st{padding:11px 12px;border-radius:16px;gap:10px}
+  .st img,.st .fb{width:52px;height:52px;border-radius:12px}
+  .st .nm{font-size:15px}
+  .st .sb{font-size:12.5px}
+  .bdg{font-size:10.5px;padding:3px 7px}
+  #mini{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:9px 11px;border-radius:18px}
+  #mini img{width:46px;height:46px}
+  #miniPlay{width:48px;height:48px}
+  /* reproductor a pantalla móvil */
+  #sheet{display:flex;flex-direction:column}
+  #sheet .artwrap{width:100%;max-width:none;margin:8px 0 6px}
+  #songTitle{font-size:19px}
+  #songArtist{font-size:14px}
+  .iconrow{gap:9px;margin-top:10px}
+  .iconrow button{width:44px;height:44px;font-size:18px}
+  .songsearch{margin-top:10px}
+  .transport-zone{padding:10px 8px 6px}
+  #vizCv{top:14px;height:84px}
+  .transport-zone .controls{margin:26px 0 2px;gap:16px}
+  .controls .cbtn{width:52px;height:52px;font-size:22px}
+  .controls .play{width:70px;height:70px;font-size:30px}
+  .pills{margin-top:10px;gap:8px}
+  .pills span{font-size:12px;padding:5px 10px}
+  .volrow{max-width:100%;margin-top:6px}
+  /* ajustes */
+  #settingsSheet{padding-left:12px;padding-right:12px}
+  .set-sec{padding:12px;border-radius:16px;margin-top:10px}
+  .dlgrid{grid-template-columns:1fr 1fr;gap:7px}
+  .dlgrid a,.dlgrid button{font-size:13.5px;padding:12px 7px}
+  .botrow input{font-size:14px}
+  .linkrow code{font-size:11.5px}
+  .linkrow button{padding:8px 10px;font-size:12.5px}
+  .sleeprow button{padding:8px 12px;font-size:12.5px}
+  #miniEq{padding:10px}
+  #miniEq canvas{height:56px}
+  /* ecualizador móvil */
+  .fader{width:66px}
+  .fader .track{height:200px;width:40px}
+  .fader .knob{width:36px;height:56px}
+  .dial{width:108px}
+  .dial canvas{width:96px;height:96px}
+  .eq-actions button{padding:10px 18px;font-size:13.5px}
+  #dotsMenu{right:8px;width:min(300px,94vw)}
+}
+
+/* ancho fisico garantizado: nada supera el ancho de la pantalla */
+html,body{width:100%;overflow-x:hidden}
+header,main{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
+@media (min-width:700px){header,main{max-width:1100px}}
+@media (max-width:699px){
+  .meta{max-width:100%}
+  .grid{grid-template-columns:1fr}
+  .frow{grid-template-columns:1fr 1fr}
+}
+#sheet .artwrap{width:100%;max-width:none;margin:8px 0 6px}
+
+.like-row{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;z-index:3}
+.like-btn{width:52px;height:52px;border-radius:50%;background:rgba(10,8,20,.72);border:1px solid rgba(255,255,255,.25);font-size:24px;display:flex;align-items:center;justify-content:center;color:#fff}
+.like-btn.on{background:linear-gradient(135deg,var(--vio),var(--pink));border-color:transparent}
+.artwrap{position:relative}
+
+/* Paso20 caratula lado a lado */
+@media (max-width:699px){
+  #sheet .artwrap{width:100%;max-width:none;margin:8px 0 6px}
+  #sheet #art{border-radius:0;width:100%}
+  #sheet .song{margin-top:12px}
+  #sheet .songsearch{margin-top:14px}
+  #sheet .transport-zone{margin-top:22px}
+}
+
+/* Paso20b borde a borde */
+@media (max-width:699px){
+  #sheet{padding-left:16px;padding-right:16px}
+  #sheet .artwrap{width:calc(100% + 32px) !important;max-width:none !important;margin:8px -16px 10px !important}
+  #sheet #art{border-radius:0 !important;width:100%}
+}
+
+/* Paso21 caratula cuadrada con margen */
+@media (max-width:699px){
+  #sheet .artwrap{width:auto !important;max-width:none !important;margin:6px 14px 8px !important;aspect-ratio:1/1}
+  #sheet #art{border-radius:18px !important;width:100%;height:100%;object-fit:cover}
+  #sheet .art-top{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:flex-start;z-index:5}
+  #sheet .art-top-sp{flex:1}
+  #sheet .art-top-btn{width:44px;height:44px;border-radius:50%;background:rgba(10,8,20,.55);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:20px;font-weight:800}
+  #sheet .songsearch-collapsed{display:none;max-width:100%;margin:10px auto 0}
+  #sheet .songsearch-collapsed.open{display:flex}
+  #sheet .songsearch-collapsed input{flex:1;min-width:0}
+  #sheet .songsearch-collapsed button[type=submit]{flex:none;width:48px}
+}
+
+/* Paso21b cabe en pantalla */
+@media (max-width:699px){
+  #sheet{padding-top:calc(6px + env(safe-area-inset-top))}
+  #sheet .artwrap{width:min(calc(100vw - 28px), 46vh) !important;margin-left:auto !important;margin-right:auto !important}
+        .qbtn{min-width:76px;padding:8px 4px;font-size:12.5px}
+  #sheet .song{margin-top:8px}
+  #songTitle{font-size:18px}
+  #songArtist{font-size:13px}
+  #stName{font-size:13px}
+  .iconrow{margin-top:8px}
+  .iconrow button{width:42px;height:42px}
+  #sheet .transport-zone{margin-top:10px;padding:8px 8px 6px}
+  #vizCv{height:64px;top:10px}
+  .controls .cbtn{width:50px;height:50px}
+  .controls .play{width:66px;height:66px}
+}
+
+/* Paso24 fila calidades bajo volumen */
+#qualityRow{margin-top:8px}
+#qualityRow .qrow{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;justify-content:center;align-items:center;padding:2px 2px 4px;min-height:38px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#qualityRow .qrow::-webkit-scrollbar{display:none}
+#qualityRow .qbtn{flex:0 0 auto;min-width:54px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+#qualityRow .qbtn.on{background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;border-color:transparent}
+#qualityRow .qbtn:disabled{opacity:.75}
+
+/* Paso29 quepa volumen+calidades */
+@media (max-width:699px){
+  #sheet .transport-zone{margin-top:6px;padding:6px 8px 4px}
+  #vizCv{height:52px !important;top:8px !important}
+  #sheet .controls{margin:22px 0 0}
+  #qualityRow{margin-top:6px}
+  #qualityRow .qbtn{padding:8px 10px;min-width:50px}
+}
+
+/* Paso30 quepa todo */
+/* Paso32 caratula real mas chica (era #artImg inexistente) */
+@media (max-width:699px){
+  #sheet .artwrap{width:min(calc(100vw - 28px), 38vh) !important;margin-left:auto !important;margin-right:auto !important}
+  #vizCv{height:36px !important}
+  #sheet .controls{margin:14px 0 0}
+  #sheet .controls .cbtn{min-width:50px;min-height:50px}
+  #sheet .controls .play{width:64px !important;height:64px !important}
+  .pill{padding:5px 10px}
+  #sheet .transport-zone{margin-top:6px !important;padding:4px 8px 2px !important}
+  #qualityRow{margin-top:4px !important}
+  #sheet .song{margin-top:4px !important}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">📻</div><div><h1>ONDA<span>RADIO</span></h1><div class="sub">Música del mundo, por país y género</div></div></div>
+</header>
+<main>
+  <form class="searchbox" id="searchForm"><input id="q" type="search" placeholder="Busca una emisora… ej: salsa, Radio Paradise" autocomplete="off"><button type="submit">Buscar</button></form>
+  <div class="chips" id="genreChips" data-zid="genres"></div>
+  <div class="frow">
+    <select id="countrySel" data-zid="country" aria-label="País"><option value="">🌍 Todos los países</option></select>
+    <select id="qualitySel" data-zid="quality" aria-label="Calidad"><option value="0">🔊 Cualquier calidad</option><option value="256">Excelente · 256 kbps+</option><option value="192">Alta · 192+</option><option value="128">Buena · 128+</option><option value="64">Media · 64+</option></select>
+    <select id="codecSel" data-zid="codec" aria-label="Formato"><option value="">🎵 MP3 / AAC / todos</option><option>MP3</option><option>AAC</option><option>OGG</option><option>HLS</option></select>
+    <select id="sortSel" data-zid="sort" aria-label="Orden"><option value="votes">❤️ Más votadas</option><option value="clickcount">🔥 Más escuchadas</option><option value="bitrate">Calidad mayor</option><option value="name">Nombre A–Z</option></select>
+  </div>
+  <div class="meta"><span id="count">Cargando emisoras…</span><button id="exportBtn" type="button">⬇ Exportar lista (.m3u)</button></div>
+  <!-- Paso34: sin pegar URL. Al tocar una emisora se resuelve sola por dentro (motor interno tipo AIMP) -->
+  <div id="list" data-zid="stations"><div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
+  <footer>Emisoras: Radio Browser (radio-browser.info) · Carátulas y previews: iTunes<br>Los enlaces de cada señal se pueden copiar y exportar en el reproductor.</footer>
+</main>
+
+<div id="mini" class="hide">
+  <img id="miniArt" alt="">
+  <div class="mi" id="miniInfo"><div class="mt" id="miniTitle">—</div><div class="ms" id="miniSub">Toca para abrir el reproductor</div></div>
+  <button class="pp" id="miniPlay" aria-label="Reproducir o pausar">▶</button>
+</div>
+
+<div id="sheet" aria-hidden="true">
+  <div class="artwrap"><div class="art-top"><button class="x art-top-btn" id="closeSheet" aria-label="Cerrar reproductor">⌄</button><span class="art-top-sp"></span><button class="menu-btn art-top-btn" id="dotsBtn" aria-label="Más opciones">⋮</button></div><img id="art" alt="Carátula"><div class="spin" id="spinIcon" style="display:none">📻</div><div class="like-row"><button type="button" class="like-btn" id="songFavBtn" title="Me gusta esta canción">🤍</button></div></div>
+  <div class="song">
+    <p id="songTitle">En vivo</p><div id="songArtist">Buscando qué suena ahora…</div><div id="songSrc" style="color:var(--dim);font-size:12px;margin-top:2px"></div>
+    <div id="stName">—</div>
+    <div class="iconrow" id="vizIconRow">
+      <button type="button" id="vizBtn" title="Visualización">≈</button>
+      <button type="button" id="sleepQuickBtn" title="Dormir (30 min)">🌙</button>
+      <button type="button" id="favIconBtn" title="Favorito">🤍</button>
+      <button type="button" id="songSearchIconBtn" title="Buscar otra canción">🔍</button>
+    </div>
+    <form class="songsearch songsearch-collapsed" id="songForm"><input id="songQ" placeholder="¿Otra canción? Escríbela y buscamos su carátula…" autocomplete="off"><button type="submit">🔍</button></form>
+  </div>
+  
+  
+  <div class="transport-zone">
+    <canvas id="vizCv" width="760" height="300"></canvas>
+  <div class="controls">
+    <button class="cbtn" id="prevBtn" aria-label="Emisora anterior">⏮</button>
+    <button class="cbtn play" id="playBtn" aria-label="Reproducir o pausar">▶</button>
+    <button class="cbtn" id="nextBtn" aria-label="Emisora siguiente">⏭</button>
+  </div>
+  <div class="pills" id="pillsRow"><span id="pillCur">0:00</span><span id="pillDur">∞</span></div>
+  <div class="volrow" id="volRow"><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volumen"><span>🔊</span></div>
+  <div id="qualityRow" aria-label="Calidad de la señal"><div class="qbtns qrow" id="qbtns"></div></div>
+  </div>
+
+</div><!-- /sheet -->
+
+<div id="dotsMenu" role="menu">
+  <button type="button" id="dmSettings">⚙️ Ajustes del reproductor<br><span class="dm-sub">Calidad, enlaces, descarga, EQ y dormir</span></button>
+  <button type="button" id="dmSong">⬇ Conseguir esta canción<br><span class="dm-sub">Telegram, YouTube, Deezer…</span></button>
+  <button type="button" id="dmEq">🎚️ Ecualizador<br><span class="dm-sub">10 bandas, tono, balance</span></button>
+  <button type="button" id="dmLinks">🔗 Enlaces de esta radio<br><span class="dm-sub">Señal, web y logo para copiar</span></button>
+  <button type="button" id="dmClose">✕ Cerrar menú</button>
+</div>
+
+<div id="settingsSheet" data-zid="settings-root" aria-hidden="true">
+  <div class="set-head"><button class="x" id="closeSettings" type="button">←</button><h2>⚙️ Ajustes</h2></div>
+  <p style="color:var(--dim);font-size:13px;margin:0 2px">Todo esto vive aquí para que el reproductor se vea limpio, a pantalla completa.</p>
+  <section class="panel" data-zid="download-panel">
+    <h3>⬇ Conseguir la canción que suena</h3>
+    <p id="dlHint">Cuando sepamos el título, lo enviamos a tu bot de Telegram o lo buscamos en las plataformas.</p>
+    <div class="dlgrid">
+      <a class="tg wide" id="tgSend" href="#" target="_blank" rel="noopener">✈️ Enviar a mi bot de Telegram</a>
+      <a id="ytLink" href="#" target="_blank" rel="noopener">▶️ YouTube</a>
+      <a id="ytmLink" href="#" target="_blank" rel="noopener">🎵 YouTube Music</a>
+      <a id="scLink" href="#" target="_blank" rel="noopener">☁️ SoundCloud</a>
+      <a id="dzLink" href="#" target="_blank" rel="noopener">🎧 Deezer</a>
+      <button id="previewBtn" type="button" style="display:none">▶ Escuchar preview</button>
+    </div>
+    <div class="botrow"><input id="botUser" placeholder="Tu bot: ej. @MiBotMusica (sin @ también vale)"><button id="botSave" type="button">Guardar bot</button></div>
+    <p>El botón de Telegram abre tu bot con el título ya escrito: pégalo ahí y el bot te devuelve el audio. Asignar un bot solo requiere su usuario; no guardes contraseñas aquí.</p>
+  </section>
+
+  <section class="panel" data-zid="links-panel">
+    <h3>🔗 Enlaces de esta radio</h3>
+    <p>Extrae y copia la señal de la emisora para usarla en Poweramp, VLC u otro reproductor.</p>
+    <div id="linkRows"></div>
+    <div class="dlgrid"><button type="button" id="extPlayerBtn" style="flex:1">↗ Abrir señal en reproductor externo</button></div>
+    <div class="dlgrid"><button id="copyAllSeq" type="button">📋 Copiar enlace de señal</button><button id="recBtn" type="button">⏺ Grabar señal</button></div>
+    <p id="recInfo"></p>
+  </section>
+
+  <section class="set-sec" data-zid="server-panel">
+    <h3>🗄️ Mi servidor · Mis gustos</h3>
+    <p id="serverState">Tus gustos quedan en este teléfono y, al abrir tu página de servidor en Zapia, en tu cuenta.</p>
+    <div id="myLists"></div>
+    <div class="dlgrid"><a class="wide" href="https://site.zapia.com/wkhcv5s7" target="_blank" rel="noopener" style="background:linear-gradient(135deg,var(--vio),var(--pink));border:none">🗄️ Abrir mi servidor (Zapia)</a></div>
+    <p style="margin-top:8px">Consejo: abre el servidor dentro de la app Zapia — ahí tus canciones, emisoras, calidades y ecualizador quedan guardados en tu cuenta.</p>
+  </section>
+  <section class="panel" data-zid="extras-panel">
+    <h3>🌙 Dormir y más</h3>
+    <p>Apagado automático del reproductor:</p>
+      <p style="margin-top:12px">Calidad por defecto:</p>
+    <div class="sleeprow" id="bestRow"><button type="button" data-best="0" class="on">La de la emisora</button><button type="button" data-best="1">⭐ Siempre la mejor</button></div>
+  <div id="miniEq"><canvas id="miniEqCv" width="700" height="128"></canvas><div id="miniEqLab" style="color:#aaa;font-size:13px;margin-top:6px;text-align:center">Ecualizador · toca para abrir 🎚️</div></div>
+    <div class="eq-actions"><button type="button" id="openEqBtn" style="flex:1">🎚️ Abrir ecualizador completo</button></div>
+      <div class="sleeprow" id="sleepRow">
+      <button data-min="0" class="on">Sin apagar</button><button data-min="15">15 min</button><button data-min="30">30 min</button><button data-min="60">60 min</button><button data-min="90">90 min</button>
+    </div>
+  </section>
+  <section class="panel" data-zid="diag-panel">
+    <h3>🩺 Diagnóstico</h3>
+    <p>Registro de reproducción de esta sesión en la web (sin enlaces de señal ni datos tuyos). Si Play falla, toca <b>Compartir log</b> y pégalo en el chat: con eso vemos en qué modo falló (red, CORS, formato, timeout) sin adivinar.</p>
+    <div class="dlgrid"><button type="button" id="diagShareBtn" style="flex:1">📤 Compartir log</button><button type="button" id="diagCopyBtn" style="flex:1">📋 Copiar log</button></div>
+    <pre id="diagView" style="white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.5;color:#cdbffa;background:#141126;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;margin:10px 0 0">Todavía no hay eventos de reproducción en esta sesión.</pre>
+  </section>
+</div><!-- /settingsSheet -->
+
+<div id="eqSheet" aria-hidden="true">
+  <div class="topbar"><button class="tb-ico" id="eqBack" type="button">←</button><span class="tb-ico on">🎚️</span><span class="sp"></span><span class="tb-ico">◎</span></div>
+  <div class="eq-tabs" id="eqTabs"><button type="button" data-tab="band" class="on">Ecualizador</button><button type="button" data-tab="tone">Tono</button><button type="button" data-tab="fx">Balance · Estéreo</button></div>
+  <div id="eqTab-band">
+    <div class="faders" id="faders"></div>
+    <canvas id="eqCurve" width="700" height="172"></canvas>
+    <div class="eq-actions"><button id="eqSaveBtn" type="button">💾 Guardar</button><button id="eqResetBtn" type="button">↺ Reset</button><button id="eqOffBtn" type="button" class="warn">⏻ Apagar EQ</button></div>
+    <p style="color:#888;font-size:13px;margin:10px 2px 0">Presets:</p>
+    <div id="eqPresets"></div>
+    <div id="eqNoteWarn">⚠️ Esta señal se reproduce sin pasar por el ecualizador del teléfono (su servidor no lo autoriza). La curva guarda tu ajuste y sonará procesado en la app Android; en la web se aplica en cuanto la señal lo permita.</div>
+  </div>
+  <div id="eqTab-tone" style="display:none">
+    <div class="knobs">
+      <div class="dial"><canvas class="dialCv" data-dial="bass" width="208" height="208"></canvas><div class="dl">Bass</div><div class="dv" id="dialBassVal">0%</div></div>
+      <div class="dial"><canvas class="dialCv" data-dial="treble" width="208" height="208"></canvas><div class="dl">Treble</div><div class="dv" id="dialTrebleVal">0%</div></div>
+    </div>
+    <p style="color:#888;font-size:13px;padding:0 6px">Toca un dial y arrastra en círculo, o usa − / +.</p>
+    <div class="eq-actions" style="padding:0 6px"><button type="button" class="dialMinus">−</button><button type="button" class="dialPlus">+</button><button type="button" id="dialReset">Reset tono</button></div>
+  </div>
+  <div id="eqTab-fx" style="display:none">
+    <div class="knobs">
+      <div class="dial"><canvas class="dialCv" data-dial="balance" width="208" height="208"></canvas><div class="dl">Balance</div><div class="dv" id="dialBalVal">0.00</div></div>
+      <div class="dial"><canvas class="dialCv" data-dial="stereo" width="208" height="208"></canvas><div class="dl">Stereo Expand</div><div class="dv" id="dialSteVal">0%</div></div>
+      <div class="dial"><canvas class="dialCv" data-dial="volume" width="208" height="208"></canvas><div class="dl">Volume</div><div class="dv" id="dialVolVal">90%</div></div>
+    </div>
+    <p style="color:#888;font-size:13px;padding:0 6px">Balance y volumen extra se aplican al instante. El ancho estéreo solo se procesa si la señal pasa por el ecualizador — aquí se guarda el ajuste para la app.</p>
+    <div class="eq-actions" style="padding:0 6px"><button type="button" id="fxReset">Reset</button></div>
+  </div>
+</div>
+
+<audio id="player" preload="none"></audio>
+<div id="toast"></div>
+<noscript><p style="text-align:center;padding:20px">OndaRadio necesita JavaScript para reproducir las emisoras. Ábrela en tu navegador.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+/* ===== Paso36: clon del mecanismo interno de RadioDroid (APK analizado completo) =====
+   MPDServersRepository: pide /json/servers, clasifica vivos/muertos, cachea la lista en
+   localStorage (or_mpd36), refresca al abrir y cada 15 min, y SIEMPRE cae a de1 si todo falla.
+   GetRealLinkAndPlayTask: json/url/<uuid> antes de reproducir (Paso35, aqui cacheado).
+   IcyDataSource (ExoPlayer): lee Icy-MetaData + icy-name/genre/br/metaint del flujo;
+   en web = nuestro lector fetch+buffer sobre la SENAL YA RESUELTA, con las mismas cabeceras.
+   TrackMetadataSearcher: API de la emisora -> ICY -> status-json -> currentsong -> caratula
+   iTunes/Deezer (en Android: Last.fm). Todo esto es la BASE de la APK pendiente: la misma
+   maquina, cambiando en Android el lector web por ExoPlayer+IcyDataSource nativo. */
+let mpdAlive36=[], mpdDead36=[];
+const MPD_FALLBACK36=["https://de1.api.radio-browser.info/json","https://de2.api.radio-browser.info/json","https://all.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json"];
+let bases=MPD_FALLBACK36.slice();
+function mpdApply36(){
+  const prio=mpdAlive36.map(n=>"https://"+n+"/json");
+  const extra=MPD_FALLBACK36.filter(b=>!prio.includes(b));
+  bases=prio.concat(extra).slice(0,6);
+  try{localStorage.setItem("or_mpd36",JSON.stringify({alive:mpdAlive36,dead:mpdDead36,at:Date.now()}))}catch(e){}
+}
+function mpdRestore36(){
+  try{ const v=JSON.parse(localStorage.getItem("or_mpd36")||"null"); if(v&&Array.isArray(v.alive)&&v.alive.length){ mpdAlive36=v.alive; mpdDead36=v.dead||[]; mpdApply36(); } }catch(e){}
+}
+async function mpdProbe36(name){
+  try{ const c=("AbortController"in window)?new AbortController():null; const h=c?setTimeout(()=>c.abort(),3500):null;
+    const r=await fetch("https://"+name+"/json/stations/topvote/1?hidebroken=true",c?{signal:c.signal}:undefined); if(h)clearTimeout(h); return !!(r&&r.ok);
+  }catch(e){ return false; }
+}
+async function refreshMirrors36(force){
+  try{
+    const c=("AbortController"in window)?new AbortController():null; const h=c?setTimeout(()=>c.abort(),6000):null;
+    const r=await fetch("https://de1.api.radio-browser.info/json/servers",c?{signal:c.signal}:undefined); if(h)clearTimeout(h);
+    if(!r.ok) return;
+    const list=await r.json();
+    const names=[...new Set((Array.isArray(list)?list:[]).map(x=>x&&x.name).filter(Boolean))];
+    if(!names.length) return;
+    const probe=names.slice(0,6);
+    const res=await Promise.all(probe.map(async n=>[n,await mpdProbe36(n)]));
+    mpdAlive36=res.filter(x=>x[1]).map(x=>x[0]);
+    mpdDead36=res.filter(x=>!x[1]).map(x=>x[0]);
+    if(!mpdAlive36.length&&names.length) mpdAlive36=[names[0]];
+    mpdApply36();
+  }catch(e){ /* fallback de1: bases ya contiene los conocidos */ }
+}
+const _realLinkCache36={};
+async function getRealLink36(st){
+  const id=st&&(st.stationuuid||"");
+  if(!id||/^(laut|soma|url)-/.test(id)) return null;
+  if(_realLinkCache36[id]) return _realLinkCache36[id];
+  try{ const j=await api("/url/"+encodeURIComponent(id),6000); if(j&&j.ok&&j.url){ _realLinkCache36[id]=j.url; return j.url; } }catch(e){}
+  return null;
+}
+mpdRestore36(); refreshMirrors36(); setInterval(()=>refreshMirrors36(),15*60*1000);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let stations=[],countries=[],siblingList=null,bestQualityPref=store.get("or_bestq",false),favs=store.get("or_favs",{}),genre="",botUser=store.get("or_bot",""),current=null,currentIdx=-1,shownOnlyFavs=false,songInfo=null,songPoll=null,sleepTimer=null,sleepEnd=0,recorder=null,recChunks=[],recStream=null,previewAudio=null;
+const audio=$("#player");
+/* ===== Paso46: motor de reproduccion clon fiel de la web de Radio Browser (verificado en su main.js: bg=15e3, bc=3, _g=2, funcion Dg + PlayerService) =====
+   Como RB: startDirect crea un Audio NUEVO por intento (crossOrigin puesto ANTES de src solo en el modo CORS, que en RB es el PRIMERO);
+   startHls usa un <video> dedicado con hls.js y carga la fuente en MEDIA_ATTACHED; timeout de conexion 15 s; reintentos de red del mismo
+   paso hasta 3 veces (2s/4s/8s); al agotar pasos, reproductor externo. El <audio id=player> de esta pagina queda fuera del camino. */
+let _rbAttempt=0, _rbTimer=null, _rbModes=[], _rbModeIdx=0, _rbNetRetry=0, _rbRetryTimer=null, _rbNextTimer=null;
+let _rbAudio=null, _rbHls=null, _rbVideo=null; let _rbUserPaused=false; /* Paso48-web: ver togglePlay */ /* Paso46: clon fiel de Radio Browser — Audio NUEVO por intento (startDirect) y <video> dedicado para HLS (startHls). El <audio id=player> de la pagina queda fuera del camino de reproduccion. */
+const RB_CONNECT_TIMEOUT=15000, RB_MAX_RETRY=3, RB_HLS_MEDIA_RETRY=2; /* bg=15e3, bc=3, _g=2 en main.js */
+function _rbE(tag){ const el=$("#songArtist"); if(el) el.textContent=tag; }
+const _rbDiag=[]; /* Paso48-web: diagnostico compartible en la web (mismo principio que Android: sin URLs completas ni credenciales) */
+function _rbDiagClean(s){ return String(s==null?"":s).replace(/https?:\/\/\S+/gi,"<url>").replace(/\b(stationuuid|uuid)=\S+/gi,"$1=<uuid>"); }
+function rbLog(){
+  try{ console.log("[OndaRadio Player]", ...arguments); }catch(e){}
+  try{
+    const msg=Array.prototype.map.call(arguments,function(a){ return _rbDiagClean(a&&a.message?a.name+": "+a.message:a); }).join(" ");
+    const line=new Date().toISOString()+" | "+msg;
+    _rbDiag.push(line); if(_rbDiag.length>300) _rbDiag.shift();
+    const v=$("#diagView"); if(v) v.textContent=_rbDiag.join("\n");
+    const el=$("#songArtist"); if(el&&arguments.length) el.dataset.rbLog=String(arguments[0]);
+  }catch(e){}
+}
+function rbDiagText(){
+  const ua=(navigator.userAgent||"").slice(0,160);
+  const head=["OndaRadio web diagnostico","cuando="+new Date().toISOString(),"ua="+ua,"sesion=in-memory (sin URLs de senal ni credenciales)","---"];
+  return head.concat(_rbDiag.length?_rbDiag:["sin eventos aun"]).join("\n");
+}
+function rbDiagShare(){
+  const txt=rbDiagText();
+  try{
+    if(navigator.share){ navigator.share({title:"OndaRadio diagnostico",text:txt}).catch(()=>{}); return; }
+    throw 0;
+  }catch(e){
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(()=>toast("Log copiado — pegalo en el chat 📋")).catch(()=>toast("No se pudo copiar; abre Diagnostico y copia el texto")); return; } }catch(e2){}
+    toast("Copia el texto del panel de Diagnostico");
+  }
+}
+function clearRbTimers(){
+  clearTimeout(_rbTimer); _rbTimer=null;
+  clearTimeout(_rbRetryTimer); _rbRetryTimer=null;
+  clearTimeout(_rbNextTimer); _rbNextTimer=null;
+}
+function releaseMedia46(){
+  /* RB releaseMedia(): limpia handlers, pausa, quita src y destruye HLS; aqui ademas timers. */
+  clearRbTimers();
+  if(_rbAudio){ const a=_rbAudio; _rbAudio=null; try{ a.onerror=null; a.onplaying=null; a.onwaiting=null; a.pause(); a.removeAttribute("src"); try{a.load()}catch(e){} }catch(e){} }
+  if(_rbHls){ try{ _rbHls.destroy(); }catch(e){} _rbHls=null; }
+  if(_rbVideo){ const v=_rbVideo; _rbVideo=null; try{ v.onerror=null; v.onplaying=null; v.onwaiting=null; v.pause(); v.removeAttribute("src"); try{v.load()}catch(e){} if(v.parentNode) v.parentNode.removeChild(v); }catch(e){} }
+  try{ audio.onerror=null; audio.onplaying=null; audio.onwaiting=null; audio.pause(); audio.removeAttribute("src"); try{audio.load()}catch(e){} }catch(e){}
+}
+function categorize46(code){
+  /* RB categorizeMediaError: 1=UNKNOWN 2=NETWORK 3=CODEC 4=FORMAT */
+  return ({1:"desconocido",2:"red",3:"codec no soportado",4:"formato no soportado"})[code]||"desconocido";
+}
+function categorizePlay46(err){
+  /* RB categorizePlayError: NotAllowedError=AUTOPLAY, NotSupportedError=FORMAT, AbortError/NetworkError=NETWORK */
+  const n=err&&err.name;
+  if(n==="NotAllowedError") return "autoplay";
+  if(n==="NotSupportedError") return "formato no soportado";
+  if(n==="AbortError") return "abortada"; /* Paso48-web: play() interrumpido por nuestro load()/pause() — no es fallo de red ni debe reintentar */
+  if(n==="NetworkError") return "red";
+  return (n||"desconocido");
+}
+function isNetDetail46(d){
+  return d==="red"||d==="timeout 15s"||/network/i.test(String(d||""));
+}
+function rbModesFor46(st){
+  /* RB Dg(t, httpsPage): direct=[CORS, noCORS]; hls=[hls, direct noCORS]; +https variants; +external al final. */
+  const u0=(st&&(st.url_resolved||st.url))||"";
+  if(!u0) return [];
+  const isHls = ((st&&st.hls===1) || /\.m3u8($|[?#])/i.test(u0));
+  const httpsPage = (typeof location!=="undefined" && location.protocol==="https:");
+  const mkPair=(url,https)=> isHls
+    ? [{kind:"hls",url:url,https:!!https},{kind:"direct",url:url,cors:false,https:!!https}]
+    : [{kind:"direct",url:url,cors:true,https:!!https},{kind:"direct",url:url,cors:false,https:!!https}];
+  const modes=mkPair(u0,false);
+  if(httpsPage && /^http:/i.test(u0)) modes.push.apply(modes, mkPair(u0.replace(/^http:/i,"https:"), true));
+  /* Paso47: SIN modo external automatico. RB abre la señal en pestaña nueva al agotar modos y eso secuestro la web del usuario
+     (captura: ice4.somafm.com 403). Aqui al agotar modos se salta a la siguiente variante (failStep46) o se deja el boton manual de Enlaces. */
+  rbLog("ways:", modes.map(m=>m.kind+(m.cors?" CORS":"")+(m.https?" https":"")).join(" -> "));
+  return modes;
+}
+function failStep46(att, st, modes, idx, detail){
+  /* RB failStep: si t!==attempt ignora; AUTOPLAY para; NETWORK reintenta mismo paso hasta bc; si no, siguiente paso. */
+  if(detail==="abortada") return; /* Paso48-web: interrupcion propia; el intento vigente (otro att) o el stop del usuario ya mandan */
+  if(att!==_rbAttempt) return;
+  _rbAttempt++; /* invalida este intento (como this.attempt++ en RB) */
+  clearRbTimers();
+  rbLog("failed:", detail, modes[idx]&&modes[idx].kind, modes[idx]&&modes[idx].url);
+  if(detail==="autoplay"){
+    releaseMedia46();
+    _rbModes=[]; _rbE("Toca ▶ para escuchar"); toast("Toca ▶ para escuchar esta señal");
+    return;
+  }
+  if(isNetDetail46(detail) && modes[idx] && modes[idx].cors && idx+1<modes.length){
+    /* Paso48-web: un fallo de red/CORS en modo CORS no se reintenta en el mismo modo
+       (si el servidor no manda cabeceras CORS, fallara las 3 veces: el boton parecia muerto ~1 min).
+       Se pasa enseguida al modo sin CORS, que es el que suena en la mayoria de emisoras. */
+    _rbNetRetry=0; runStep46(st, modes, idx+1); return;
+  }
+  if(isNetDetail46(detail) && _rbNetRetry<RB_MAX_RETRY){
+    _rbNetRetry++;
+    const wait=Math.pow(2,_rbNetRetry)*1000;
+    _rbE("Red ocupada — reintentando en "+(wait/1000)+"s ("+_rbNetRetry+"/"+RB_MAX_RETRY+")…");
+    releaseMedia46();
+    const att2=_rbAttempt;
+    _rbRetryTimer=setTimeout(()=>{ if(att2===_rbAttempt) runStep46(st, modes, idx); }, wait);
+    return;
+  }
+  _rbNetRetry=0;
+  if(idx+1 < modes.length){ runStep46(st, modes, idx+1); return; }
+  /* Paso47: esta URL agoto todos sus modos -> siguiente variante de la misma emisora (siblingList), si existe */
+  if(!runStep46NextVariant47(st)){
+    /* Paso48-web: sin variante que probar, el motor queda PARADO de verdad y el boton vuelve a ▶.
+       Antes el estado dependia de un onpause que releaseMedia ya no disparaba: el boton podia quedarse en ⏸ sin sonar. */
+    _rbModes=[]; _rbModeIdx=0; releaseMedia46(); rbSyncUi46(false);
+    _rbE("Esta señal no respondió — toca ▶ para reintentar o elige otra emisora");
+    toast("Esta señal no respondió — toca ▶ para reintentar");
+  }
+}
+function runStep46NextVariant47(st){
+  try{
+    const pool=siblingList||[]; if(!pool.length||!current) return false;
+    const curKey=streamKey(st.url_resolved||st.url||"");
+    const idx=pool.findIndex(s=>streamKey(s.url_resolved||s.url)===curKey);
+    const nxt=pool[idx+1]||null;
+    if(nxt && streamKey(nxt.url_resolved||nxt.url)!==curKey){
+      rbLog("next variant:", nxt.url_resolved||nxt.url);
+      current=Object.assign({},current,nxt);
+      renderQuality();
+      _rbModes=[]; _rbModeIdx=0; _rbNetRetry=0;
+      const att=++_rbAttempt; clearTimeout(_rbNextTimer);
+      _rbNextTimer=setTimeout(()=>{ if(att===_rbAttempt) playStationRB46(current); },350);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function rbActiveEl(){ return _rbVideo||_rbAudio||audio; } /* Paso46: elemento que suena de verdad (directo o HLS) */
+function rbIsPlaying(){ const a=rbActiveEl(); return a&&!a.paused&&!a.ended&&a.readyState>=2; }
+function rbSyncUi46(playing){
+  try{
+    $("#playBtn").textContent=playing?"⏸":"▶"; $("#miniPlay").textContent=playing?"⏸":"▶";
+    /* Paso51: las barritas solo van en la emisora que suena (.st.live), nunca en todas */
+    document.querySelectorAll(".st.live").forEach(function(el){ el.classList.toggle("playing-eq", !!playing); });
+  }catch(e){}
+}
+function onSound46(st){
+  clearTimeout(_rbTimer); _rbTimer=null;
+  _rbNetRetry=0;
+  _rbE("♪ "+(st&&st.name?st.name:"En vivo"));
+  rbLog("playing:", st&&st.name);
+  rbSyncUi46(true);
+  /* los modos quedan cerrados: el listener global de error vuelve a vigilar caidas posteriores */
+  _rbModes=[]; _rbModeIdx=0;
+}
+function startDirect46(st, mode, att, fail){
+  /* RB startDirect: let a=new Audio; if(cors) a.crossOrigin='anonymous'; handlers; a.src=url; a.play() */
+  try{
+    const a=new Audio();
+    _rbAudio=a;
+    if(mode.cors){ try{ a.crossOrigin="anonymous"; }catch(e){} }
+    a.preload="none";
+    a.onplaying=()=>{ if(att===_rbAttempt){ onSound46(st); } };
+    a.onpause=()=>{ if(att===_rbAttempt&&_rbUserPaused) rbSyncUi46(false); }; /* Paso48-web: solo la pausa del usuario pinta el boton; releaseMedia() al cambiar de modo no debe */
+    a.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!/♪|suena|no dice/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
+    a.onerror=()=>{ if(att===_rbAttempt){ fail(categorize46(a.error?a.error.code:0)); } };
+    a.src=mode.url;
+    const pr=a.play();
+    if(pr&&pr.catch) pr.catch(err=>{ if(att===_rbAttempt) fail(categorizePlay46(err)); });
+  }catch(e){ rbLog("startDirect exception", e&&e.message); fail("desconocido"); }
+}
+function ensureHlsVideo46(){
+  /* RB init(video): un <video> persistente recibido del componente; aqui se crea uno oculto reutilizable SOLO para HLS. */
+  let v=_rbVideo||document.getElementById("rbHlsVideo");
+  if(!v){
+    v=document.createElement("video");
+    v.id="rbHlsVideo";
+    v.setAttribute("playsinline","");
+    v.muted=false; /* Paso47: HLS debe sonar. El toque en la emisora es el gesto que autoriza audio; muted=true dejaba Groove Salad HLS mudo. */
+    v.style.display="none";
+    document.body.appendChild(v);
+  }
+  _rbVideo=v;
+  return v;
+}
+function startHls46(st, mode, att, fail){
+  /* RB startHls: si !Hls.isSupported -> FORMAT; video obligatorio; on ERROR fatal (MEDIA_ERROR recupera hasta _g, NETWORK->red, resto FORMAT);
+     on MANIFEST_PARSED -> video.play(); on MEDIA_ATTACHED -> loadSource. */
+  if(!window.Hls || !window.Hls.isSupported()){ fail("formato no soportado"); return; }
+  const v=ensureHlsVideo46();
+  if(!v){ fail("desconocido"); return; }
+  try{
+    const hls=new window.Hls({maxBufferLength:30,maxMaxBufferLength:600,maxBufferSize:6e7,maxBufferHole:.5,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:6,levelLoadingMaxRetry:6});
+    _rbHls=hls;
+    let mediaRetries=0;
+    hls.on(window.Hls.Events.ERROR,(ev,data)=>{
+      if(att!==_rbAttempt||!data||!data.fatal) return;
+      if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR && mediaRetries<RB_HLS_MEDIA_RETRY){ mediaRetries++; try{hls.recoverMediaError()}catch(e){ fail("formato no soportado"); } return; }
+      if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR) fail("red");
+      else fail("formato no soportado");
+    });
+    hls.on(window.Hls.Events.MANIFEST_PARSED,()=>{
+      if(att!==_rbAttempt) return;
+      const pr=v.play();
+      if(pr&&pr.catch) pr.catch(err=>{ if(att===_rbAttempt){ const c=categorizePlay46(err); fail(c==="autoplay"?c:"formato no soportado"); } });
+    });
+    hls.on(window.Hls.Events.MEDIA_ATTACHED,()=>{ if(att===_rbAttempt){ try{hls.loadSource(mode.url)}catch(e){ fail("formato no soportado"); } } });
+    v.onplaying=()=>{ if(att===_rbAttempt) onSound46(st); };
+    v.onpause=()=>{ if(att===_rbAttempt&&_rbUserPaused) rbSyncUi46(false); }; /* Paso48-web: idem audio directo */
+    v.onwaiting=()=>{ if(att===_rbAttempt){ const el=$("#songArtist"); if(el&&!/♪|suena|no dice/i.test(el.textContent)) el.textContent="Conectando con la emisora…"; } };
+    v.onerror=()=>{ if(att===_rbAttempt) fail(categorize46(v.error?v.error.code:0)); };
+    hls.attachMedia(v);
+  }catch(e){ rbLog("startHls exception", e&&e.message); fail("desconocido"); }
+}
+function runStep46(st, modes, idx){
+  /* RB runStep: releaseMedia(); r=++attempt; timeout bg; kind hls->startHls else startDirect; external->window.open */
+  releaseMedia46();
+  const att=++_rbAttempt;
+  const mode=modes[idx];
+  if(!mode){
+    _rbModes=[];
+    _rbE("Error de señal (sin detalle) — esta emisora no respondió en ningún modo. En ⋮ → Enlaces puedes abrirla a mano ↗");
+    toast("Ninguna señal respondió — ábrela en ⋮ → Enlaces ↗");
+    return;
+  }
+  _rbModes=modes; _rbModeIdx=idx;
+  rbLog("runStep mode="+(idx+1)+"/"+modes.length+" kind="+mode.kind+(mode.cors?" CORS":"")+(mode.https?" https":"")); /* Paso48-web: diagnostico sin URL */
+  _rbE(idx===0 ? "Conectando con la emisora…" : ("Probando otro modo… ("+(idx+1)+"/"+modes.length+")"));
+  rbSyncUi46(false); /* Paso48-web: mientras conecta el boton muestra ▶ (tocarlo para) y no un ⏸ falso */
+  if(mode.kind==="external"){ /* Paso47: inalcanzable (nadie empuja este kind); no se abre nada automaticamente */ _rbModes=[]; return; }
+  const fail=(detail)=>failStep46(att, st, modes, idx, detail);
+  clearTimeout(_rbTimer);
+  _rbTimer=setTimeout(()=>fail("timeout 15s"), RB_CONNECT_TIMEOUT);
+  if(mode.kind==="hls") startHls46(st, mode, att, fail);
+  else startDirect46(st, mode, att, fail);
+}
+function playStationRB46(st){
+  /* RB startPlaybackProcess: stopAll(); currentRetry=0; validate; modes=Dg(st, httpsPage); runStep(0). */
+  _rbAttempt++; clearRbTimers(); releaseMedia46();
+  _rbNetRetry=0;
+  if(!st||!(st.url_resolved||st.url)){ _rbE("Sin señal para reproducir"); return; }
+  try{ new URL(st.url_resolved||st.url); }catch(e){ _rbE("Señal inválida: "+(st.url_resolved||st.url)); return; }
+  const modes=rbModesFor46(st);
+  if(!modes.length){ _rbE("Sin señal para reproducir"); return; }
+  runStep46(st, modes, 0);
+}
+function playWithModes39(urlOrSt){
+  /* Paso46: entrada unica del motor. Acepta estacion (preferido) o URL/playlist:
+     una .pls/.m3u se resuelve primero (nunca va a <audio>); el resto va directo a los modos RB. */
+  if(urlOrSt && typeof urlOrSt==="object"){
+    const u=urlOrSt.url_resolved||urlOrSt.url||"";
+    if(/\.(pls|m3u)($|[?#])/i.test(u) && !/\.m3u8($|[?#])/i.test(u)){
+      _rbE("Resolviendo la señal…");
+      resolveStreamUrl(u).then(r=>{
+        const u2=(r&&r.url)||u;
+        if(r&&r.alternates&&r.alternates.length&&current&&(!siblingList||siblingList.length<=1)){
+          siblingList=[current].concat(r.alternates.map(x=>{const _m=/-(\d+)-(mp3|aac)\b/i.exec(x||"");return Object.assign({},current,{url_resolved:x,url:x,bitrate:_m?parseInt(_m[1],10):current.bitrate}) }));
+          renderQuality();
+        }
+        playStationRB46(Object.assign({}, urlOrSt, {url_resolved:u2, url:u2}));
+      }).catch(()=>playStationRB46(urlOrSt));
+      return;
+    }
+    playStationRB46(urlOrSt);
+    return;
+  }
+  const u=String(urlOrSt||"");
+  if(/\.(pls|m3u)($|[?#])/i.test(u) && !/\.m3u8($|[?#])/i.test(u)){
+    _rbE("Resolviendo la señal…");
+    resolveStreamUrl(u).then(r=>playStationRB46({name:(current&&current.name)||"Radio", url_resolved:(r&&r.url)||u, url:(r&&r.url)||u, codec:(current&&current.codec)||"", bitrate:(current&&current.bitrate)||0, stationuuid:(current&&current.stationuuid)||""}))
+      .catch(()=>playStationRB46({name:(current&&current.name)||"Radio", url_resolved:u, url:u}));
+    return;
+  }
+  playStationRB46({name:(current&&current.name)||"Radio", url_resolved:u, url:u, codec:(current&&current.codec)||"", bitrate:(current&&current.bitrate)||0, stationuuid:(current&&current.stationuuid)||""});
+}
+/* sin crossOrigin: la reproducción manda; el EQ es opcional */
+try{audio.removeAttribute("crossorigin");audio.crossOrigin=null}catch(e){} /* Paso38 limpieza de arranque */
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+async function api(path,timeoutMs){timeoutMs=timeoutMs||7000;let last;const tries=2;
+  for(let k=0;k<tries;k++){
+    for(const b of bases){
+      const ctl=("AbortController"in window)?new AbortController():null;let handle=null;
+      if(ctl){try{handle=setTimeout(()=>ctl.abort(),timeoutMs)}catch(e){}}
+      try{const r=await fetch(b+path,ctl?{signal:ctl.signal}:undefined);if(handle)clearTimeout(handle);if(r.ok)return await r.json();last=new Error(r.status)}
+      catch(e){if(handle)clearTimeout(handle);last=e}
+    }
+    if(k<tries-1) await new Promise(r=>setTimeout(r,1500));
+  }
+  throw last||new Error("sin conexión")}
+function flag(cc){if(!cc||cc.length!==2)return"🌐";return cc.toUpperCase().split("").map(c=>String.fromCodePoint(127397+c.charCodeAt(0))).join("")}
+function quality(b){if(!b)return["Sin dato",""];if(b>=256)return["Excelente · "+b+" kbps","q2"];if(b>=192)return["Alta · "+b+" kbps","q1"];if(b>=128)return["Buena · "+b+" kbps",""];if(b>=64)return["Media · "+b+" kbps","q3"];return["Baja · "+b+" kbps","q4"]}
+const GENRES=[["","🎧 Todos"],["pop","Pop"],["salsa","Salsa"],["reggaeton","Reguetón"],["bachata","Bachata"],["merengue","Merengue"],["rock","Rock"],["dance","Dance"],["electronic","Electrónica"],["house","House"],["jazz","Jazz"],["blues","Blues"],["reggae","Reggae"],["hip-hop","Hip-Hop"],["classical","Clásica"],["cumbia","Cumbia"],["tango","Tango"],["flamenco","Flamenco"],["romantica","Romántica"],["80s","Años 80"],["90s","Años 90"],["chillout","Chillout"],["lounge","Lounge"],["metal","Metal"],["indie","Indie"],["fav","❤️ Favoritos"]];
+function buildGenres(){$("#genreChips").innerHTML=GENRES.map(g=>`<button type="button" class="chip${g[0]===genre?" on":""}" data-g="${g[0]}">${g[1]}</button>`).join("");document.querySelectorAll("#genreChips .chip").forEach(c=>c.onclick=()=>{genre=c.dataset.g;shownOnlyFavs=(genre==="fav");buildGenres();load()})}
+const KEEP_COUNTRIES=["The United States Of America","Germany","France","Brazil","The Russian Federation","The United Kingdom Of Great Britain And Northern Ireland","Mexico","Spain","Canada","Colombia","Argentina","Chile","Belgium","Peru","Bolivarian Republic Of Venezuela","Uruguay","The Dominican Republic","Bolivia","Paraguay","Honduras","El Salvador","Guatemala","Panama","Nicaragua","Costa Rica","Puerto Rico"]; /* Paso50: seleccion del usuario (26); el resto se elimina de la lista */
+function keepCountryName(n){return KEEP_COUNTRIES.indexOf(n)>=0}
+async function loadCountries(){try{countries=await api("/countries?hidebroken=true&order=stationcount&reverse=true");countries=countries.filter(c=>keepCountryName(c.name));const sel=$("#countrySel");sel.innerHTML='<option value="">🌍 Todos los países</option>'+countries.map(c=>`<option value="${c.name}">${flag(c.iso_3166_1)} ${c.name} (${c.stationcount.toLocaleString()})</option>`).join("")}catch(e){}}
+function currentParams(){const p=new URLSearchParams();p.set("hidebroken","true");p.set("limit","80");p.set("order",$("#sortSel").value);if($("#sortSel").value!=="name")p.set("reverse","true");const q=$("#q").value.trim(),ct=$("#countrySel").value;let mode="topvote";if(q||ct||(genre&&genre!=="fav")){mode="search";if(q)p.set("name",q);if(ct)p.set("country",ct);if(genre&&genre!=="fav"){p.set("tag",genre);p.set("tagExact","false")}}return{mode,qs:p.toString()}}
+
+/* ===== Paso27: servidores alternativos (si Radio Browser se cae 503/timeout) =====
+   Orden POR CANTIDAD: 1) Radio Browser (69.456) de1/de2/all/nl1
+          2) laut.fm stations (17.162, CORS *)
+          3) SomaFM channels.json (51 canales, CORS *)
+   Solo se usan si el principal falla: es escaneo real de otros servidores, no lista fija. */
+async function fetchJSON(url,ms){
+  const ctl=("AbortController"in window)?new AbortController():null; let h=null;
+  if(ctl){try{h=setTimeout(()=>ctl.abort(),ms||9000)}catch(e){}}
+  try{const r=await fetch(url,ctl?{signal:ctl.signal}:undefined); if(h)clearTimeout(h); if(!r.ok)throw new Error(r.status); return await r.json()}
+  catch(e){if(h)clearTimeout(h); throw e}
+}
+/* Paso41: SomaFM ya no inventa ice1 URLs (404 real). Cada canal trae su playlist oficial
+   (https://api.somafm.com/<canal><calidad>.pls) con File1..N reales (ice2/ice4/ice5/ice6).
+   Guardamos esa playlist como url_resolved: el resolver interno la abre al tocar la emisora
+   y elige la senal real; las alternativas (otros ice) quedan como variantes de calidad. */
+function somaPlsUrl(pl){ return (pl&&pl.url)||""; }
+function somaIceUrl(id,fmt){ /* compat: ya no se usa para construir senales; queda por si algun guardado viejo la trae */
+  const m={"mp3":"128-mp3","aac":"256-aac","aacp":"64-aac"}; const suf=m[(fmt||"").toLowerCase()]||"128-mp3";
+  return "https://ice1.somafm.com/"+id+"-"+suf;
+}
+
+/* Solo musica: fuera talk/noticias/deportes/podcast/comedia (senales claras no musicales). */
+function isNonMusicStation(s){
+  if(!s) return true;
+  const txt=((s.tags||"")+" "+(s.name||"")).toLowerCase();
+  return /\b(talk|news|noticias|sport|deportes|podcast|comedy|comedia|spoken word|radio talk)\b/.test(txt);
+}
+function qtext(){try{return ($("#q")&&$("#q").value)||""}catch(e){return ""}}
+async function loadAltStations(q,genreSel){
+  // Paso28 orden POR CANTIDAD: 1º Radio Browser (69.456) -> 2º laut.fm (17.162) -> 3º SomaFM (51)
+  const needle=(q||"").trim().toLowerCase();
+  const out=[];
+  // 2º) laut.fm — el que mas radio tiene despues de Radio Browser
+  try{
+    const d=await fetchJSON("https://api.laut.fm/stations",12000);
+    let arr=Array.isArray(d)?d.filter(x=>x&&x.active&&x.stream_url):[];
+    if(needle) arr=arr.filter(x=>((x.name||"")+" "+(x.display_name||"")+" "+((x.genres||[]).join(" "))+" "+(x.location||"")).toLowerCase().includes(needle));
+    arr.sort((a,b)=>(a.position||9999)-(b.position||9999));
+    arr.slice(0,150).forEach(x=>{
+      const genres=(x.genres||[]).join(",");
+      if(isNonMusicStation({name:x.display_name||x.name,tags:genres}))return;
+      out.push({stationuuid:"laut-"+x.name,name:x.display_name||x.name,url:x.stream_url,url_resolved:x.stream_url,homepage:x.page_url||"",favicon:(x.images&&(x.images.station_120x120||x.images.station))||"",tags:(genres+" music "+(x.location||"")).toLowerCase(),country:x.location||"",countrycode:"",language:"",votes:100000-(x.position||0),codec:"MP3",bitrate:128,hls:0,lastcheckok:1,altSource:"laut.fm (2º por cantidad)"});
+    });
+  }catch(e){}
+  // 3º) SomaFM — el ultimo recurso (51 canales curados)
+  try{
+    const d=await fetchJSON("https://somafm.com/channels.json",9000);
+    const chs=(d&&d.channels)||[];
+    chs.forEach(c=>{
+      if(!c||!c.id)return;
+      if(isNonMusicStation({name:c.title||c.id,tags:c.genre||""}))return;
+      const pl=(c.playlists||[]).find(x=>/mp3/i.test(x.format||""))||(c.playlists||[])[0]||{};
+      const fmt=((pl.format||"mp3")+"").toUpperCase().replace("AACP","AAC+");
+      const br=/128/.test(pl.url||"")?128:(/256/.test(pl.url||"")?256:128);
+      const _pls=somaPlsUrl(pl);
+      out.push({stationuuid:"soma-"+c.id,name:"SomaFM · "+(c.title||c.id),url:_pls,url_resolved:_pls,homepage:"https://somafm.com/"+c.id+"/",favicon:c.image||c.largeimage||"",tags:((c.genre||"")+" "+(c.description||"")).toLowerCase(),country:"EEUU (SomaFM)",countrycode:"US",language:"english",votes:c.listeners||0,codec:fmt==="AAC+"?"AAC":fmt,bitrate:br,hls:0,lastcheckok:1,altSource:"SomaFM (3º por cantidad)"});
+    });
+  }catch(e){}
+  return out;
+}
+async function load(){
+  const list=$("#list");list.innerHTML='<div class="skels"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>';$("#count").textContent="Buscando emisoras…";
+  if(shownOnlyFavs){stations=Object.values(favs);applyClientFilters();render();return}
+  try{
+    const {mode,qs}=currentParams();
+    let data=null,lastErr=null;
+    for(let intento=0;intento<3&&!data;intento++){
+      try{data=mode==="topvote"?await api("/stations/topvote/80?"+qs):await api("/stations/search?"+qs)}
+      catch(e){lastErr=e; if(intento<2){$("#count").textContent="El directorio está ocupado, reintentando… ("+(intento+2)+"/3)"; await new Promise(r=>setTimeout(r,2500))}}
+    }
+    if(!data){
+      $("#count").textContent="Radio Browser (1º) caído — probando laut.fm (2º) y SomaFM (3º)…";
+      const alt=await loadAltStations(qtext(),genre);
+      if(alt&&alt.length){stations=alt;applyClientFilters();render();$("#count").textContent=stations.length+" emisoras (por cantidad: laut.fm 2º · SomaFM 3º)";return}
+      throw lastErr||new Error("sin conexión");
+    }
+    stations=data.filter(s=>s.url_resolved&&s.lastcheckok===1&&!isNonMusicStation(s));applyClientFilters();render();
+    if(!stations.length){const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">🔍 El directorio no devolvió emisoras con esos filtros.<br>Prueba otro género o toca Buscar ↻</div>'}
+  }catch(e){stations=[];const _l=$("#list"); if(_l)_l.innerHTML='<div class="empty">📡 El servidor de emisoras (Radio Browser) está ocupado o caído ahora mismo.<br>No es tu internet: vuelve a tocar <b>Buscar</b> en unos segundos ↻</div>';$("#count").textContent="Directorio ocupado — toca Buscar ↻"}
+}
+function keepStationCountry(s){ /* Paso50: solo los 26 paises elegidos por el usuario */
+  var c=(s&&s.country||"").trim(); if(!c) return false;
+  if(KEEP_COUNTRIES.indexOf(c)>=0) return true;
+  /* laut.fm usa location libre (ciudad/pais en texto): aceptar si menciona un pais guardado */
+  var low=c.toLowerCase(); for(var i=0;i<KEEP_COUNTRIES.length;i++){ if(low.indexOf(KEEP_COUNTRIES[i].toLowerCase())>=0) return true; }
+  return false;
+}
+function applyClientFilters(){const minQ=+$("#qualitySel").value||0,cod=$("#codecSel").value;stations=stations.filter(s=>keepStationCountry(s)&&(!minQ||s.bitrate>=minQ)&&(!cod||(s.codec||"").toUpperCase().includes(cod)||(cod==="HLS"&&s.hls===1)))}
+function render(){
+  $("#count").textContent=stations.length?stations.length+" emisoras de música":"Sin resultados";
+  const list=$("#list");
+  if(!stations.length){list.innerHTML='<div class="empty">🔍 Nada por aquí con esos filtros.<br>Prueba otro género, país o baja la calidad mínima.</div>';return}
+  list.innerHTML='<div class="grid">'+stations.map((s,i)=>{const q=quality(s.bitrate);const isLive=!!(current&&current.stationuuid===s.stationuuid);const hasMeta=stationHasLiveMeta(s);return `<article class="st${isLive?" live":""}" data-i="${i}">
+    <img src="${s.favicon||""}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="fb">${(s.name||"R").trim().charAt(0).toUpperCase()}</div>
+    <div class="inf"><div class="nm">${escapeHtml(s.name)}</div><div class="sb">${flag(s.countrycode)} ${escapeHtml(s.country||"Sin país")} · ❤️ ${(s.votes||0).toLocaleString()}</div>
+    <div class="badges"><span class="bdg ${q[1]}">${q[0]}</span><span class="bdg">${escapeHtml(s.codec||"?")}</span>${s.hls===1?'<span class="bdg">HLS</span>':""}${isLive?' <span class="bdg live-bdg">● SONANDO</span>':''}<span class="bdg ${hasMeta?'meta-ok':'meta-no'}" title="${hasMeta?'Esta emisora publica título en vivo (ICY/API): OndaRadio muestra la canción y busca su carátula':'Esta emisora no publica título en vivo: no hay canción que mostrar ni carátula que buscar'}">${hasMeta?'♪ título + carátula':'sin título en vivo'}</span></div>
+    <div class="eq"><i></i><i></i><i></i><i></i></div></div>
+    <button class="fav${favs[s.stationuuid]?" on":""}" data-fav="${s.stationuuid}" aria-label="Favorito">${favs[s.stationuuid]?"❤️":"🤍"}</button></article>`}).join("")+"</div>";
+  list.querySelectorAll(".st").forEach(el=>{el.onclick=e=>{if(e.target.closest(".fav"))return;playStation(stations[+el.dataset.i],+el.dataset.i)}});
+  list.querySelectorAll(".fav").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
+}
+const _metaOk51=new Set(); /* Paso51: emisoras que ya dieron título en vivo esta sesión */
+function stationHasLiveMeta(s){
+  try{
+    if(!s) return false;
+    if(s.stationuuid&&_metaOk51.has(s.stationuuid)) return true;
+    const u=String(s.url_resolved||s.url||"").toLowerCase();
+    if(u.indexOf("somafm.com")>=0||u.indexOf("radioparadise.com")>=0) return true; /* lastPlaying / now_playing */
+    return false;
+  }catch(e){return false}
+}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toggleFav(uuid){/*stationLikeSync*/const st=stations.find(s=>s.stationuuid===uuid)||favs[uuid];if(!st)return;if(favs[uuid]){delete favs[uuid];delete myLikes["radio:"+uuid];saveMyLikes();toast("Quitado de favoritos")}else{favs[uuid]=st;myLikes["radio:"+uuid]={kind:"station",ref:"radio:"+uuid,title:st.name,station:st.name,url:st.url_resolved||st.url,art:st.favicon||"",note:"",day:new Date().toISOString().slice(0,10)};saveMyLikes();toast("Añadido a favoritos ❤️")}store.set("or_favs",favs);if(shownOnlyFavs){stations=Object.values(favs);render()}else render();syncFavBtn()}
+function syncFavBtn(){if(current){const s=$("#sheetFav");if(s)s.textContent=favs[current.stationuuid]?"❤️":"🤍"}syncFavIcon()}
+function syncFavIcon(){/* Paso40: el corazon de emisora vive en la fila de iconos (sheetFav ya no existe en el HTML); funcion de compatibilidad */}
+const _resolvedCache={};
+async function playStation(st,idx){
+  st=applyPreferredStream(st);current=st;currentIdx=idx;
+  /* Paso34/35 motor interno (sin pegar URL): 1) GetRealLink de RadioDroid (/json/url/<uuid>)
+     2) resolver de playlist Paso33/34. Cache por estacion. */
+  /* Paso37: reproducir YA con la URL del escaneo y abrir el reproductor al instante.
+     GetRealLink + resolver corren DESPUES, en segundo plano, y si devuelven otra señal
+     cambian la fuente sin cortar lo que ya suena (si la resuelta falla, vuelve la original). */
+  const _origSrc=st.url_resolved||st.url;
+  (async()=>{ try{
+    const _real=await getRealLink36(st); let _want=_real||null;
+    if(!_want){ const _ck=st.stationuuid||_origSrc; let _res=_resolvedCache[_ck];
+      if(!_res){ _res=await resolveStreamUrl(_origSrc); if(_res) _resolvedCache[_ck]=_res; }
+      if(_res&&_res.url) _want=_res.url;
+      if(_res&&_res.alternates&&_res.alternates.length&&(!siblingList||siblingList.length<=1)&&current){ siblingList=[current].concat(_res.alternates.map(u=>{const _m=/-(\d+)-(mp3|aac)/i.exec(u||"");return Object.assign({},current,{url_resolved:u,url:u,bitrate:_m?parseInt(_m[1],10):current.bitrate}) })); renderQuality(); }
+    }
+    if(_want&&_want!==_origSrc&&current&&streamKey(current.url_resolved||current.url)===streamKey(_origSrc)){ const _mb=/-(\d+)-(mp3|aac)\b/i.exec(_want||""); const _nb=_mb?parseInt(_mb[1],10):(effBitrate(current)||0); const _nc=wantCodec(_want)||current.codec; /* Paso47: si algo de esta emisora ya suena, NO se toca la fuente (el resolvedor no reinicia lo que suena) */ if(!rbIsPlaying()){ current=Object.assign({},current,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc}); playWithModes39(Object.assign({},st,{url_resolved:_want,url:_want,bitrate:_nb,codec:_nc})); } renderQuality(); startIcyReader(_want); }
+  }catch(e){} })();
+  playWithModes39(st); /* Paso46: estacion completa — respeta hls===1 del directorio (como Dg en RB) */
+  $("#mini").classList.remove("hide");$("#miniTitle").textContent=st.name;$("#miniSub").textContent=(flag(st.countrycode)+" "+(st.country||""))+" · "+(((st.codec||"AAC")+" "+(((st.bitrate||0)>0?st.bitrate:"—")+" kbps"))); /* Paso42: sin "MP3 0 kbps" inicial */
+  setArt(st.favicon,900);$("#stName").textContent="📻 "+st.name;$("#songTitle").textContent="En vivo";$("#songArtist").textContent="Buscando qué suena ahora…";songInfo=null;setSongSource("");songMisses=0;const _ss=$("#songSrc");if(_ss)_ss.textContent="";updateDownloadLinks();
+  openSheet();qpAlways();renderLinks();
+  /* Paso39b: reproduce playWithModes39 (timeout 15s + modos). playRescue ya no se llama: interrumpia a los 4s. */
+  document.title="▶ "+st.name+" · OndaRadio";
+  if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:"En vivo · "+(st.country||""),album:"OndaRadio",artwork:st.favicon?[{src:st.favicon,sizes:"512x512",type:"image/png"}]:[]});navigator.mediaSession.setActionHandler("play",()=>{const _a=rbActiveEl(); if(_a&&_a.play)_a.play().catch(()=>{})});navigator.mediaSession.setActionHandler("pause",()=>{const _a=rbActiveEl(); if(_a&&_a.pause)_a.pause()}) /* Paso46 */}
+  startSongPoll();startIcyReader(current.url_resolved||current.url);buildLinksPanel(); /* Paso34: lector sobre la senal ya resuelta */
+  variantsLoading=true; renderQuality(); loadVariants(current).then(()=>{variantsLoading=false;renderQuality();if(bestQualityPref){maybePickBest()}else{pickStartQuality()}renderQuality()}).catch(()=>{variantsLoading=false;renderQuality()});
+  if(songInfo&&songInfo.art)setArt(songInfo.art);
+}
+function setArt(src,font){const img=$("#art"),m=$("#miniArt");if(src){img.src=src;m.src=src;$("#spinIcon").style.display="none"}else{img.removeAttribute("src");$("#spinIcon").style.display="flex";$("#spinIcon").textContent="📻"}img.onerror=()=>{$("#spinIcon").style.display="flex"};m.onerror=()=>{m.src=""}}
+function qpAlways(){/* Paso24: calidades = fila bajo el volumen, siempre en el reproductor */}
+function openSheet(){const _sh=$("#sheet");_sh.classList.add("open");_sh.setAttribute("aria-hidden","false");_sh.scrollTop=0}
+function closeSheet(){$("#sheet").classList.remove("open");$("#sheet").setAttribute("aria-hidden","true")}
+function startSongPoll(){clearInterval(songPoll);pollSong();songPoll=setInterval(pollSong,20000)}
+/* ===== Captación de canción mejorada (Paso 11) =====
+   Orden: 1) API propia de la emisora (SomaFM, Radio Paradise, laut.fm)
+          2) ICY StreamTitle leído del propio flujo (fetch con Icy-Metadata)
+          3) status-json.xsl / currentsong (SHOUTcast)
+   Si una emisora no publica título por ninguna vía, NO se inventa:
+   queda el buscador manual y el aviso honesto en pantalla.
+   Verificado 2026-12-17 contra los flujos reales (ver GUIA Paso 11). */
+let icyAbort=null, icyMetaInt=0, songSource="", songMisses=0;
+function stationSlugFromUrl(u){ try{ const x=new URL(u); const seg=x.pathname.split("/").filter(Boolean); return seg.length?seg[0]:""; }catch(e){ return ""; } }
+function nowSourceLabel(src){
+  if(src==="api") return "API de la emisora";
+  if(src==="icy") return "Título del flujo (ICY)";
+  if(src==="icecast") return "Servidor Icecast";
+  if(src==="shoutcast") return "Servidor SHOUTcast";
+  if(src==="playlist") return "Playlist (.pls/.m3u)";
+  return "";
+}
+function setSongSource(src){ songSource=src; const el=$("#songSrc"); if(el) el.textContent = src ? ("♪ "+nowSourceLabel(src)) : ""; }
+
+/* ===== Paso33: mecanica AIMP — resolver playlist (.pls/.m3u/.m3u8) hasta el stream real =====
+   AIMP/BASS sigue playlists anidadas (BASS_CONFIG_NET_PLAYLIST+DEPTH). Aqui igual en web:
+   si la URL termina en .pls/.m3u/.m3u8 o el contenido es texto de playlist, se extraen las
+   URLs FileN=/linea http y se devuelve la primera senal real (con su titulo de playlist). */
+function parsePlaylistText(txt,base){
+  const out=[];
+  const pls=[...txt.matchAll(/^File\d+\s*=\s*(.+)$/gim)];
+  if(pls.length){ pls.forEach((m,i)=>{ const u=m[1].trim(); try{ out.push({url:new URL(u,base).href, title:(txt.match(new RegExp("Title"+(i+1)+"\\s*=\\s*(.+)", "i"))||[])[1]||""}); }catch(e){} }); return out; }
+  txt.split(/\r?\n/).forEach(l=>{ const s=l.trim(); if(/^https?:\/\//i.test(s)){ try{ out.push({url:new URL(s,base).href,title:""}); }catch(e){} } });
+  return out;
+}
+
+/* ===== Paso35: GetRealLinkAndPlayTask de RadioDroid =====
+   RadioDroid NO reproduce directo: primero pide json/url/<stationuuid> al directorio,
+   que devuelve la URL REAL resuelta (sigue redirects de playlist del lado del servidor).
+   Verificado: endpoint existe en RB (devuelve {ok,stationuuid,name,url}). Si falla, se sigue
+   con url_resolved normal (nunca rompe la reproduccion). */
+async function resolveStreamUrl(raw,depth){
+  depth=depth||0; if(depth>3) return null;
+  const u0=icyHttpsUrl(raw);
+  const looksPl=/\.(pls|m3u8?)([?#]|$)/i.test(u0);
+  let ct="",txt=null;
+  try{ const _c3=("AbortController"in window)?new AbortController():null; const _h3=_c3?setTimeout(()=>_c3.abort(),4000):null; const r=await fetch(u0,_c3?{signal:_c3.signal}:undefined); if(_h3)clearTimeout(_h3); ct=(r.headers.get("content-type")||"").toLowerCase(); if(looksPl||/audio\/x-scpls|mpegurl|text\/(plain|x)/.test(ct)){ txt=await r.text(); } }
+  catch(e){ if(!looksPl) return {url:u0,title:""}; }
+  if(!txt) return {url:u0,title:""};
+  const items=parsePlaylistText(txt,u0);
+  if(!items.length) return {url:u0,title:""};
+  const first=items[0];
+  if(/\.(pls|m3u8?)([?#]|$)/i.test(first.url)){ const sub=await resolveStreamUrl(first.url,depth+1); if(sub){ sub.title=sub.title||first.title; sub.alternates=items.slice(1).map(i=>i.url); return sub; } }
+  first.alternates=items.slice(1).map(i=>i.url);
+  return first;
+}
+async function pollSongViaApi(u){
+  const host=u.hostname.toLowerCase();
+  // SomaFM: channels.json -> lastPlaying (CORS *)
+  if(host.includes("somafm.com")){
+    const id=stationSlugFromUrl(u.href);
+    const cj=await(await fetch("https://somafm.com/channels.json")).json();
+    const ch=(cj.channels||[]).find(c=>c.id===id);
+    if(ch&&ch.lastPlaying) return {song:ch.lastPlaying, src:"api"};
+    return null;
+  }
+  // Radio Paradise: su API real es /api/now_playing?chan=N (verificado: devuelve artist/title/cover),
+  // pero NO manda CORS, así que desde la web suele quedar bloqueada. La vía que SÍ funciona en web
+  // es el ICY del flujo en https (el servidor expone icy-metaint y permite CORS). Se intenta la API
+  // por si algún día manda CORS; el lector ICY (con https) es el que da el título aquí.
+  if(host.includes("radioparadise.com")){
+    try{
+      const chan=(u.pathname.includes("mellow")||u.pathname.includes("world")||u.pathname.includes("rock")) ? "1" : "main";
+      const j=await(await fetch("https://api.radioparadise.com/api/now_playing?chan="+chan)).json();
+      if(j&&j.title) return {song:(j.artist?j.artist+" - ":"")+j.title, src:"api", art:(j.cover||"")};
+    }catch(e){}
+    return null;
+  }
+  // Radio Caroline: historial oficial de su web (acrcloud/songhistory.json).
+  // Su servidor no manda CORS, así que desde la web puede bloquearlo; queda como intento
+  // y el título real lo dará el ICY cuando el servidor lo permita / la app Android.
+  if(host.includes("radiocaroline")){
+    try{
+      const j=await(await fetch("https://www.radiocaroline.co.uk/acrcloud/songhistory.json")).json();
+      const songs=(j&&j.songs)||[];
+      const cur=songs.find(s=>s&&s.display&&s.artist&&s.title);
+      if(cur) return {song:cur.artist+" - "+cur.title, src:"api"};
+    }catch(e){}
+    return null;
+  }
+  // laut.fm: current_song SOLO manda CORS con ?format=json (verificado: ACAO * + titulo actual)
+  if(host.includes("laut.fm")){
+    const slug=stationSlugFromUrl(u.href);
+    if(slug){
+      const j=await(await fetch("https://api.laut.fm/station/"+encodeURIComponent(slug)+"/current_song?format=json")).json();
+      if(j&&j.title) return {song:(((j.artist&&j.artist.name)?j.artist.name+" - ":"")+j.title), src:"api"};
+    }
+    return null;
+  }
+  return null;
+}
+async function pollSongViaIcecast(u){
+  // status-json.xsl del mismo servidor; filtrar por mount exacto
+  try{
+    const _o=new URL(icyHttpsUrl(u.href)).origin; const j=await(await fetch(_o+"/status-json.xsl")).json();
+    const srcs=(j&&j.icestats&&j.icestats.source)||[];
+    const arr=Array.isArray(srcs)?srcs:[srcs];
+    const _strip=s=>(s||"").replace(/^https?:\/\//,"").replace(/\/$/,""); const mine=arr.filter(s=>_strip(s.listenurl)===_strip(u.href)||_strip(s.listenurl)===_strip(icyHttpsUrl(u.href)));
+    const pick=(mine[0]||arr[0]||{});
+    if(pick&&pick.title&&!isJunkTitle(pick.title)) return {song:pick.title, src:"icecast"};
+  }catch(e){}
+  return null;
+}
+async function pollSongViaShoutcast(u){
+  try{
+    const t=await(await fetch(new URL(icyHttpsUrl(u.href)).origin+"/currentsong?sid=1")).text();
+    const m=t.match(/<body[^>]*>([^<]+)/i);
+    if(m&&m[1].trim()&&!isJunkTitle(m[1].trim())) return {song:m[1].trim(), src:"shoutcast"};
+  }catch(e){}
+  return null;
+}
+function icyHttpsUrl(raw){ try{ const x=new URL(raw); if(x.protocol==="http:"&&location.protocol==="https:") x.protocol="https:"; return x.href; }catch(e){ return raw; } }
+let icyUrlNow="";
+function startIcyReader(url){
+  url=icyHttpsUrl(url);
+  if(icyAbort&&icyUrlNow===url) return; /* lector31: ya hay uno vivo para esta señal, no reiniciar */
+  icyUrlNow=url;
+  // Paso33 (mecanica AIMP/BASS): un solo lector crudo del flujo. Ademas del StreamTitle,
+  // lee las cabeceras icy-name/genre/br y, si el bitrate del directorio era "?" o generico,
+  // pinta el bitrate REAL del flujo en la fila de calidades.
+  stopIcyReader();
+  try{
+    const ac=new AbortController(); icyAbort=ac;
+    fetch(url,{headers:{"Icy-Metadata":"1"},signal:ac.signal}).then(async res=>{
+      const _ai=res.headers.get("icy-audio-info")||""; const _mAi=_ai.match(/ice-bitrate=(\d+)/); const hdrBr=res.headers.get("icy-br")||(_mAi?_mAi[1]:"");
+      const _icyName=res.headers.get("icy-name")||""; const _icyGenre=res.headers.get("icy-genre")||"";
+      if(_icyName&&current&&!current._icyName){ current._icyName=_icyName; const _sn=$("#stName"); if(_sn&&_icyGenre) _sn.textContent="📻 "+current.name+" · "+_icyGenre; }
+      if(hdrBr&&current){ const n=parseInt(hdrBr,10); if(n>0&&effBitrate(current)!==n){ current=Object.assign({},current,{bitrate:n}); renderQuality(); const _sm=$("#miniSub"); if(_sm)_sm.textContent=(flag(current.countrycode)+" "+(current.country||""))+" · "+(current.codec||"")+" "+n+" kbps"; } }
+      const mi=res.headers.get("icy-metaint");
+      if(!mi||!res.body||!res.body.getReader){ icyAbort=null; return; }
+      icyMetaInt=parseInt(mi,10);
+      const reader=res.body.getReader();
+      let buf=new Uint8Array(0), sinceMeta=0, metaLeft=-1;
+      const concat=(a,b)=>{ const c=new Uint8Array(a.length+b.length); c.set(a); c.set(b,a.length); return c; };
+      const onMeta=(arr)=>{
+        try{
+          let mtxt=""; try{ mtxt=new TextDecoder("utf-8",{fatal:false}).decode(arr); }catch(e){ mtxt=""; }
+          let mm=mtxt.match(/StreamTitle='([^']*)'/);
+          if(!mm){ let s1=""; for(let i=0;i<arr.length;i++) s1+=String.fromCharCode(arr[i]); mm=s1.match(/StreamTitle='([^']*)'/); }
+          if(mm&&mm[1].trim()&&!isJunkTitle(mm[1].trim())){
+            const raw=mm[1].trim();
+            if(!songInfo||songInfo.raw!==raw){ setSongSource("icy"); applySong(raw); }
+          }
+        }catch(e){}
+      };
+      try{
+        while(!ac.signal.aborted){
+          const {done,value}=await reader.read();
+          if(done) break;
+          buf=concat(buf,value);
+          let guard=0;
+          while(buf.length>0&&guard++<10000){
+            if(metaLeft<0){
+              const need=icyMetaInt-sinceMeta;
+              if(buf.length<need) break;
+              buf=buf.subarray(need); sinceMeta=0;
+              if(buf.length<1) break;
+              const mlen=buf[0]*16; buf=buf.subarray(1);
+              if(mlen===0){ metaLeft=-1; }
+              else metaLeft=mlen;
+            }else{
+              if(buf.length<metaLeft) break;
+              const mb=buf.subarray(0,metaLeft); buf=buf.subarray(metaLeft); metaLeft=-1;
+              onMeta(mb);
+            }
+          }
+        }
+      }catch(e){}
+    }).catch(()=>{ icyAbort=null; });
+  }catch(e){ icyAbort=null; }
+}
+function stopIcyReader(){ if(icyAbort){ try{icyAbort.abort()}catch(e){} icyAbort=null; } }
+async function pollSong(){
+  if(!current) return;
+  const url=current.url_resolved||current.url;
+  let u; try{ u=new URL(url); }catch(e){ return; }
+  let hit=null;
+  try{ hit=await pollSongViaApi(u); }catch(e){}
+  if(!hit){ try{ hit=await pollSongViaIcecast(u); }catch(e){} }
+  if(!hit){ try{ hit=await pollSongViaShoutcast(u); }catch(e){} }
+  if(hit&&hit.song&&hit.song!==current.name&&!isJunkTitle(hit.song)){
+    songMisses=0; setSongSource(hit.src);
+    if(!songInfo||songInfo.raw!==hit.song) applySong(hit.song);
+    return;
+  }
+  // sin título por web: (re)arranca el lector ICY del flujo (forzado cada poll si sigue sin título)
+  songMisses++;
+  if(!songInfo) startIcyReader(url);
+  if(!songInfo){const _el=$("#songArtist"); if(_el&&!/suena|no dice/i.test(_el.textContent)) _el.textContent="Buscando qué suena ahora…";}
+  if(songMisses>=3&&!songInfo){
+    const el=$("#songArtist");
+    if(el&&!/buscador/i.test(el.textContent)) el.textContent="Buscando qué suena… si no aparece, usa 🔍 abajo";
+  }
+}
+async function applySong(raw,termOverride){
+  if(isJunkTitle(raw)&&!termOverride)return;
+  const clean=raw.replace(/^\s*\d+\.\s*/,"").trim();const term=termOverride||clean;
+  $("#songTitle").textContent=clean;
+  let parsed=clean.split(/\s+-\s+/);let artist=parsed.length>1?parsed[0].trim():"",title=parsed.length>1?parsed.slice(1).join(" - ").trim():clean;
+  $("#songArtist").textContent=artist?(artist+" · "+title):"Buscando carátula…";
+  songInfo={raw:clean,artist,title};updateDownloadLinks();
+  if(current&&current.stationuuid){_metaOk51.add(current.stationuuid);const _el=document.querySelector('.st[data-i="'+currentIdx+'"] .bdg.meta-no');if(_el){_el.className="bdg meta-ok";_el.textContent="♪ título + carátula";_el.title="Ya dio título en vivo en esta sesión";}}
+  try{const j=await(await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(term)+"&entity=song&limit=5")).json();const r=(j.results||[]).find(x=>x.previewUrl)||(j.results||[])[0];
+    if(r){songInfo.art=r.artworkUrl100?r.artworkUrl100.replace("100x100bb.jpg","600x600bb.jpg"):"";songInfo.preview=r.previewUrl||"";songInfo.artist=r.artistName||artist;songInfo.title=r.trackName||title;songInfo.album=r.collectionName||"";if(songInfo.art)setArt(songInfo.art);$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();
+    if("mediaSession"in navigator&&current){navigator.mediaSession.metadata=new MediaMetadata({title:songInfo.title,artist:songInfo.artist,album:songInfo.album||current.name,artwork:songInfo.art?[{src:songInfo.art,sizes:"600x600",type:"image/jpeg"}]:(current.favicon?[{src:current.favicon,sizes:"512x512"}]:[])})}
+    document.title="🎵 "+songInfo.artist+" — "+songInfo.title+" · OndaRadio";}
+  }catch(e){}
+  if(!songInfo||!songInfo.art){
+    try{const dj=await(await fetch("https://api.deezer.com/search?q="+encodeURIComponent(term||clean)+"&limit=5")).json();const dr=((dj&&dj.data)||[]).find(x=>x.preview)||((dj&&dj.data)||[])[0];
+      if(dr){songInfo=Object.assign({},songInfo,{artist:(dr.artist&&dr.artist.name)||songInfo.artist,title:dr.title||songInfo.title,art:(dr.album&&dr.album.cover_big)||"",preview:dr.preview||"",album:(dr.album&&dr.album.title)||""});if(songInfo.art)setArt(songInfo.art);if(songInfo.artist)$("#songArtist").textContent=songInfo.artist+" — "+songInfo.title;updateDownloadLinks();}
+    }catch(e2){}
+  }
+}
+function baseName(n){return (n||"").toLowerCase().replace(/\(.*?\)/g," ").replace(/\d+\s*k[a-z]*\b/gi," ").replace(/\b(320k?aac|aac\+|aacp|flac\+meta)\b/gi," ").replace(/\b(320|256|192|144|96|64|48|32|1441|1024|flac|aac|mp3|ogg|opus|hls|hd)\b/gi," ").replace(/\b(eu|us|uk|fm)\b/gi," ").replace(/[^a-z0-9 ]/gi," ").replace(/\s+/g," ").trim()} /* Paso43: quita bitrates pegados (128k, 320K) para agrupar variantes; conserva numeros de canal (2, 80s, 90s) */
+function isJunkTitle(t){if(!t)return true;const s=String(t).trim();if(!s||s.length<3)return true;const l=s.toLowerCase();if(/^https?:\/\//i.test(s))return true;if(/tracklist/i.test(l))return true;if(/^\d+\s*kbps?\b/i.test(s)&&s.length<14)return true;if(!/[a-záéíóúñüàèìòù]{2,}/i.test(s)&&/[0-9]/.test(s))return true;return false}
+function fibHost(u){try{const h=new URL(u).hostname;return !/\.|^localhost$/.test(h)||/^\d+\.\d+\.\d+\.\d+$/.test(h)}catch(e){return true}}
+function fibPath(u){try{const p=new URL(u).pathname;return p==="/"||p===""||/\/$/.test(p)}catch(e){return false}}
+function fibScore(s){let sc=0;const u=s.url_resolved||s.url||"";if(/^https:/i.test(u))sc+=3;if(!fibHost(u))sc+=10;if(!fibPath(u))sc+=5;sc+=(s.bitrate||0)/1000;return sc}
+function sortByFib(a){return (a||[]).slice().sort((x,y)=>((fibScore(y)-fibScore(x))||(effBitrate(y)-effBitrate(x))))}
+function streamKey(u){try{const x=new URL(u);return x.hostname+"|"+x.pathname.toLowerCase().replace(/\.(pls|m3u8?)$/,"")}catch(e){return u}} /* Paso45: la clave incluye bitrate+formato del path (128aac != 128mp3, /dance.mp3 != /dance.ogg); solo colapsa .pls/.m3u8 (la playlist y su master son la misma senal) */
+function groupStations(list){const groups=new Map();(list||[]).forEach(s=>{if(!s.url_resolved)return;const key=baseName(s.name)||s.name;if(!groups.has(key))groups.set(key,[]);const g=groups.get(key);const k=streamKey(s.url_resolved);if(!g.some(x=>streamKey(x.url_resolved)===k))g.push(s)});groups.forEach(g=>{const best=new Map();g.forEach(s=>{const k=streamKey(s.url_resolved);const old=best.get(k);if(!old||fibScore(s)>fibScore(old))best.set(k,s)});const arr=Array.from(best.values());arr.sort((a,b)=>((fibScore(b)-fibScore(a))||(effBitrate(b)-effBitrate(a))));g.length=0;g.push(...arr)});return groups}
+function findSiblings(st){if(!st)return null;const g=groupStations(stations||[]).get(baseName(st.name));if(g&&g.length>1)return g;if(g&&g.length===1)return g;return null}
+
+/* Señales preferidas verificadas (https + título legible). La dirección por IP:puerto
+   de Radio Caroline ya no responde y una página https no puede leer metadatos por http,
+   así que se prefiere el dominio oficial https (verificado: suena y trae StreamTitle). */
+const PREFERRED_STREAMS={
+  "radiocaroline": {url:"https://stream.radiocaroline.net/stream", codec:"MP3", bitrate:128},
+  "radio paradise": {url:"https://stream-uk1.radioparadise.com/aac-320", codec:"AAC", bitrate:320}
+};
+function applyPreferredStream(st){
+  if(!st) return st;
+  const key=baseName(st.name||"");
+  const pref=PREFERRED_STREAMS[key];
+  if(pref && pref.url && (st.url_resolved||st.url)!==pref.url){
+    return Object.assign({}, st, {url_resolved:pref.url, url:pref.url, codec:pref.codec, bitrate:pref.bitrate});
+  }
+  return st;
+}
+async function fetchIcecastVariants(st){
+  const out=[];try{const u=new URL(st.url_resolved||st.url);const j=await(await fetch(u.origin+"/status-json.xsl")).json();
+  const srcs=(j&&j.icestats&&j.icestats.source)||[];const arr=Array.isArray(srcs)?srcs:[srcs];
+  const mine=arr.filter(s=>streamKey(s.listenurl||"")===streamKey(st.url_resolved||st.url));
+  mine.forEach(s=>out.push({name:st.name,url_resolved:s.listenurl,url:s.listenurl,codec:(s.server_type||"").includes("Ogg")?"OGG":((s.audio_info||"").includes("samplerate")?"MP3":""),bitrate:s.bitrate||0,homepage:st.homepage||u.origin,favicon:st.favicon||"",votes:st.votes||0,lastcheckok:1}));
+  }catch(e){}
+  return out;
+}
+
+/* Variantes verificadas cuando el directorio devuelve solo una señal.
+   Radio Paradise (EU) y Radio Caroline tienen varias calidades reales en https;
+   sin esto el selector quedaba oculto porque el directorio solo traía 1. */
+const BUILTIN_VARIANTS={
+  "radio paradise main mix": [
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-320",codec:"AAC",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-320",codec:"MP3",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-192",codec:"MP3",bitrate:192},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-128",codec:"AAC",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-128",codec:"MP3",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-64",codec:"AAC",bitrate:64}
+  ],
+  "radio paradise": [
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-320",codec:"AAC",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-320",codec:"MP3",bitrate:320},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-192",codec:"MP3",bitrate:192},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-128",codec:"AAC",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/mp3-128",codec:"MP3",bitrate:128},
+    {name:"Radio Paradise Main Mix",url_resolved:"https://stream-uk1.radioparadise.com/aac-64",codec:"AAC",bitrate:64}
+  ],
+  "radio caroline": [
+    {name:"Radio Caroline",url_resolved:"https://stream.radiocaroline.net/stream",codec:"MP3",bitrate:128},
+    {name:"Radio Caroline",url_resolved:"https://radiocaroline.ice.infomaniak.ch/radiocaroline-128.mp3",codec:"MP3",bitrate:128}
+  ]
+};
+function builtinVariants(st){
+  const key=baseName(st&&st.name||""); const arr=BUILTIN_VARIANTS[key]; if(!arr||!arr.length)return null;
+  const seen=new Set(); return arr.map(v=>Object.assign({},st,v,{url:v.url_resolved,homepage:st.homepage||"",favicon:st.favicon||"",votes:st.votes||0,lastcheckok:1,country:st.country||"",countrycode:st.countrycode||""})).filter(v=>{const k=streamKey(v.url_resolved);if(seen.has(k))return false;seen.add(k);return true});
+}
+function isLautStation(st){ try{ return /laut\.fm/i.test(st&&(st.url_resolved||st.url||"")); }catch(e){ return false; } }
+async function loadVariants(st){
+  if(isLautStation(st)){ siblingList=[st]; return siblingList; } /* lautUnaSola: 1 señal MP3, sin buscar en RB */
+  let sibs=findSiblings(st);
+  if(!sibs||sibs.length<=1){try{const q=encodeURIComponent(baseName(st.name)||st.name);const data=await api("/stations/search?hidebroken=true&limit=60&order=votes&reverse=true&name="+q);const g=groupStations(data).get(baseName(st.name));if(g&&g.length>1)sibs=g;}catch(e){}}
+  if(!sibs||sibs.length<=1){const ice=await fetchIcecastVariants(st);if(ice.length>1)sibs=ice;}
+  if(!sibs||sibs.length<=1){const bv=builtinVariants(st);if(bv&&bv.length>1)sibs=bv;}
+  if(!sibs){sibs=[st];}
+  if(st){const bv0=builtinVariants(st);if(bv0&&bv0.length>1){const have=new Set(sibs.map(s=>streamKey(s.url_resolved||s.url)));bv0.forEach(v=>{if(!have.has(streamKey(v.url_resolved||v.url)))sibs.push(v)})}}
+  sibs=sortByFib(sibs);
+  const seen=new Set();sibs=sibs.filter(s=>{const k=streamKey(s.url_resolved||s.url);if(seen.has(k))return false;seen.add(k);return true});
+  siblingList=sibs;return sibs;
+}
+function wantCodec(u){try{const p=new URL(u).pathname.toLowerCase();if(/\.flac/.test(p))return"FLAC";if(/\.opus/.test(p))return"OPUS";if(/\.ogg$/.test(p))return"OGG";if(/\.aac/.test(p))return"AAC";if(/\.mp3/.test(p))return"MP3";return""}catch(e){return""}}
+function effBitrate(s){const b=s.bitrate||0;if(b>0)return b;const wc=wantCodec(s.url_resolved||s.url||"");if(wc==="FLAC")return 1024;if(/dance\.ogg|retrodance\.ogg/.test(s.url_resolved||""))return 160;return 0}
+function qualityLabel(s){const b=effBitrate(s);const wc=wantCodec(s.url_resolved||s.url||"");let c=wc||(s.codec||"").toUpperCase().replace("AAC+","AAC");if(!c)c=""; /* Paso43: sin formato, solo el numero */const known={"dancewave.online/dance.ogg":160,"dancewave.online/retrodance.ogg":160,"dancewave.online/dance.flac.ogg":1024,"dancewave.online/retrodance.flac.ogg":1024};let u="";try{const uu=new URL(s.url_resolved||s.url);u=uu.host+uu.pathname}catch(e){}const bb=b>0?b:(known[u]||0);if(bb>0)return (c?c+" \u00b7 ":"")+bb+" kbps";return c||"—"} /* Paso43 */
+let variantsLoading=false;
+function qualityNum(s){const b=effBitrate(s);if(b>0)return String(b);
+  /* Paso42: nunca "?" en la fila de calidades. Sin bitrate aun, se muestra el formato real. */
+  const wc=wantCodec((s&&s.url_resolved)||(s&&s.url)||""); if(wc) return wc;
+  const c=((s&&s.codec)||"").toUpperCase().replace("AAC+","AAC"); if(c) return c;
+  return "—";}
+function renderQuality(){
+  const box=$("#qbtns"); if(!box) return;
+  let sibs=siblingList||(current?[current]:[]);
+  const curKey=current?streamKey(current.url_resolved||current.url):"";
+  const seen=new Set();
+  const uniq=[];
+  sibs.forEach(s=>{const l=streamKey(s.url_resolved||s.url); if(!seen.has(l)){seen.add(l);uniq.push(s)}}); /* Paso45: dedup por URL real normalizada, no por etiqueta (dos calidades distintas nunca se pisan) */
+  if(uniq.length<=1){
+    const s=uniq[0]||current||{};
+    box.innerHTML=`<button type="button" class="qbtn on" disabled>${qualityNum(s)}</button><button type="button" class="qbtn" id="qReloadBtn" title="Buscar calidades">↻</button>`;
+    const rb=$("#qReloadBtn"); if(rb&&!rb._w){rb._w=1; rb.onclick=async()=>{rb.textContent="…"; variantsLoading=true; siblingList=null; try{await loadVariants(current)}catch(e){} variantsLoading=false; renderQuality(); if(pickStartQuality)pickStartQuality(); renderQuality();}};
+    return;
+  }
+  box.innerHTML=uniq.map(s=>`<button type="button" class="qbtn${streamKey(s.url_resolved||s.url)===curKey?" on":""}" data-qurl="${escapeHtml(s.url_resolved||s.url)}">${qualityNum(s)}</button>`).join("");
+  box.querySelectorAll("[data-qurl]").forEach(b=>b.onclick=()=>{
+    const s=uniq.find(x=>(x.url_resolved||x.url)===b.dataset.qurl); if(s)switchQuality(s);
+  });
+}
+async function switchQuality(s){
+  if(!s||!s.url_resolved)return;
+  s=applyPreferredStream(s);
+  /* Paso44: reproducir YA la señal tocada. El resolver solo acteua si la URL es una playlist
+     (.pls/.m3u, que playWithModes39 tampoco mete en <audio>); las demas senales directas van
+     directas al motor de modos. Antes: un fetch de prueba de hasta 4 s bloqueaba el cambio y,
+     si la senal vieja seguia sonando en ese rato, el intento nuevo nacia cortado. */
+  current=Object.assign({},current,s);playWithModes39(current); /* Paso46: estacion completa (hls/bitrate reales) */
+  if("mediaSession"in navigator){try{navigator.mediaSession.setPositionState&&navigator.mediaSession.setPositionState()}catch(e){}}
+  /* Paso40: sin play duplicado — playWithModes39 ya reproduce si venia sonando */
+  renderQuality();buildLinksPanel();pollSong();
+  toast("Señal: "+qualityLabel(s)+" 🔊"); /* Paso44: el motor confirma al sonar; si falla, el aviso de error manda */
+}
+async function maybePickBest(){
+  if(!bestQualityPref||!siblingList||siblingList.length<=1||!current)return;
+  const pool=siblingList;
+  const best=pool[0]||siblingList[0];if(best&&streamKey(best.url_resolved)!==streamKey(current.url_resolved||current.url))switchQuality(best);
+}
+
+/* Arranque en el reproductor: 128 kbps si existe; si no, la más alta <=128;
+   si todas pasan de 128, la menor disponible. Luego el usuario elige libre con ⋮. */
+function pickStartQuality(){
+  if(!current||!siblingList||siblingList.length<=1) return;
+  const exact=siblingList.find(s=>effBitrate(s)===128);
+  const under=siblingList.filter(s=>effBitrate(s)>0&&effBitrate(s)<128).sort((a,b)=>effBitrate(b)-effBitrate(a))[0];
+  const over=siblingList.filter(s=>effBitrate(s)>128).sort((a,b)=>effBitrate(a)-effBitrate(b))[0];
+  const unknown=siblingList.find(s=>effBitrate(s)===0);
+  const want=exact||under||over||unknown;
+  if(want&&streamKey(want.url_resolved||want.url)!==streamKey(current.url_resolved||current.url)) switchQuality(want);
+}
+function songQuery(){if(songInfo&&(songInfo.artist||songInfo.title))return((songInfo.artist?songInfo.artist+" ":"")+songInfo.title).trim();const q=$("#songQ").value.trim();if(q)return q;return current?current.name:""}
+function updateDownloadLinks(){
+  const q=songQuery(),eq=encodeURIComponent(q);
+  $("#ytLink").href="https://www.youtube.com/results?search_query="+eq;
+  $("#ytmLink").href="https://music.youtube.com/search?q="+eq;
+  $("#scLink").href="https://soundcloud.com/search?q="+eq;
+  $("#dzLink").href="https://www.deezer.com/search/"+eq;
+  const tg=$("#tgSend");const bot=(botUser||"").replace("@","").trim();
+  tg.href=bot?("https://t.me/"+bot+"?start="+encodeURIComponent(q.slice(0,60))):"#";
+  tg.textContent=bot?("✈️ Enviar «"+q.slice(0,34)+"» a @"+bot):"✈️ Enviar a mi bot de Telegram (pon tu bot abajo)";
+  $("#dlHint").textContent=songInfo?("Ahora suena: "+q+" · Toca Telegram para pedir el audio a tu bot, o descarga/busca en las plataformas."):"Busca una canción arriba si la emisora no dice el título.";
+  const pv=$("#previewBtn");if(songInfo&&songInfo.preview){pv.style.display="";pv.dataset.url=songInfo.preview}else pv.style.display="none";
+}
+function buildLinksPanel(){if(!current)return;const s=current;const rows=[["Señal (stream)",s.url_resolved||s.url],["Enlace de la emisora",s.url],["Página web",s.homepage],["Logo",s.favicon]];
+  $("#linkRows").innerHTML=rows.filter(r=>r[1]).map(r=>`<div class="linkrow"><code title="${escapeHtml(r[1])}">${escapeHtml(r[0])}: ${escapeHtml(r[1])}</code><button type="button" data-copy="${escapeHtml(r[1])}">Copiar</button></div>`).join("");
+  document.querySelectorAll("#linkRows [data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+  /* Paso40: reproductor externo (RB openInExternalPlayer) — ultimas opciones al agotar los modos */
+  const _ext=$("#extPlayerBtn"); if(_ext&&!_ext._40){_ext._40=1;_ext.onclick=()=>{ const u=(current&&(current.url_resolved||current.url))||""; if(!u){toast("Abre una emisora primero");return;} const w=window.open(u,"_blank"); if(!w||w.closed||typeof w.closed==="undefined"){ toast("El navegador bloqueó la pestaña — toca de nuevo"); } else toast("Señal abierta en pestaña nueva ↗"); };}
+}
+function renderLinks(){buildLinksPanel();syncFavBtn()}
+async function copyText(t){if(!t)return;try{await navigator.clipboard.writeText(t);toast("Copiado 📋")}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copiado 📋")}catch(_){toast(t)}ta.remove()}}
+function exportM3U(){if(!stations.length){toast("No hay emisoras para exportar");return}let out="#EXTM3U\n";stations.forEach(s=>{out+=`#EXTINF:-1 tvg-logo="${s.favicon||""}" group-title="${(s.country||"").replace(/"/g,"")}",${s.name}\n${s.url_resolved||s.url}\n`});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"audio/x-mpegurl"}));a.download="onda-radio-lista.m3u";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Lista .m3u descargada 📻")}
+/* events */
+$("#searchForm").onsubmit=e=>{e.preventDefault();genre=genre==="fav"?"":genre;shownOnlyFavs=false;buildGenres();load()};
+let deb;$("#q").oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{if($("#q").value.trim()){shownOnlyFavs=false;load()}},600)};
+["countrySel","qualitySel","codecSel","sortSel"].forEach(id=>$("#"+id).onchange=()=>{shownOnlyFavs=false;if(id==="countrySel")genre="";buildGenres();load()});
+$("#exportBtn").onclick=exportM3U;
+$("#closeSheet").onclick=closeSheet;
+$("#playBtn").onclick=togglePlay;$("#miniPlay").onclick=e=>{e.stopPropagation();togglePlay()};
+$("#miniInfo").onclick=openSheet;
+
+/* Rescate de reproducción: si a los 4 s no hay audio (readyState<2 y pausado/parado),
+   se limpia cualquier crossOrigin del EQ, se recarga la señal y, si sigue muda,
+   se prueba la siguiente variante de la misma emisora. Nunca deja la app en silencio mudo. */
+let rescueTimer=null, rescueTriedSrc="";
+function playRescue(){ /* Paso46: retirado — el motor RB46 ya reintenta y salta de modo; #player no se toca. */ clearTimeout(rescueTimer); }
+/* Paso46: sin listener playing de #player (el motor confirma con onSound46). */
+/* Paso48-web: _rbUserPaused declarado junto al estado del motor */
+function togglePlay(){
+  try{ rbLog("togglePlay userPaused="+_rbUserPaused+" modes="+((_rbModes&&_rbModes.length)||0)+" current="+(current?_rbDiagClean(current.name||""): "-")); }catch(e){}
+  /* Paso48-web: maquina de estados explicita.
+     - sonando (playing/buffering con src)> pausa y marca _rbUserPaused.
+     - pausado por el usuario con src cargada> reanuda el MISMO elemento (sin recrear: recrear rompe el gesto y daba AbortError en cadena).
+     - conectando/reintentando> el toque CANCELA el intento (stop) en vez de relanzarlo en bucle; el siguiente toque arranca limpio desde playWithModes39.
+     - error/parado> arranca limpio. Nunca deja el boton en un estado del que no se salga tocandolo. */
+  const el=rbActiveEl();
+  const hasSrc = el && (el.currentSrc || el.src);
+  const isLive = rbIsPlaying(); /* Paso54: sonando = readyState>=2; mientras conecta, el 2o toque para */
+  const wasConnecting = el && !el.paused && !el.ended && !isLive;
+  if(isLive){ _rbUserPaused=true; try{ el.pause(); }catch(e){} rbSyncUi46(false); _rbE("Pausado — toca ▶ para seguir"); return; }
+  if(_rbModes&&_rbModes.length){
+    /* conectando o en espera de reintento: parar de verdad, no relanzar */
+    _rbAttempt++; clearRbTimers(); releaseMedia46(); _rbModes=[]; _rbNetRetry=0; _rbUserPaused=false;
+    rbSyncUi46(false); _rbE("Parado — toca ▶ para escuchar"); return;
+  }
+  if(_rbUserPaused && el && hasSrc && el.play){
+    _rbUserPaused=false;
+    const pr=el.play();
+    if(pr&&pr.catch) pr.catch(err=>{ rbLog("togglePlay resume play() rechazado:",err&&err.name,err&&err.message); if(categorizePlay46(err)==="autoplay"){ rbSyncUi46(false); _rbE("Toca ▶ para escuchar"); } else { _rbUserPaused=false; rbSyncUi46(false); if(current) playWithModes39(current); } });
+    return;
+  }
+  _rbUserPaused=false;
+  if(current){ playWithModes39(current); return; }
+  if(el&&el.play){ const pr=el.play(); if(pr&&pr.catch) pr.catch(err=>{ rbLog("togglePlay play() rechazado:",err&&err.name,err&&err.message); rbSyncUi46(false); }); }
+}
+/* Paso46: los play/pause de #player ya no gobiernan la UI (suena _rbAudio/_rbVideo y rbSyncUi46 manda). Se retiran a proposito. */
+/* Paso46: error global de #player retirado — #player queda vacio; los errores de verdad llegan por failStep46 (red/codec/formato/timeout) y onSound46 confirma al sonar. */
+/* Paso46: waiting de #player retirado (mismo motivo). */
+$("#nextBtn").onclick=()=>{if(stations.length){const n=(currentIdx+1)%stations.length;playStation(stations[n],n)}};
+$("#prevBtn").onclick=()=>{if(stations.length){const n=(currentIdx-1+stations.length)%stations.length;playStation(stations[n],n)}};
+$("#vol").oninput=e=>{ const v=+e.target.value; try{audio.volume=v}catch(_){} const _a=rbActiveEl(); if(_a&&_a!==audio){try{_a.volume=v}catch(_){}} }; /* Paso46 */
+const _sf=$("#sheetFav");if(_sf)_sf.onclick=()=>{if(current)toggleFav(current.stationuuid)};
+/* Paso21 toggle buscador */
+const _ssb=$("#songSearchIconBtn"); if(_ssb)_ssb.onclick=()=>{const f=$("#songForm"); f.classList.toggle("open"); _ssb.classList.toggle("on",f.classList.contains("open")); if(f.classList.contains("open")){const inp=$("#songQ"); if(inp)inp.focus()}};
+$("#songForm").onsubmit=e=>{e.preventDefault();const q=$("#songQ").value.trim();if(q){songInfo=null;applySong(q,q);toast("Carátula buscada 🎨")}};
+$("#previewBtn").onclick=()=>{const u=$("#previewBtn").dataset.url;if(!u)return;if(previewAudio&&!previewAudio.paused){previewAudio.pause();$("#previewBtn").textContent="▶ Escuchar preview";return}if(!previewAudio)previewAudio=new Audio();previewAudio.src=u;previewAudio.play().catch(()=>toast("Preview no disponible"));$("#previewBtn").textContent="⏸ Pausar preview";previewAudio.onended=()=>$("#previewBtn").textContent="▶ Escuchar preview"};
+$("#botUser").value=botUser;
+$("#botSave").onclick=()=>{botUser=$("#botUser").value.trim().replace("@","");store.set("or_bot",botUser);updateDownloadLinks();toast(botUser?("Bot guardado: @"+botUser):"Bot borrado")};
+$("#tgSend").addEventListener("click",async e=>{const bot=(botUser||"").replace("@","").trim();const q=songQuery();if(!bot){e.preventDefault();$("#botUser").focus();toast("Escribe tu bot de Telegram abajo y guárdalo ✈️");return}await copyText("Descargar: "+q);toast("Título copiado. Pégalo en @"+bot+" 🎵")});
+$("#copyAllSeq").onclick=()=>{if(current)copyText(current.url_resolved||current.url)};
+document.querySelectorAll("#sleepRow button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#sleepRow button").forEach(x=>x.classList.remove("on"));b.classList.add("on");clearInterval(sleepTimer);const m=+b.dataset.min;if(!m){toast("Apagado automático desactivado");return}sleepEnd=Date.now()+m*60000;toast("Se apagará en "+m+" min 🌙");sleepTimer=setInterval(()=>{const left=Math.max(0,Math.round((sleepEnd-Date.now())/1000));if(left<=0){const _a=rbActiveEl(); if(_a&&_a.pause)_a.pause(); rbSyncUi46(false); clearInterval(sleepTimer);toast("Buenas noches 🌙")}},1000)});
+$("#recBtn").onclick=async()=>{
+  const btn=$("#recBtn"),info=$("#recInfo");
+  if(recorder&&recorder.state==="recording"){recorder.stop();return}
+  if(!current){toast("Abre una emisora primero");return}
+  try{
+    const resp=await fetch(current.url_resolved||current.url);if(!resp.body)throw 0;
+    recStream=resp.body.getReader();recChunks=[];btn.textContent="⏹ Deteniendo…";btn.classList.add("on");info.textContent="⏺ Grabando la señal en vivo…";
+    (async function pump(){for(;;){const{done,value}=await recStream.read();if(done)break;if(value)recChunks.push(value)}})().catch(()=>{});
+    recorder={state:"recording",stop(){recStream.cancel().catch(()=>{});recorder.state="stopped";const blob=new Blob(recChunks,{type:"audio/mpeg"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="onda-radio-"+Date.now()+".mp3";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);btn.textContent="⏺ Grabar señal";btn.classList.remove("on");info.textContent="Grabación descargada ("+(blob.size/1048576).toFixed(1)+" MB) 🎧";toast("Grabación descargada 🎧")}};
+    toast("Grabando… toca ⏹ para descargar");
+  }catch(e){info.textContent="Esta emisora no permite grabar la señal directamente (su servidor no lo autoriza). Puedes pedir la canción con el bot de Telegram.";toast("Grabación no permitida por esta señal")}
+};
+const _br=document.querySelectorAll("#bestRow button");_br.forEach(b=>{b.classList.toggle("on",((b.dataset.best==="1")===bestQualityPref));b.onclick=()=>{_br.forEach(x=>x.classList.remove("on"));b.classList.add("on");bestQualityPref=(b.dataset.best==="1");store.set("or_bestq",bestQualityPref);maybePickBest();toast(bestQualityPref?"Siempre la mejor calidad \u2b50":"Calidad de la emisora")}});
+
+
+/* ===== Ecualizador completo (estilo Poweramp) ===== */
+const EQ_FREQS=[31,62,125,250,500,1000,2000,4000,8000,16000];
+const EQ_LABS=["31","62","125","250","500","1K","2K","4K","8K","16K"];
+const EQ_PRESETS={
+ "Plano":[0,0,0,0,0,0,0,0,0,0],
+ "Bass Boost":[6,5.5,4,2,0,-0.5,-1,-1,0,0],
+ "Treble Boost":[-1,-0.5,0,0.5,1,2,3,4,5,6],
+ "Pop":[ -1,1,2.5,2,0.5,-0.5,1,2.5,4,5],
+ "Rock":[4,3,1.5,0,-1,-1.5,0.5,2.5,4,5],
+ "Dance":[5,4.5,2.5,0.5,-1,-2,-0.5,1.5,3.5,4.5],
+ "Jazz":[2.5,2,1,0.5,0,0.5,1,2,2.5,3],
+ "Clásica":[1.5,1,0.5,0,0.5,1,1.5,2,2.5,3],
+ "Vocal":[ -2,-1,0,1.5,3,3.5,3,1.5,0.5,-0.5],
+ "Acústico":[2,1.5,1,0.5,0,0,0.5,1,1.5,2]
+};
+let eqState=store.get("or_eq",{on:true,preamp:0,gains:[0,0,0,0,0,0,0,0,0,0],bass:0,treble:0,balance:0,stereo:0,preset:"Plano"});
+if(!eqState.gains||eqState.gains.length!==10)eqState.gains=[0,0,0,0,0,0,0,0,0,0];
+let actx=null,eqNodes=[],eqInput=null,eqActive=false,eqFailed=false,panning=null;
+function saveEq(){store.set("or_eq",eqState)}
+function eqDbToLin(db){return Math.pow(10,db/20)}
+function buildFaders(){
+  const wrap=$("#faders");if(!wrap)return;
+  const mk=(lab,val,min,max,idx)=>`<div class="fader" data-idx="${idx}"><div class="track"><div class="rail"></div><div class="fill"></div><div class="knob">—</div></div><div class="lab">${lab}</div><div class="val">${val.toFixed(1)}</div></div>`;
+  wrap.innerHTML=mk("Preamp",eqState.preamp,-12,12,-1)+EQ_LABS.map((l,i)=>mk(l,eqState.gains[i],-15,15,i)).join("");
+  wrap.querySelectorAll(".fader").forEach(f=>{
+    const idx=+f.dataset.idx,knob=f.querySelector(".knob"),track=f.querySelector(".track");
+    const place=()=>{const v=idx<0?eqState.preamp:eqState.gains[idx];const min=idx<0?-12:-15,max=idx<0?12:15;const pct=idx<0?((v-min)/(max-min)):((v-min)/(max-min));const y=(1-pct)*230;knob.style.top=y+"px";const fill=f.querySelector(".fill");fill.style.height=((230-y))+"px";f.querySelector(".val").textContent=v.toFixed(1)};
+    place();f._place=place;
+    const setFromY=clientY=>{const r=track.getBoundingClientRect();let pct=1-(clientY-r.top)/r.height;pct=Math.max(0,Math.min(1,pct));if(idx<0){eqState.preamp=Math.round((-12+pct*24)*10)/10}else{eqState.gains[idx]=Math.round((-15+pct*30)*10)/10}place();applyEqLive(false);drawCurve();drawMiniEq()};
+    knob.addEventListener("pointerdown",e=>{e.preventDefault();knob.setPointerCapture&&knob.setPointerCapture(e.pointerId);const mv=ev=>setFromY(ev.clientY);const up=()=>{knob.removeEventListener("pointermove",mv);knob.removeEventListener("pointerup",up);saveEq()};knob.addEventListener("pointermove",mv);knob.addEventListener("pointerup",up);setFromY(e.clientY)});
+    knob.addEventListener("click",e=>{e.stopPropagation()});
+  });
+}
+function refreshFaders(){document.querySelectorAll("#faders .fader").forEach(f=>f._place&&f._place())}
+function curvePoints(w,h){
+  const pts=[];for(let x=0;x<=w;x+=4){const t=x/w;let db=0;for(let i=0;i<10;i++){const c=(Math.log(EQ_FREQS[i]/31)/Math.log(16000/31));const d=Math.abs(t-c);db+=eqState.gains[i]*Math.exp(-(d*d)/(2*0.045))}db+=eqState.preamp*0.6;const y=h/2-(db/16)*(h/2-6);pts.push([x,Math.max(4,Math.min(h-4,y))])}return pts;
+}
+function drawCurve(){
+  const cv=$("#eqCurve");if(!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="rgba(255,255,255,.12)";ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+  const pts=curvePoints(w,h);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.strokeStyle=eqState.on?"#c6ff4d":"#666";ctx.lineWidth=3;ctx.shadowColor="rgba(140,255,60,.6)";ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=eqState.on?"rgba(140,255,60,.10)":"rgba(255,255,255,.03)";ctx.fill();
+  ctx.fillStyle="#ddd";for(let i=0;i<10;i++){const px=(Math.log(EQ_FREQS[i]/31)/Math.log(16000/31))*w;const py=pts[Math.min(pts.length-1,Math.round(px/4))][1];ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill()}
+  // fake spectrum bars behind
+  ctx.fillStyle="rgba(255,255,255,.18)";for(let i=0;i<36;i++){const bh=18+Math.abs(Math.sin(i*1.7+Date.now()/9000))*(h*.5);ctx.fillRect(i*(w/36)+2,h-bh-8,w/36-5,bh)}
+}
+function drawMiniEq(){
+  const cv=$("#miniEqCv");if(!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  const pts=curvePoints(w,h);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]*(h/172)):ctx.moveTo(p[0],p[1]*(h/172)));
+  ctx.strokeStyle=eqState.on?"#c6ff4d":"#777";ctx.lineWidth=3;ctx.stroke();
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=eqState.on?"rgba(140,255,60,.12)":"rgba(255,255,255,.04)";ctx.fill();
+  const lab=$("#miniEqLab");if(lab)lab.textContent=(eqState.on?"":"⏻ ")+"Ecualizador: "+(eqState.preset||"Plano")+" · toca para abrir 🎚️";
+}
+function buildPresets(){
+  const box=$("#eqPresets");if(!box)return;
+  box.innerHTML=Object.keys(EQ_PRESETS).map(n=>`<button type="button" data-preset="${n}" class="${eqState.preset===n?" on":""}">${n}</button>`).join("");
+  box.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{const n=b.dataset.preset;eqState.gains=EQ_PRESETS[n].slice();eqState.preset=n;eqState.on=true;saveEq();refreshFaders();buildPresets();applyEqLive(true);drawCurve();drawMiniEq();toast("Preset: "+n+" 🎚️")});
+}
+/* Paso38 EQ WEB DESACTIVADO (prueba): el audio va directo, sin AudioContext ni crossOrigin. Se restaura en la APK. */
+function ensureCtx(){ return false; /* Paso38 desactivado */ }
+let sourceConnected=false;
+function applyEqLive(resume){
+  if(!actx)return; /* Paso38: sin cadena web, no-op */
+  eqNodes.forEach(n=>{
+    try{
+      if(n.type==="preamp")n.node.gain.setTargetAtTime(eqState.on?eqDbToLin(eqState.preamp):1,actx.currentTime,0.03);
+      if(n.type==="band")n.node.gain.setTargetAtTime(eqState.on?eqState.gains[n.idx]:0,actx.currentTime,0.03);
+      if(n.type==="bass")n.node.gain.setTargetAtTime(eqState.on?eqState.bass*0.12:0,actx.currentTime,0.03);
+      if(n.type==="treble")n.node.gain.setTargetAtTime(eqState.on?eqState.treble*0.12:0,actx.currentTime,0.03);
+      if(n.type==="balance")n.node.pan.setTargetAtTime(eqState.balance,actx.currentTime,0.03);
+    }catch(e){}
+  });
+  if(eqState.on){const d=Math.abs(eqState.bass)+Math.abs(eqState.treble);if(d>0&&eqNodes.length){}}
+  if(resume&&actx.state==="suspended")actx.resume().catch(()=>{});
+}
+/* diales */
+const DIALS={
+  bass:{min:-100,max:100,val:()=>eqState.bass,set:v=>{eqState.bass=Math.round(v)},lab:v=>Math.round(v)+"%",color:"#7ee82a"},
+  treble:{min:-100,max:100,val:()=>eqState.treble,set:v=>{eqState.treble=Math.round(v)},lab:v=>Math.round(v)+"%",color:"#22d3ee"},
+  balance:{min:-1,max:1,val:()=>eqState.balance,set:v=>{eqState.balance=Math.round(v*100)/100},lab:v=>v.toFixed(2),color:"#c6ff4d"},
+  stereo:{min:0,max:100,val:()=>eqState.stereo,set:v=>{eqState.stereo=Math.round(v)},lab:v=>Math.round(v)+"%",color:"#4ade80"},
+  volume:{min:0,max:100,val:()=>Math.round(audio.volume*100),set:v=>{const _vv=Math.max(0,Math.min(1,v/100));try{audio.volume=_vv}catch(e){} const _a=rbActiveEl(); if(_a&&_a!==audio){try{_a.volume=_vv}catch(e){}} const s=$("#vol");if(s)s.value=_vv} /* Paso46 */,lab:v=>Math.round(v)+"%",color:"#38bdf8"}
+};
+function angleFor(d,v){const t=(v-d.min)/(d.max-d.min);return (-135+t*270)*Math.PI/180}
+function drawDial(cv,key){
+  const d=DIALS[key];if(!d||!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height,cx=w/2,cy=h/2,r=w*0.36;
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*0.75,Math.PI*2.25);ctx.strokeStyle="#2b2b2e";ctx.lineWidth=14;ctx.stroke();
+  const a=angleFor(d,d.val());ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*0.75,a);ctx.strokeStyle=d.color;ctx.lineWidth=14;ctx.lineCap="round";ctx.shadowColor=d.color;ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(cx,cy,r*0.74,0,7);ctx.fillStyle="#1c1c1e";ctx.fill();ctx.strokeStyle="#3a3a3c";ctx.lineWidth=2;ctx.stroke();
+  const px=cx+Math.sin(a)*r*0.55,py=cy-Math.cos(a)*r*0.55;ctx.fillStyle="#eee";ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();
+}
+function refreshDials(){
+  document.querySelectorAll(".dialCv").forEach(cv=>drawDial(cv,cv.dataset.dial));
+  const set=(id,txt)=>{const e=$(id);if(e)e.textContent=txt};
+  set("#dialBassVal",DIALS.bass.lab(eqState.bass));set("#dialTrebleVal",DIALS.treble.lab(eqState.treble));
+  set("#dialBalVal",DIALS.balance.lab(eqState.balance));set("#dialSteVal",DIALS.stereo.lab(eqState.stereo));
+  set("#dialVolVal",DIALS.volume.lab(audio.volume*100));
+}
+function dialFromEvent(cv,key,ev){
+  const d=DIALS[key],r=cv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let a=Math.atan2(ev.clientX-cx,-(ev.clientY-cy))*180/Math.PI; // -180..180, 0=up
+  let t=(a+135)/270;if(t<0)t+=1;if(t>1)t=1;
+  // map: up(-135..135 sweep) bottom gap
+  let tt;if(a>=135||a<=-135)tt=(a>=135?1:0);else tt=(a+135)/270;
+  const v=d.min+tt*(d.max-d.min);d.set(v);drawDial(cv,key);refreshDialsLabelsOnly();applyEqLive(false);saveEq();
+}
+function refreshDialsLabelsOnly(){const set=(id,txt)=>{const e=$(id);if(e)e.textContent=txt};set("#dialBassVal",DIALS.bass.lab(eqState.bass));set("#dialTrebleVal",DIALS.treble.lab(eqState.treble));set("#dialBalVal",DIALS.balance.lab(eqState.balance));set("#dialSteVal",DIALS.stereo.lab(eqState.stereo));set("#dialVolVal",DIALS.volume.lab(audio.volume*100))}
+function bindDial(cv){
+  const key=cv.dataset.dial;
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);panning=key;dialFromEvent(cv,key,e);
+    const mv=ev=>dialFromEvent(cv,key,ev);const up=()=>{panning=null;cv.removeEventListener("pointermove",mv);cv.removeEventListener("pointerup",up);saveEq()};
+    cv.addEventListener("pointermove",mv);cv.addEventListener("pointerup",up);});
+}
+function openEq(){
+  buildFaders();buildPresets();drawCurve();drawMiniEq();refreshDials();
+  document.querySelectorAll(".dialCv").forEach(bindDial);
+  $("#eqSheet").classList.add("open");$("#eqSheet").setAttribute("aria-hidden","false");
+  /* Paso38: abrir el EQ ya NO conecta el audio (sin AudioContext). La curva se guarda; sonará en la APK. */
+  try{ if(audio.crossOrigin) audio.crossOrigin=null; }catch(e){}
+}
+function closeEq(){$("#eqSheet").classList.remove("open");$("#eqSheet").setAttribute("aria-hidden","true");drawMiniEq()}
+
+
+$("#openEqBtn").onclick=openEq;$("#miniEq").onclick=openEq;
+$("#eqBack").onclick=closeEq;
+document.querySelectorAll("#eqTabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#eqTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");["band","tone","fx"].forEach(k=>{const el=$("#eqTab-"+k);if(el)el.style.display=(k===b.dataset.tab?"":"none")});if(b.dataset.tab!=="band"){refreshDials()}else{drawCurve()}});
+$("#eqResetBtn").onclick=()=>{eqState.preamp=0;eqState.gains=[0,0,0,0,0,0,0,0,0,0];eqState.preset="Plano";saveEq();refreshFaders();buildPresets();applyEqLive(false);drawCurve();drawMiniEq();toast("EQ restablecido ↺")};
+$("#eqOffBtn").onclick=()=>{eqState.on=!eqState.on;saveEq();applyEqLive(false);drawCurve();drawMiniEq();toast(eqState.on?"EQ encendido 🎚️":"EQ apagado (guardado)")};
+$("#eqSaveBtn").onclick=()=>{saveEq();toast("Ajuste guardado 💾")};
+$("#dialReset").onclick=()=>{eqState.bass=0;eqState.treble=0;saveEq();refreshDials();applyEqLive(false)};
+$("#fxReset").onclick=()=>{eqState.balance=0;eqState.stereo=0;{const _a=rbActiveEl(); if(_a){try{_a.volume=0.9}catch(e){}} try{audio.volume=0.9}catch(e){} const s=$("#vol");if(s)s.value=0.9;} /* Paso46 */saveEq();refreshDials();applyEqLive(false)};
+document.querySelectorAll(".dialMinus").forEach(b=>b.onclick=()=>{eqState.bass=Math.max(-100,eqState.bass-5);eqState.treble=Math.max(-100,eqState.treble-5);saveEq();refreshDials();applyEqLive(false)});
+document.querySelectorAll(".dialPlus").forEach(b=>b.onclick=()=>{eqState.bass=Math.min(100,eqState.bass+5);eqState.treble=Math.min(100,eqState.treble+5);saveEq();refreshDials();applyEqLive(false)});
+$("#vol").addEventListener("input",()=>{refreshDialsLabelsOnly()});
+setInterval(()=>{if($("#eqSheet").classList.contains("open"))drawCurve()},600);
+
+/* ===== Visualización estilo Poweramp ===== */
+let vizOn=store.get("or_viz",true),vizRaf=null,vizAnalyser=null,vizData=null,vizBars=[],repeatOn=false,startAt=Date.now(),lastSrc="";
+function vizEnsureAnalyser(){
+  if(vizAnalyser||!actx)return vizAnalyser;
+  try{const dest=actx.destination;
+    // analyser tap: create a parallel analyser fed from eqInput output chain tail
+    vizAnalyser=actx.createAnalyser();vizAnalyser.fftSize=256;vizAnalyser.smoothingTimeConstant=0.75;
+    const tail=eqNodes.length?eqNodes[eqNodes.length-1].node:eqInput;
+    try{tail.connect(vizAnalyser)}catch(e){}
+    vizData=new Uint8Array(vizAnalyser.frequencyBinCount);
+  }catch(e){}
+  return vizAnalyser;
+}
+function vizLevels(){
+  const a=vizAnalyser;
+  if(a&&vizData&&rbIsPlaying()){a.getByteFrequencyData(vizData);const out=[];const N=28;for(let i=0;i<N;i++){const idx=Math.floor(Math.pow(i/N,1.7)*vizData.length*0.72);out.push((vizData[idx]||0)/255)}return out}
+  const N=28,out=[];const t=Date.now()/260;
+  for(let i=0;i<N;i++){const base=0.25+0.2*Math.sin(t+i*0.7)+0.12*Math.sin(t*1.7+i*1.9);out.push(rbIsPlaying()?Math.max(0.05,Math.min(1,base)):0.12)}
+  return out;
+}
+function vizFit(){const cv=$("#vizCv");if(cv&&cv.clientWidth){cv.width=Math.max(320,cv.clientWidth);cv.height=300}}
+function drawViz(){
+  const cv=$("#vizCv");if(!cv)return;const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
+  ctx.clearRect(0,0,w,h);
+  const lv=vizLevels();const N=lv.length,bw=w/N;
+  const grad=ctx.createLinearGradient(0,h,0,0);grad.addColorStop(0,"rgba(124,58,237,.0)");grad.addColorStop(.55,"rgba(124,58,237,.85)");grad.addColorStop(1,"rgba(255,45,120,.95)");
+  ctx.fillStyle=grad;
+  lv.forEach((v,i)=>{
+    const bh=8+v*(h*0.82);const x=i*bw+bw*0.22,ww=bw*0.56;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(x,h-bh,ww,bh,6):ctx.rect(x,h-bh,ww,bh);ctx.fill();
+  });
+  // glow line
+  ctx.fillStyle="rgba(255,255,255,.85)";
+  lv.forEach((v,i)=>{const bh=8+v*(h*0.82);ctx.fillRect(i*bw+bw*0.22,h-bh,bw*0.56,2)});
+}
+function vizLoop(){drawViz();vizRaf=requestAnimationFrame(vizLoop)}
+function vizStart(){if(!vizOn)return;vizFit();vizEnsureAnalyser();if(!vizRaf)vizLoop()}
+function fmtTime(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function tickPills(){const c=$("#pillCur");if(c)c.textContent=fmtTime((Date.now()-startAt)/1000)}
+setInterval(tickPills,1000);
+function tintFromArt(src){
+  if(!src)return;
+  try{
+    const im=new Image();im.crossOrigin="anonymous";
+    im.onload=()=>{try{
+      const cv=document.createElement("canvas");cv.width=24;cv.height=24;const cx=cv.getContext("2d");cx.drawImage(im,0,0,24,24);
+      const d=cx.getImageData(0,0,24,24).data;let R=0,G=0,B=0,n=0;
+      for(let i=0;i<d.length;i+=16){R+=d[i];G+=d[i+1];B+=d[i+2];n++}
+      R=Math.round(R/n);G=Math.round(G/n);B=Math.round(B/n);
+      const sheet=$("#sheet");if(sheet)sheet.style.background=`linear-gradient(180deg,rgb(${Math.round(R*.45)},${Math.round(G*.45)},${Math.round(B*.55)}) 0%,#0b0a14 62%)`;
+      document.body.style.background=`radial-gradient(900px 500px at 15% -10%,rgba(${R},${G},${B},.38),transparent 60%),radial-gradient(800px 500px at 90% 0%,rgba(${B},${R},${Math.round((R+B)/2)},.22),transparent 60%),#0b0a14`;
+    }catch(e){}};
+    im.onerror=()=>{};
+    im.src=src;
+  }catch(e){}
+}
+
+
+if(!window.__orVizInit){window.__orVizInit=1;
+$("#vizBtn").classList.toggle("on",vizOn);
+$("#vizBtn").onclick=()=>{vizOn=!vizOn;store.set("or_viz",vizOn);$("#vizBtn").classList.toggle("on",vizOn);const z=$("#vizCv");if(z)z.style.display=vizOn?"":"none";if(vizOn)vizStart();toast(vizOn?"Visualización encendida ≈":"Visualización apagada")};
+if(!vizOn){const z=$("#vizCv");if(z)z.style.display="none"}
+$("#sleepQuickBtn").onclick=()=>{document.querySelectorAll("#sleepRow button").forEach(x=>x.classList.toggle("on",x.dataset.min==="30"));const b30=document.querySelector('#sleepRow button[data-min="30"]');if(b30)b30.click();$("#sleepQuickBtn").classList.add("on");toast("Se apaga en 30 min 🌙")};
+audio.addEventListener("play",()=>{startAt=Date.now();tickPills();vizEnsureAnalyser();vizStart()});
+/* Paso46: ended de #player retirado (las radios no terminan; el motor confirma con onSound46). */
+const __setArt=setArt;
+setArt=function(src,font){__setArt(src,font);if(src&&src!==lastSrc){lastSrc=src;tintFromArt(src)}};
+vizStart();
+
+}
+try{stations=[];$("#count").textContent="Escaneando emisoras…"}catch(e){try{$("#count").textContent="Toca Buscar"}catch(e2){}}
+
+/* ===== Mis gustos (en este teléfono, sincronizables a tu servidor Zapia) ===== */
+let myLikes = store.get("or_mylikes", {}); // ref -> {kind,ref,title,artist,station,url,art,note,day}
+function likeRefForSong(info){ if(!info) return ""; const a=(info.artist||"").trim().toLowerCase(), t=(info.title||"").trim().toLowerCase(); return a&&t ? (a+" — "+t) : ""; }
+function likeRefForStation(st){ return st ? ("radio:"+st.stationuuid) : ""; }
+function saveMyLikes(){ store.set("or_mylikes", myLikes); drawMyLists(); }
+function songLikeFields(note){
+  return {kind:"song", ref:likeRefForSong(songInfo), title:songInfo.title||"", artist:songInfo.artist||"", station:(current&&current.name)||"", url:(current&&(current.url_resolved||current.url))||"", art:songInfo.art||"", note:note||"", day:new Date().toISOString().slice(0,10)};
+}
+function toggleSongLike(){
+  const ref=likeRefForSong(songInfo);
+  if(!ref){ toast("Espera a que se vea el título de la canción 🎵"); return; }
+  if(myLikes[ref] && myLikes[ref].note!=="no-me-gusta"){ delete myLikes[ref]; toast("Canción quitada de tus gustos"); }
+  else{ myLikes[ref]=songLikeFields(""); toast("Canción guardada en Mis gustos ❤️"); }
+  saveMyLikes(); syncLikeButtons();
+}
+function syncLikeButtons(){
+  const refS=likeRefForSong(songInfo);
+  const bS=$("#songFavBtn"); if(bS){ const on=refS&&myLikes[refS]; bS.textContent=on?"❤️":"🤍"; bS.classList.toggle("on",!!on); }
+  const bR=$("#favIconBtn"); if(bR&&current){ const refR=likeRefForStation(current); const on=myLikes[refR]||favs[current.stationuuid]; bR.textContent=on?"❤️":"🤍"; bR.classList.toggle("on",!!on); }
+}
+function drawMyLists(){
+  const box=$("#myLists"); if(!box) return;
+  while(box.firstChild) box.removeChild(box.firstChild);
+  const songs=[],radios=[];
+  Object.keys(myLikes).forEach(ref=>{ const v=myLikes[ref]; (v.kind==="song"?songs:radios).push(v); });
+  const favStations=Object.values(favs||{});
+  const mkRow=(title,sub,btnTxt,btnFn)=>{
+    const row=document.createElement("div"); row.className="linkrow";
+    const code=document.createElement("code"); code.textContent=title+(sub?" · "+sub:""); code.title=title;
+    const btn=document.createElement("button"); btn.type="button"; btn.textContent=btnTxt; btn.onclick=btnFn;
+    row.appendChild(code); row.appendChild(btn); return row;
+  };
+  const h1=document.createElement("h3"); h1.textContent="❤️ Mis canciones ("+songs.length+")"; box.appendChild(h1);
+  if(!songs.length){ const p=document.createElement("p"); p.textContent="Todavía no marcaste ninguna canción. Toca 🤍 en la carátula cuando suene una que te guste."; box.appendChild(p); }
+  songs.forEach(v=>{ const dis=v.note==="no-me-gusta"; box.appendChild(mkRow((dis?"👎 ":"")+(v.artist?v.artist+" — ":"")+(v.title||v.ref), v.station||"", "✕ Quitar", ()=>{ delete myLikes[v.ref]; saveMyLikes(); syncLikeButtons(); })); });
+  const h2=document.createElement("h3"); h2.textContent="📻 Mis emisoras ("+(radios.length+favStations.length)+")"; box.appendChild(h2);
+  if(!radios.length&&!favStations.length){ const p=document.createElement("p"); p.textContent="Sin emisoras marcadas todavía. Toca el corazoncito de una emisora."; box.appendChild(p); }
+  radios.forEach(v=>{ box.appendChild(mkRow(v.title||v.station||v.ref, "", "▶ Escuchar", ()=>{ if(v.url) playStation({name:v.title||v.station||"Emisora", url_resolved:v.url, url:v.url, favicon:v.art||"", codec:"", bitrate:0, country:"", countrycode:""}, -1); })); });
+  favStations.forEach(st=>{ if(radios.some(r=>r.url===(st.url_resolved||st.url))) return; box.appendChild(mkRow(st.name, (st.country||"")+" · ❤️ local", "▶ Escuchar", ()=>playStation(st, stations.indexOf(st)))); });
+}
+
+
+const _sb=$("#songFavBtn"); if(_sb) _sb.onclick=e=>{e.stopPropagation(); toggleSongLike();};
+drawMyLists();
+
+
+/* ===== Menú ⋮ del reproductor y Ajustes (solo por botón) ===== */
+function openSettings(){$("#settingsSheet").classList.add("open");$("#settingsSheet").setAttribute("aria-hidden","false");$("#settingsSheet").scrollTop=0}
+function closeSettings(){$("#settingsSheet").classList.remove("open");$("#settingsSheet").setAttribute("aria-hidden","true")}
+/* Paso48-web: botones del panel de Diagnostico (web) */
+try{ const _dS=$("#diagShareBtn"); if(_dS) _dS.onclick=rbDiagShare; const _dC=$("#diagCopyBtn"); if(_dC) _dC.onclick=()=>{ try{ navigator.clipboard.writeText(rbDiagText()).then(()=>toast("Log copiado — pegalo en el chat 📋")).catch(()=>toast("Toca Compartir log")); }catch(e){ toast("Toca Compartir log"); } }; const _dV=$("#diagView"); if(_dV&&_rbDiag.length) _dV.textContent=_rbDiag.join("\n"); }catch(e){}
+function closeDotsMenu(){$("#dotsMenu").classList.remove("open")}
+const _dotsBtn=$("#dotsBtn"); if(_dotsBtn) _dotsBtn.onclick=e=>{e.stopPropagation();$("#dotsMenu").classList.toggle("open")};
+const _dmS=$("#dmSettings"); if(_dmS) _dmS.onclick=()=>{closeDotsMenu();openSettings()};
+const _dmC=$("#dmClose"); if(_dmC) _dmC.onclick=closeDotsMenu;
+const _dmE=$("#dmEq"); if(_dmE) _dmE.onclick=()=>{closeDotsMenu();openEq()};
+const _dmSong=$("#dmSong"); if(_dmSong) _dmSong.onclick=()=>{closeDotsMenu();const el=document.querySelector('[data-zid="download-panel"]');if(el){openSettings();setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60)}};
+const _dmL=$("#dmLinks"); if(_dmL) _dmL.onclick=()=>{closeDotsMenu();const el=document.querySelector('[data-zid="links-panel"]');if(el){openSettings();setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),60)}};
+const _cs=$("#closeSettings"); if(_cs) _cs.onclick=closeSettings;
+document.addEventListener("click",e=>{const m=$("#dotsMenu");if(m&&m.classList.contains("open")&&!e.target.closest("#dotsMenu")&&!e.target.closest("#dotsBtn"))closeDotsMenu()});
+
+buildGenres();loadCountries().then(load);updateDownloadLinks();setTimeout(()=>{try{if(!document.querySelector(".st")&&!shownOnlyFavs)load()}catch(e){}},4000);
+</script>
+</body>
+</html>

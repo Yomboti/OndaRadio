@@ -1,0 +1,87 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ondaradio.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ondaradio.app'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            // Paso59: clave release ESTABLE (mismo .jks en cada instalacion) para actualizar
+            // sin desinstalar. Las credenciales llegan por variables de entorno del CI
+            // (KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD); si faltan, no firma.
+            def ksFile = System.getenv("KEYSTORE_FILE")
+            if (ksFile) {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-session:1.4.1'
+    implementation 'androidx.media:media:1.7.0' /* Paso68b: MediaStyle (notificacion tipo Poweramp) */
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.register('verifyDiagnosticsIntegration') {
+    doLast {
+        def required = [
+            'src/main/java/com/ondaradio/app/CrashDiagnostics.java': 'class CrashDiagnostics',
+            'src/main/java/com/ondaradio/app/OndaRadioApplication.java': 'CrashDiagnostics.initialize',
+            'src/main/java/com/ondaradio/app/SettingsActivity.java': 'Compartir log',
+            'src/main/AndroidManifest.xml': 'androidx.core.content.FileProvider',
+            'src/main/res/xml/file_paths.xml': 'diagnostic_exports',
+            'src/main/java/com/ondaradio/app/MainActivity.java': 'SettingsActivity.class'
+        ]
+        required.each { path, marker ->
+            def source = file(path)
+            if (!source.isFile() || !source.getText('UTF-8').contains(marker)) {
+                throw new GradleException("Diagnóstico obligatorio ausente o incompleto: ${path}")
+            }
+        }
+        def manifest = file('src/main/AndroidManifest.xml').getText('UTF-8')
+        if (!manifest.contains('android:name=".OndaRadioApplication"') ||
+                !manifest.contains('android:resource="@xml/file_paths"')) {
+            throw new GradleException('La integración de diagnóstico no está registrada en el Manifest')
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(tasks.named('verifyDiagnosticsIntegration'))
+}
+
