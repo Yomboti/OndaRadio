@@ -1,4 +1,4 @@
-name: Build Paso92 Poweramp+Radio bundle (one-time)
+name: Build Paso93 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -40,14 +40,14 @@ jobs:
           t=t.replace(' android:requiredSplitTypes="base__abi"','',1)
           # Paso86: identidad visible OndaRadio (sin tocar codigo/clases/authorities internas)
           t=t.replace('android:permission="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:permission="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
-          # Paso92: androidx construye el permiso del receptor dinamico desde el paquete runtime
+          # Paso93: androidx construye el permiso del receptor dinamico desde el paquete runtime
           # (com.ondaradio.poweramp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION); el manifiesto solo traia el viejo
           # com.maxmpz... -> RuntimeException en PlayerServiceCore.o (hilo 'player service thread', log 07:12/07:13).
           _old_dyn='com.maxmpz.audioplayer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           _new_dyn='com.ondaradio.poweramp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           _n_dyn=t.count(_old_dyn)
           t=t.replace(_old_dyn,_new_dyn)
-          print('DIAG92 dynamic receiver permiso: antes viejo=',_n_dyn,'despues nuevo=',t.count(_new_dyn),'viejo queda=',t.count(_old_dyn))
+          print('DIAG93 dynamic receiver permiso: antes viejo=',_n_dyn,'despues nuevo=',t.count(_new_dyn),'viejo queda=',t.count(_old_dyn))
           for meta in ['com.android.vending.splits.required','com.android.stamp.source','com.android.stamp.type','com.android.vending.splits','com.android.vending.derived.apk.id']:
               t=re.sub(r'<meta-data android:name="'+re.escape(meta)+r'"[^>]*/>','',t)
           # Nombre visible en launcher: label literal en application y actividades/alias del icono principal
@@ -57,16 +57,16 @@ jobs:
               t=t.replace('android:label="@7F0800CA" android:icon=', 'android:label="OndaRadio" android:icon=',1) if act.endswith('MainActivity') else t
           t=t.replace('android:label="@7F0800CA"','android:label="OndaRadio"')
           print('identidad82: vending fuera=', 'com.android.vending.splits.required' not in t, '| label OndaRadio=', t.count('android:label="OndaRadio"'))
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000014"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso92"',t,count=1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000015"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso93"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
-              # Paso92: la radio es la pantalla de entrada (icono del launcher). MainActivity conserva MUSIC_PLAYER
+              # Paso93: la radio es la pantalla de entrada (icono del launcher). MainActivity conserva MUSIC_PLAYER
               # y el resto de filtros; solo pierde la categoria LAUNCHER para que no salgan dos iconos. Los alias
               # rounded_* estan disabled y no se tocan. Desde el escaner hay un boton a StartupActivity de Poweramp.
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
               t=t.replace('</application>', act+'</application>',1)
               t=t.replace('<category android:name="android.intent.category.LAUNCHER"/>','',1)
-              print('DIAG92 launcher: RadioScannerActivity MAIN/LAUNCHER=', 'RadioScannerActivity' in t and 'android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>' in t)
+              print('DIAG93 launcher: RadioScannerActivity MAIN/LAUNCHER=', 'RadioScannerActivity' in t and 'android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>' in t)
           if 'com.ondaradio.radio.GuardDiagProvider' not in t:
               prov='<provider android:authorities="com.ondaradio.poweramp.guarddiag" android:exported="false" android:name="com.ondaradio.radio.GuardDiagProvider"/>'
               t=t.replace('</application>', prov+'</application>',1)
@@ -78,14 +78,14 @@ jobs:
           import os
           yp='dec/apktool.yml'
           y=open(yp,encoding='utf-8').read()
-          y2=re.sub(r"versionCode:.*", "versionCode: '2000014'", y)
-          y2=re.sub(r"versionName:.*", "versionName: 'paso92'", y2)
+          y2=re.sub(r"versionCode:.*", "versionCode: '2000015'", y)
+          y2=re.sub(r"versionName:.*", "versionName: 'paso93'", y2)
           if y2==y:
-              print('::error::DIAG92 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
-              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000014'\napkFileName:",1)
-              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso92'\napkFileName:",1)
+              print('::error::DIAG93 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
+              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000015'\napkFileName:",1)
+              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso93'\napkFileName:",1)
           open(yp,'w',encoding='utf-8').write(y2)
-          print('DIAG92 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
+          print('DIAG93 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
           PY
           rm -rf dec/res/values-sw320dp-h659dp-long-highdr-widecg-port-v26
       - name: Rebuild base APK
@@ -97,11 +97,11 @@ jobs:
           import zipfile
           z=zipfile.ZipFile('rebuilt.apk')
           man=z.read('AndroidManifest.xml')
-          # buscar versionCode: apktool escribe el entero en el binario; verificar presencia del string versionName paso92 y que 2000014 aparece como entero LE
+          # buscar versionCode: apktool escribe el entero en el binario; verificar presencia del string versionName paso93 y que 2000015 aparece como entero LE
           import struct
-          has_name=b'p\x00a\x00s\x00o\x008\x007' in man or b'paso92' in man
-          has_code=struct.pack('<I',2000014) in man
-          print('DIAG87 rebuilt manifest: versionName paso92?', has_name, '| versionCode 2000014 presente?', has_code)
+          has_name=b'p\x00a\x00s\x00o\x008\x007' in man or b'paso93' in man
+          has_code=struct.pack('<I',2000015) in man
+          print('DIAG87 rebuilt manifest: versionName paso93?', has_name, '| versionCode 2000015 presente?', has_code)
           PYEOF
       - name: Merge dex radio into rebuilt base (zip quirurgico)
         run: |
@@ -119,6 +119,14 @@ jobs:
           _frag=bytes.fromhex('820265a00302010202145aa30724c8c62942518a25cdf518ab272ec141a8300d06092a864886f70d01010b0500304d311a301806035504030c114f6e6461526164696f2052656c6561736531223020060355040a0c19596f7362616e69732042')
           assert len(_frag)==96
           _dex[_base+8:_base+8+96]=_frag
+          # Paso93: los uniq_name de plugins/subsistemas llevan prefijo '<paquete>/' (p.ej. com.maxmpz.audioplayer/output.osl).
+          # El .so los registra en runtime con el paquete guardado (ahora com.ondaradio.poweramp): el Java con el literal
+          # viejo no encuentra el default -> RuntimeException 'no/bad default output plugin=' en il0.l (log 07:36).
+          # Parche SOLO de datos del pool UTF-8: 'com.maxmpz.audioplayer/' -> 'com.ondaradio.poweramp/' (22=22, mismo tamano).
+          # No toca clases (com.maxmpz.audioplayer. con punto ni com/maxmpz/audioplayer con slashes).
+          _nb=bytes(_dex); _n_pre=_nb.count(b'com.maxmpz.audioplayer/')
+          _dex=bytearray(_nb.replace(b'com.maxmpz.audioplayer/', b'com.ondaradio.poweramp/'))
+          print('DIAG93 dex prefijo plugins: sustituidos=', _n_pre, 'quedan viejos=', bytes(_dex).count(b'com.maxmpz.audioplayer/'), 'nuevos=', bytes(_dex).count(b'com.ondaradio.poweramp/'))
           # Paso86: recalcular firma SHA1 y checksum Adler32 del dex (Android rechaza dex con checksum viejo)
           import hashlib, zlib as _zl, struct as _st
           _dex[12:32]=hashlib.sha1(bytes(_dex[32:])).digest()
@@ -132,13 +140,13 @@ jobs:
               if _n.startswith('lib/'):
                   _d=zs.read(_n)
                   if _n.endswith('libpowerampcore.so'):
-                      # Paso92: parche same-length del nombre de paquete en la libreria (1 ocurrencia):
+                      # Paso93: parche same-length del nombre de paquete en la libreria (1 ocurrencia):
                       # con el paquete viejo embebido, JNI_OnLoad devuelve JNI_ERR (registro de decoders/milk valida prefijo);
                       # con el nuevo (Paso85) JNI_OnLoad pasaba. Solo cambia ese string, nada mas.
                       _before=_d.count(b'com.maxmpz.audioplayer')
                       _d=_d.replace(b'com.maxmpz.audioplayer', b'com.ondaradio.poweramp')
-                      print('DIAG92 so paquete: ocurrencias antes=', _before, 'despues viejo=', _d.count(b'com.maxmpz.audioplayer'), 'nuevo=', _d.count(b'com.ondaradio.poweramp'), 'mismo tamano=', len(_d)==len(zs.read(_n)))
-                      # Paso92: atexpoutput_init (0x2f3fd8) devuelve -1 en este telefono (AudioEffect experimental
+                      print('DIAG93 so paquete: ocurrencias antes=', _before, 'despues viejo=', _d.count(b'com.maxmpz.audioplayer'), 'nuevo=', _d.count(b'com.ondaradio.poweramp'), 'mismo tamano=', len(_d)==len(zs.read(_n)))
+                      # Paso93: atexpoutput_init (0x2f3fd8) devuelve -1 en este telefono (AudioEffect experimental
                       # no disponible) y eso aborta TODO JNI_OnLoad (linea 214): sin registro de Milk, sin servicio,
                       # EQ vacio. Se hacen tolerantes sus 3 caminos de error (saltan al 'return 0' existente 0x2f4098
                       # o continuan en 0x2f4020): el output experimental es opcional; el estandar sigue intacto.
@@ -147,7 +155,7 @@ jobs:
                       for _off,_ins in [(0x2f3ff8,0x1400000a),(0x2f403c,0x14000017),(0x2f4050,0x14000012)]:
                           _st.pack_into('<I', _d, _off, _ins)
                       _d=bytes(_d)
-                      print('DIAG92 so atexp parche:', [hex(_st.unpack_from('<I',_d,_o)[0]) for _o in (0x2f3ff8,0x2f403c,0x2f4050)], 'tamano=', len(_d))
+                      print('DIAG93 so atexp parche:', [hex(_st.unpack_from('<I',_d,_o)[0]) for _o in (0x2f3ff8,0x2f403c,0x2f4050)], 'tamano=', len(_d))
                   split_libs[_n]=_d
           out=zipfile.ZipFile('merged.apk','w')
           for n,d in split_libs.items():  # Paso86: .so SIN parchear (el parche rompia el registro JNI de Milk)
@@ -180,15 +188,15 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
           $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG86 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso92-final.apk aligned.apk; ec=$?
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso93-final.apk aligned.apk; ec=$?
           echo "::error::DIAG86 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso92-final.apk | head -15
-          $BT/aapt2 dump badging paso92-final.apk | grep -E "^package:|application-label:|application:" | head -5
+          $BT/apksigner verify --verbose paso93-final.apk | head -15
+          $BT/aapt2 dump badging paso93-final.apk | grep -E "^package:|application-label:|application:" | head -5
           exit $ec
       - name: Publish Release paso86
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso92
-          name: OndaRadio Paso92 (base Poweramp + radio, bundle)
-          body: "Paso92: Paso91 (tolerancia atexpoutput_init en la .so: ya no aborta JNI_OnLoad) + declarar el permiso DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION con el paquete nuevo en <permission> y <uses-permission>. El codigo lo construye desde getPackageName(); con el nombre viejo del manifiesto, PlayerServiceCore lanzaba RuntimeException en el hilo player service thread (log GuardDiag 07:12/07:13) y el servicio de audio nunca arrancaba: EQ vacio y sin radios. versionCode real 2000014. Pendiente: prueba fisica (abrir en la radio, reproducir, EQ con bandas, boton a Poweramp)."
-          files: paso92-final.apk
+          tag_name: paso93
+          name: OndaRadio Paso93 (base Poweramp + radio, bundle)
+          body: "Paso93: Paso92 + parche de datos en classes.dex: los 15 literales uniq_name con prefijo com.maxmpz.audioplayer/ (output.osl, output.at, output.cc, plugin.dspi, decoders...) pasan a com.ondaradio.poweramp/. El .so registra esos plugins en runtime con el paquete guardado (nuevo); el Java buscaba el default output.osl con el prefijo viejo, no lo encontraba y lanzaba RuntimeException no/bad default output plugin=null en il0.l (log del usuario 07:36). El header SHA1/Adler32 del dex se recalcula tras el parche (como Paso85). versionCode real 2000015. Pendiente: prueba fisica (abrir, reproducir una emisora, EQ con bandas). "
+          files: paso93-final.apk
