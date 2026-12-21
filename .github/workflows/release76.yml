@@ -1,0 +1,15 @@
+name: Publish Paso76 APK (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach APK to existing Release paso76
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: paso76
+          files: paso76-app.apk
