@@ -37,6 +37,10 @@ public class GuardDiagProvider extends ContentProvider {
                 e.printStackTrace(new PrintWriter(sw));
                 append(logFile, "FATAL thread=" + t.getName() + "\n" + stamp() + "\n" + sw.toString());
             } catch (Exception ignored) {}
+            // Paso90: un hilo accesorio de Milk (visualizador) no debe tumbar el proceso:
+            // se registra el fallo y muere solo el hilo; la app sigue usable.
+            String tn = t.getName();
+            if (tn != null && tn.toLowerCase(Locale.ROOT).contains("milk")) return;
             if (prev != null) prev.uncaughtException(t, e);
         });
         append(logFile, "==== GuardDiag inicio " + stamp() + " uid=" + android.os.Process.myUid() + " ====");
@@ -75,7 +79,8 @@ public class GuardDiagProvider extends ContentProvider {
                 if (low.contains("ondaradio") || low.contains("poweramp") || low.contains("maxmpz")
                         || low.contains("fatal") || low.contains("androidruntime") || low.contains("theme")
                         || low.contains("layout-sw2dp") || low.contains("exception") || low.contains("error")
-                        || low.contains("killing process")) {
+                        || low.contains("killing process") || low.contains("findclass")
+                        || low.contains("failed") || low.contains("nativeloader") || low.contains("jni")) {
                     sb.append(line).append("\n"); n++;
                 }
             }
