@@ -2,7 +2,7 @@ name: Build Paso77 radio module (dex)
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -50,6 +50,17 @@ jobs:
           echo "::error::DIAG77 d8 exit=$ec"
           ls -la $GITHUB_WORKSPACE/out-dex/
           exit $ec
+      - name: Commit dex to branch paso77dex
+        run: |
+          set +e
+          git config user.email "ci@ondaradio.local"
+          git config user.name "Paso77 CI"
+          git checkout -B paso77dex
+          mkdir -p dexout && cp out-dex/classes.dex dexout/classes.dex
+          git add dexout/classes.dex
+          git commit -m "Paso77: classes.dex del modulo radio" || echo "::error::DIAG77 nada que commitear"
+          git push origin paso77dex
+          echo "::error::DIAG77 dex publicado en paso77dex"
       - name: Upload dex artifact
         uses: actions/upload-artifact@v4
         with:
