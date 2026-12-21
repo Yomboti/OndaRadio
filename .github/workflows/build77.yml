@@ -27,7 +27,10 @@ jobs:
           /tmp/gradle-8.7/bin/gradle --version
       - name: Build AAR
         run: |
-          $GRADLE :app:assembleRelease --stacktrace
+          $GRADLE :app:assembleRelease --stacktrace > /tmp/build.txt 2>&1; ec=$?
+          grep -m 12 -E "error:|FAILED|What went wrong|Could not|e: " /tmp/build.txt | sed 's/^/::error::DIAG77 /'
+          echo "::error::DIAG77 exit=$ec"
+          exit $ec
       - name: Extract dex
         run: |
           mkdir -p out-dex
