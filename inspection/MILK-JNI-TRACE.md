@@ -77,3 +77,22 @@ The experimental diagnostic provider now records, on fatal exit:
 
 This is passive process-local evidence. It does not attempt to invoke Milk native methods, alter class loading, or suppress the original exception. A successful CI build still requires physical execution on the Xiaomi to validate the runtime observations.
 
+## BaseApplication load sequence and swallowed native-load failure
+
+The expanded artifact from workflow run `50837070149` now includes the original `BaseApplication.smali` and its exact initialization sequence:
+
+1. It creates the shared native-library loader.
+2. It loads `ffmpeg_neon`.
+3. It conditionally performs the EGL API query.
+4. It loads `powerampcore`.
+5. The surrounding `catchall` logs `SoLoader: Failed to load native lib`, sets an internal initialization state to `-1`, and then continues through the remaining application initialization path.
+
+This is a significant diagnostic lead. A native-load or `JNI_OnLoad` failure can be caught by Poweramp during startup, while later Milk code still reaches `MilkLoader.native_create`; that would produce the fatal error seen in the user's log. The current log does not contain the earlier SoLoader exception, so this sequence is plausible but not yet proven to be the actual runtime path.
+
+The diagnostic provider was therefore extended to record the mapped native-library paths at the first Activity creation, after Application initialization, as well as on fatal exit. Interpretation:
+
+- `not_mapped` for `libpowerampcore.so` after Activity creation strongly supports an earlier native-load failure.
+- A mapped `libpowerampcore.so` alongside the missing native method shifts attention toward JNI registration/class-loader mismatch or an incomplete initialization path.
+
+This check does not claim that a mapped library necessarily completed `JNI_OnLoad`; it only distinguishes whether the process has the library mapped at the observation point.
+
