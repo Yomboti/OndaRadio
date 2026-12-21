@@ -50,3 +50,42 @@ jobs:
           path: inspection/
           if-no-files-found: error
           retention-days: 7
+      - name: Inspect original MilkLoader declaration and native linkage
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/milk-smali /tmp/milk-libs inspection/milk-jni
+          mvn -q dependency:get -Dartifact=org.smali:baksmali:2.5.2
+          BAKSMALI_CP="$(find "$HOME/.m2/repository" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')"
+          unzip -p paso77-base.apk classes.dex > /tmp/original-classes.dex
+          java -cp "$BAKSMALI_CP" org.jf.baksmali.Main disassemble /tmp/original-classes.dex -o /tmp/milk-smali
+          TARGET=/tmp/milk-smali/com/maxmpz/milk/MilkLoader.smali
+          test -s "$TARGET"
+          cp "$TARGET" inspection/milk-jni/MilkLoader.smali
+          grep -n -A8 -B4 -E 'native_create|native_release|\\.method.*native' "$TARGET" > inspection/milk-jni/native-methods.txt || true
+          unzip -l paso77-base.apk > inspection/milk-jni/base-files.txt
+          unzip -l paso77-split.apk > inspection/milk-jni/split-files.txt
+          unzip -j paso77-split.apk 'lib/arm64-v8a/*.so' -d /tmp/milk-libs
+          for f in /tmp/milk-libs/*.so; do
+            {
+              echo "===== $(basename "$f") ====="
+              readelf -Ws "$f" | grep -E 'JNI_OnLoad|MilkLoader|native_create|RegisterNatives' || true
+              strings -a "$f" | grep -i -E 'MilkLoader|native_create|native_release|milk' | head -250 || true
+            } >> inspection/milk-jni/native-inspection.txt
+          done
+          {
+            echo "=== MilkLoader declaration ==="
+            cat inspection/milk-jni/native-methods.txt
+            echo "=== Native library inspection ==="
+            cat inspection/milk-jni/native-inspection.txt
+            echo "=== Base native libraries ==="
+            grep -E 'lib/arm64-v8a/.*\\.so' inspection/milk-jni/base-files.txt || true
+            echo "=== Split native libraries ==="
+            grep -E 'lib/arm64-v8a/.*\\.so' inspection/milk-jni/split-files.txt || true
+          } > inspection/milk-jni/REPORT.txt
+      - name: Upload Milk JNI inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-milk-jni-inspection
+          path: inspection/milk-jni/
+          if-no-files-found: error
+          retention-days: 7
