@@ -1,0 +1,9 @@
+plugins { id 'com.android.library' }
+android {
+    namespace 'com.ondaradio.radio'
+    compileSdk 35
+    defaultConfig { minSdk 21; targetSdk 35 }
+}
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}
