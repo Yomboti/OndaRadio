@@ -124,7 +124,7 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
                 out.flush();
                 out.getFD().sync();
             } catch (Throwable ignored) { }
-            appendPublic((timestamp() + " | FATAL | " + detail + "\\n")
+            appendPublic((timestamp() + " | FATAL | " + detail + "\n")
                     .getBytes(StandardCharsets.UTF_8));
         }
     }
