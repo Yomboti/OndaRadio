@@ -55,3 +55,25 @@ The original-package build is isolated on this branch and is not a release. CI h
 - Test the original-package experiment on the target device only after confirming package-install implications.
 - Compare startup, playback, Milk visualizer, equalizer, library, and services separately.
 - Do not publish or merge into `poweramp-clean` until physical validation succeeds.
+
+## Newly confirmed native-library loading path (2026-12-21)
+
+The expanded inspection artifact from workflow run `50835501789` identifies the Java-side load call sites:
+
+- `com.maxmpz.app.base.BaseApplication` calls the shared native-library loader first with `ffmpeg_neon`, then with `powerampcore`.
+- The shared loader first calls `System.loadLibrary(name)`.
+- If that throws `UnsatisfiedLinkError`, it attempts to locate/extract the library and calls `System.load(absolutePath)`.
+- Both routes are standard Android native-library load APIs and should invoke `JNI_OnLoad` when the library is first loaded by that class loader.
+
+This confirms the intended load order and fallback path. It does **not** prove which route succeeded on the affected phone, whether `JNI_OnLoad` completed, or which class loader owns the `MilkLoader` class used by the failing thread.
+
+### Next diagnostic improvement
+
+The experimental diagnostic provider now records, on fatal exit:
+
+- the application class loader observed at startup;
+- the failing thread's context class loader;
+- matching `/proc/self/maps` entries for `libpowerampcore.so` and `libffmpeg_neon.so` (or `not_mapped`).
+
+This is passive process-local evidence. It does not attempt to invoke Milk native methods, alter class loading, or suppress the original exception. A successful CI build still requires physical execution on the Xiaomi to validate the runtime observations.
+
