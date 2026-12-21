@@ -27,6 +27,10 @@ jobs:
           test -s "$TARGET"
           mkdir -p inspection
           cp "$TARGET" inspection/GuardDiagProvider.smali
+          for nested in /tmp/paso91-smali/com/ondaradio/radio/GuardDiagProvider\$*.smali; do
+            test -s "$nested"
+            cp "$nested" inspection/
+          done
           grep -R -n -E 'ondaradio-log|diagnostic|\.txt|\.log|FileOutputStream|openFileOutput|Environment|filesDir|externalFilesDir|Log\.' /tmp/paso91-smali/com/ondaradio/radio > inspection/provider-references.txt || true
           grep -n -E '^\.class|^\.super|^\.implements|^\.field|^\.method|^    invoke-|^    const-string|^    move-result|^    return' "$TARGET" > inspection/provider-method-map.txt || true
           {
