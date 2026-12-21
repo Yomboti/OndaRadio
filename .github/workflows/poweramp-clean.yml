@@ -37,10 +37,10 @@ jobs:
           import re
           p='clean-dec/AndroidManifest.xml'
           t=open(p,encoding='utf-8').read()
-          app=re.search(r'<application\\b[^>]*>',t,re.S)
+          app=re.search(r'<application\b[^>]*>',t,re.S)
           app_tag=app.group(0) if app else ''
           name=re.search(r'android:name="([^"]+)"',app_tag)
-          launcher_count=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\\s*/>',t))
+          launcher_count=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\s*/>',t))
           print('ORIGINAL package=',re.search(r'package="([^"]+)"',t).group(1))
           print('ORIGINAL application class=',name.group(1) if name else '(framework default)')
           print('ORIGINAL launcher category count=',launcher_count)
@@ -57,10 +57,10 @@ jobs:
           new='com.ondaradio.poweramp'
           assert 'package="'+old+'"' in t, 'Unexpected original package in manifest'
           t=t.replace('package="'+old+'"','package="'+new+'"',1)
-          t=re.sub(r'\\s+android:sharedUserId="[^"]*"','',t,count=1)
-          t=re.sub(r'\\s+android:sharedUserMaxSdkVersion="[^"]*"','',t,count=1)
-          t=re.sub(r'\\s+android:requiredSplitTypes="[^"]*"','',t,count=1)
-          t=re.sub(r'<meta-data\\s+android:name="(?:com\\.android\\.vending\\.splits\\.required|com\\.android\\.stamp\\.source|com\\.android\\.stamp\\.type|com\\.android\\.vending\\.splits|com\\.android\\.vending\\.derived\\.apk\\.id)"[^>]*/>','',t)
+          t=re.sub(r'\s+android:sharedUserId="[^"]*"','',t,count=1)
+          t=re.sub(r'\s+android:sharedUserMaxSdkVersion="[^"]*"','',t,count=1)
+          t=re.sub(r'\s+android:requiredSplitTypes="[^"]*"','',t,count=1)
+          t=re.sub(r'<meta-data\s+android:name="(?:com\.android\.vending\.splits\.required|com\.android\.stamp\.source|com\.android\.stamp\.type|com\.android\.vending\.splits|com\.android\.vending\.derived\.apk\.id)"[^>]*/>','',t)
           t=t.replace(old+'.permission.ACCESS_MILK_PRESETS',new+'.permission.ACCESS_MILK_PRESETS')
           old_dyn=old+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           new_dyn=new+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
@@ -69,7 +69,7 @@ jobs:
               permission='<permission android:name="'+new_dyn+'" android:protectionLevel="signature"/>'
               uses='<uses-permission android:name="'+new_dyn+'"/>'
               t=t.replace('</manifest>',permission+uses+'</manifest>',1)
-          app_match=re.search(r'<application\\b[^>]*>',t,re.S)
+          app_match=re.search(r'<application\b[^>]*>',t,re.S)
           assert app_match, 'Application tag missing'
           app_tag=app_match.group(0)
           assert 'com.maxmpz.audioplayer.Application' in app_tag, 'Original Poweramp Application class was unexpectedly changed'
@@ -77,7 +77,7 @@ jobs:
           if app_tag2==app_tag and 'android:label=' not in app_tag:
               app_tag2=app_tag[:-1]+' android:label="OndaRadio">'
           t=t[:app_match.start()]+app_tag2+t[app_match.end():]
-          t=re.sub(r'<category android:name="android.intent.category.LAUNCHER"\\s*/>','',t)
+          t=re.sub(r'<category android:name="android.intent.category.LAUNCHER"\s*/>','',t)
           t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000020"',t,count=1)
           t=re.sub(r'android:versionName="[^"]*"','android:versionName="clean01"',t,count=1)
           activity='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
@@ -85,7 +85,7 @@ jobs:
           assert 'com.ondaradio.radio.RadioScannerActivity' not in t
           t=t.replace('</application>',activity+provider+'</application>',1)
           open(p,'w',encoding='utf-8').write(t)
-          launchers=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\\s*/>',t))
+          launchers=len(re.findall(r'<category android:name="android.intent.category.LAUNCHER"\s*/>',t))
           assert launchers==1, 'Expected exactly one launcher category, got '+str(launchers)
           assert 'com.maxmpz.audioplayer.Application' in t
           assert 'com.ondaradio.radio.RadioScannerActivity' in t
