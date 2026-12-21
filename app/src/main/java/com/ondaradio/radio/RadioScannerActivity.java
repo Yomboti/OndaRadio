@@ -65,6 +65,23 @@ public class RadioScannerActivity extends Activity {
         sub.setTextColor(Color.rgb(170, 165, 200));
         sub.setTextSize(12);
         root.addView(sub);
+        // Paso91: boton para volver al reproductor/ecualizador de Poweramp (la actividad principal sigue intacta).
+        android.widget.Button backBtn = new android.widget.Button(this);
+        backBtn.setText("\u25B6 Reproductor y ecualizador (Poweramp)");
+        backBtn.setTextColor(Color.WHITE);
+        backBtn.setTextSize(14);
+        backBtn.setBackgroundColor(Color.rgb(38, 34, 64));
+        backBtn.setOnClickListener(v -> {
+            try {
+                android.content.Intent i = new android.content.Intent();
+                i.setClassName(getPackageName(), "com.maxmpz.audioplayer.StartupActivity");
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, "No se pudo abrir Poweramp", android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        root.addView(backBtn);
 
         EditText search = new EditText(this);
         search.setHint("Buscar emisora\u2026");
