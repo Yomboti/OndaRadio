@@ -29,7 +29,8 @@ jobs:
         run: |
           set +e
           $GRADLE :app:assembleRelease --stacktrace > /tmp/build.txt 2>&1; ec=$?
-          grep -m 12 -E "error:|FAILED|What went wrong|Could not|e: " /tmp/build.txt | sed 's/^/::error::DIAG77 /' || true
+          grep -A 6 -m 3 "What went wrong" /tmp/build.txt | sed 's/^/::error::DIAG77 /' || true
+          grep -m 12 -E "error:|FAILED|Could not|e: |not found|Failed to" /tmp/build.txt | sed 's/^/::error::DIAG77 /' || true
           echo "::error::DIAG77 exit=$ec"
           tail -30 /tmp/build.txt
           exit $ec
