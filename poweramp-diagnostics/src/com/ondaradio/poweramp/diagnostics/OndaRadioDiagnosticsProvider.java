@@ -19,6 +19,8 @@ import android.content.res.Configuration;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +39,7 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
     private static File logFile;
     private static Uri publicLogUri;
     private static Thread.UncaughtExceptionHandler previousHandler;
+    private static String appClassLoaderAtStart = "unknown";
 
     @Override public boolean onCreate() {
         try {
@@ -45,6 +48,8 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             if (!dir.exists() && !dir.mkdirs()) return true;
             logFile = new File(dir, "OndaRadio_diagnostico.txt");
             preparePublicLog();
+            try { appClassLoaderAtStart = String.valueOf(getContext().getApplicationContext().getClassLoader()); }
+            catch (Throwable ignored) { }
             registerLifecycleCallbacks();
             previousHandler = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
@@ -66,7 +71,9 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             });
             append("START", "package=" + getContext().getPackageName()
                     + " appClass=" + getContext().getApplicationContext().getClass().getName()
-                    + " classLoader=" + getContext().getClassLoader()
+                    + " providerClassLoader=" + getContext().getClassLoader()
+                    + " appClassLoader=" + appClassLoaderAtStart
+                    + " threadContextClassLoader=" + Thread.currentThread().getContextClassLoader()
                     + " model=" + Build.MODEL + " sdk=" + Build.VERSION.SDK_INT
                     + " pid=" + Process.myPid());
             recordPreviousExits();
@@ -174,7 +181,13 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
         if (target == null) return;
         StringWriter sw = new StringWriter();
         if (error != null) error.printStackTrace(new PrintWriter(sw));
+        String threadLoader = "unknown";
+        try { if (thread != null) threadLoader = String.valueOf(thread.getContextClassLoader()); }
+        catch (Throwable ignored) { threadLoader = "unavailable"; }
         String detail = "thread=" + (thread == null ? "unknown" : thread.getName())
+                + " appClassLoader=" + appClassLoaderAtStart
+                + " threadContextClassLoader=" + threadLoader
+                + " nativeLibraryMappings=" + nativeLibraryMappings()
                 + "\n" + sw;
         synchronized (LOCK) {
             try (FileOutputStream out = new FileOutputStream(target, true)) {
@@ -186,6 +199,22 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
             // Do not perform MediaStore I/O on the fatal path. The private
             // file is synchronously flushed before delegating to Android.
         }
+    }
+
+    private static String nativeLibraryMappings() {
+        StringBuilder result = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/maps"))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.contains("libpowerampcore.so") || line.contains("libffmpeg_neon.so")) {
+                    if (result.length() > 0) result.append(" ; ");
+                    result.append(line.trim());
+                }
+            }
+        } catch (Throwable error) {
+            return "unavailable:" + error.getClass().getSimpleName();
+        }
+        return result.length() == 0 ? "not_mapped" : result.toString();
     }
 
     private static void appendPublic(byte[] bytes) {
