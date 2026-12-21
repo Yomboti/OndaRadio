@@ -306,8 +306,10 @@ public class EqualizerActivity extends Activity {
             box.addView(row);
         }
 
+        android.widget.ScrollView scroll72 = new android.widget.ScrollView(this);
+        scroll72.addView(box);
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-                .setView(new android.widget.ScrollView(this) {{ addView(box); }})
+                .setView(scroll72)
                 .create();
         holder[0] = dlg;
         dlg.show();
