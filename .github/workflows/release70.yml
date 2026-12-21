@@ -1,4 +1,4 @@
-name: Publish Paso74 APK (one-time)
+name: Publish Paso75 APK (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -41,7 +41,7 @@ jobs:
       - name: Publish GitHub Release paso70
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso74
-          name: OndaRadio Paso 74
-          body: "APK Paso 74 (todo Poweramp: EQ completo, reproductor, mini, notificacion y barra inferior). Instalar encima de la anterior, misma firma."
+          tag_name: paso75
+          name: OndaRadio Paso 75 (app aparte Poweramp)
+          body: "APK Paso 75: app aparte con base Poweramp. Biblioteca reemplazada por el escaner de radio. Mismos 26 paises, solo musica. Se instala junto a la principal."
           files: onda-radio-android/app/build/outputs/apk/release/*.apk
