@@ -56,37 +56,37 @@ public class EqualizerActivity extends Activity {
         root.setPadding(dp(16), dp(12), dp(16), dp(18));
         root.setBackgroundColor(Color.BLACK); /* Paso72 */
 
+        /* Paso73: tira superior estilo primera foto (tres zonas). */
+        LinearLayout tabsTop = new LinearLayout(this);
+        tabsTop.setOrientation(LinearLayout.HORIZONTAL);
+        tabsTop.setBackground(roundRectBg(Color.rgb(24, 24, 24)));
+        tabsTop.setPadding(dp(6), dp(6), dp(6), dp(6));
+        TextView tabEcu = topTab("🎚", "Ecu");
+        tabEcu.setOnClickListener(v -> finish());
+        TextView tabTono = topTab("◉", "Tono");
+        tabTono.setOnClickListener(v -> Toast.makeText(this, "Tono abre sus ajustes arriba de las bandas en esta pantalla.", Toast.LENGTH_SHORT).show());
+        TextView tabLim = topTab("(o)", "Límite");
+        tabLim.setOnClickListener(v -> Toast.makeText(this, "Límite: el Preamp evita que sature al subir.", Toast.LENGTH_SHORT).show());
+        tabsTop.addView(tabEcu, new LinearLayout.LayoutParams(0, -2, 1f));
+        tabsTop.addView(tabTono, new LinearLayout.LayoutParams(0, -2, 1f));
+        tabsTop.addView(tabLim, new LinearLayout.LayoutParams(0, -2, 1f));
+        tabsTop.addView(topTab("‹", "Atrás"), new LinearLayout.LayoutParams(dp(64), -2));
+        root.addView(tabsTop);
+
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackground(roundRectBg(Color.rgb(26, 25, 23)));
-        header.setPadding(dp(10), dp(8), dp(10), dp(8));
-        Button back = button("‹");
-        back.setTextSize(28);
-        back.setOnClickListener(v -> finish());
-        header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        TextView title = text("Ecualizador", 22, true);
+        TextView title = text("Ecualizador", 20, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1f);
-        titleLp.leftMargin = dp(8);
         header.addView(title, titleLp);
-        root.addView(header, new LinearLayout.LayoutParams(-1, -2));
-
         enabledSwitch = new Switch(this);
-        enabledSwitch.setText("Ecualizador activo");
-        enabledSwitch.setTextColor(Color.WHITE);
         enabledSwitch.setChecked(enabled);
         enabledSwitch.setEnabled(Build.VERSION.SDK_INT >= 28);
         enabledSwitch.setOnCheckedChangeListener((v, checked) -> sendSettings(checked));
-        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(-1, -2);
-        swLp.topMargin = dp(12);
-        root.addView(enabledSwitch, swLp);
-
-        TextView info = text(Build.VERSION.SDK_INT >= 28
-                ? "10 bandas · procesamiento de audio Android"
-                : "El ecualizador de 10 bandas requiere Android 9 o superior.", 12, false);
+        header.addView(enabledSwitch);
+        root.addView(header);
+        TextView info = text("Ecualizador activo · 10 bandas", 12, false);
         info.setTextColor(Color.rgb(165,165,185));
-        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
-        infoLp.topMargin = dp(4);
-        root.addView(info, infoLp);
+        root.addView(info);
 
         /* Paso72: boton Preajuste (foto 1 y 4) abre la hoja de preajustes. */
         final android.widget.Spinner[] presetRef = new android.widget.Spinner[1];
@@ -102,7 +102,7 @@ public class EqualizerActivity extends Activity {
         presetBtn.setBackground(roundRectBg(Color.rgb(40, 38, 36)));
         TextView moreBtn72 = pill("⋮");
         moreBtn72.setBackground(roundRectBg(Color.rgb(40, 38, 36)));
-        moreBtn72.setOnClickListener(v -> Toast.makeText(this, "Preajustes: toca Preajuste.", Toast.LENGTH_SHORT).show());
+        moreBtn72.setOnClickListener(v -> finish()); /* Paso73: volver estilo foto 1 */
         presetBtn.setOnClickListener(v -> showPresetSheet());
         presetRow.addView(ecuPill, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -110,6 +110,23 @@ public class EqualizerActivity extends Activity {
         presetRow.addView(presetBtn, pbLp);
         presetRow.addView(moreBtn72, new LinearLayout.LayoutParams(dp(48), -2));
         root.addView(presetRow, prLp);
+
+        /* Paso73: botones Tono y Limite (foto 1, izquierda) */
+        LinearLayout toneRow = new LinearLayout(this);
+        toneRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView tonoPill = pill("Tono");
+        tonoPill.setBackground(roundRectBg(Color.rgb(40, 38, 36)));
+        tonoPill.setOnClickListener(v -> Toast.makeText(this, "Tono: usa Graves y Agudos abajo.", Toast.LENGTH_SHORT).show());
+        TextView limitePill = pill("Límite");
+        limitePill.setBackground(roundRectBg(Color.rgb(40, 38, 36)));
+        limitePill.setOnClickListener(v -> Toast.makeText(this, "Límite: baja el Preamp si satura.", Toast.LENGTH_SHORT).show());
+        toneRow.addView(tonoPill, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams limLp = new LinearLayout.LayoutParams(-2, -2);
+        limLp.leftMargin = dp(8);
+        toneRow.addView(limitePill, limLp);
+        LinearLayout.LayoutParams toneLp = new LinearLayout.LayoutParams(-1, -2);
+        toneLp.topMargin = dp(8);
+        root.addView(toneRow, toneLp);
 
         Spinner preset = new Spinner(this);
         preset.setVisibility(View.GONE);
@@ -198,10 +215,56 @@ public class EqualizerActivity extends Activity {
             bands.addView(col, new LinearLayout.LayoutParams(0, -1, 1f));
         }
 
+        /* Paso73: barra de espectro con linea verde (foto 1) */
+        View spectrumBar = new View(this);
+        spectrumBar.setBackground(roundRectBg(Color.rgb(28, 28, 28)));
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(-1, dp(44));
+        sbLp.topMargin = dp(8);
+        root.addView(spectrumBar, sbLp);
+        View greenLine = new View(this);
+        greenLine.setBackgroundColor(Color.rgb(0, 230, 0));
+        root.addView(greenLine, new LinearLayout.LayoutParams(-1, dp(3)));
+
         TextView scale = text("+12 dB                         0 dB                         -12 dB", 11, false);
         scale.setTextColor(Color.rgb(145,145,165));
         scale.setGravity(Gravity.CENTER);
         root.addView(scale);
+
+        /* Paso73: perillas Graves y Agudos (foto 1) - suman a los extremos. */
+        LinearLayout knobRow = new LinearLayout(this);
+        knobRow.setOrientation(LinearLayout.HORIZONTAL);
+        knobRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams knobLp = new LinearLayout.LayoutParams(-1, -2);
+        knobLp.topMargin = dp(14);
+        final android.widget.TextView[] bassVal = new android.widget.TextView[1];
+        final android.widget.TextView[] trebVal = new android.widget.TextView[1];
+        TextView bassName = text("Graves\n0%", 13, true);
+        bassName.setGravity(Gravity.CENTER);
+        knobRow.addView(bassName, new LinearLayout.LayoutParams(0, -2, 1f));
+        View bassKnob = new ToneKnob(this, false);
+        bassKnob.setLayoutParams(new LinearLayout.LayoutParams(dp(72), dp(72)));
+        bassKnob.setOnClickListener(v -> {
+            float cur = getSharedPreferences("ondaradio", MODE_PRIVATE).getFloat("eq_bass", 0f);
+            float nv = cur >= 6f ? -6f : cur + 2f;
+            getSharedPreferences("ondaradio", MODE_PRIVATE).edit().putFloat("eq_bass", nv).apply();
+            applyTone(nv, getSharedPreferences("ondaradio", MODE_PRIVATE).getFloat("eq_treb", 0f));
+            bassName.setText("Graves\n" + Math.round(nv * 10) + "%");
+        });
+        knobRow.addView(bassKnob);
+        TextView trebName = text("Agudos\n0%", 13, true);
+        trebName.setGravity(Gravity.CENTER);
+        knobRow.addView(trebName, new LinearLayout.LayoutParams(0, -2, 1f));
+        View trebKnob = new ToneKnob(this, true);
+        trebKnob.setLayoutParams(new LinearLayout.LayoutParams(dp(72), dp(72)));
+        trebKnob.setOnClickListener(v -> {
+            float cur = getSharedPreferences("ondaradio", MODE_PRIVATE).getFloat("eq_treb", 0f);
+            float nv = cur >= 6f ? -6f : cur + 2f;
+            getSharedPreferences("ondaradio", MODE_PRIVATE).edit().putFloat("eq_treb", nv).apply();
+            applyTone(getSharedPreferences("ondaradio", MODE_PRIVATE).getFloat("eq_bass", 0f), nv);
+            trebName.setText("Agudos\n" + Math.round(nv * 10) + "%");
+        });
+        knobRow.addView(trebKnob);
+        root.addView(knobRow, knobLp);
 
         Button reset = button("Restablecer ecualizador");
         reset.setVisibility(View.GONE); /* Paso72: reset vive en la hoja de preajustes */
@@ -217,6 +280,26 @@ public class EqualizerActivity extends Activity {
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(-1, dp(48));
         resetLp.topMargin = dp(16);
         root.addView(reset, resetLp);
+
+        /* Paso73: mini reproductor inferior (foto 1) */
+        LinearLayout miniBar = new LinearLayout(this);
+        miniBar.setOrientation(LinearLayout.HORIZONTAL);
+        miniBar.setGravity(Gravity.CENTER_VERTICAL);
+        miniBar.setBackground(roundRectBg(Color.rgb(24, 24, 24)));
+        miniBar.setPadding(dp(14), dp(10), dp(14), dp(10));
+        TextView miniTitle = text("OndaRadio", 15, true);
+        miniBar.addView(miniTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView miniPlay = pill("▶");
+        miniPlay.setBackground(roundRectBg(Color.rgb(46, 158, 46)));
+        miniPlay.setOnClickListener(v -> {
+            Intent ti = new Intent(this, PlaybackService.class);
+            ti.setAction(PlaybackService.ACTION_TOGGLE_PLAY);
+            startService(ti);
+        });
+        miniBar.addView(miniPlay, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        LinearLayout.LayoutParams miniLp = new LinearLayout.LayoutParams(-1, -2);
+        miniLp.topMargin = dp(12);
+        root.addView(miniBar, miniLp);
 
         setContentView(root);
         if (Build.VERSION.SDK_INT < 28) {
@@ -313,6 +396,45 @@ public class EqualizerActivity extends Activity {
                 .create();
         holder[0] = dlg;
         dlg.show();
+    }
+
+    private TextView topTab(String icon, String label) { /* Paso73 */
+        TextView t = text(icon + "\n" + label, 13, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(4), dp(8), dp(4), dp(8));
+        t.setClickable(true);
+        return t;
+    }
+
+    private void applyTone(float bass, float treb) { /* Paso73: extremos del EQ */
+        gains[0] = clamp12(gains[0]);
+        gains[1] = clamp12(gains[1] + bass * 0.15f);
+        gains[8] = clamp12(gains[8] + treb * 0.15f);
+        gains[9] = clamp12(gains[9] + treb * 0.2f);
+        syncSlidersFromGains(lastSliders72);
+        refreshGainLabels();
+        if (enabledSwitch != null) sendSettings(enabledSwitch.isChecked());
+    }
+    private float clamp12(float v) { return Math.max(-12f, Math.min(12f, v)); }
+
+    private static class ToneKnob extends View { /* Paso73 */
+        private final boolean treb;
+        ToneKnob(Activity a, boolean treb) { super(a); this.treb = treb; }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float r = Math.min(getWidth(), getHeight()) / 2f - 2f;
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            p.setColor(Color.rgb(40, 40, 40));
+            c.drawCircle(cx, cy, r, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f);
+            p.setColor(Color.rgb(110, 108, 100));
+            c.drawCircle(cx, cy, r, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.WHITE);
+            float ang = treb ? -0.9f : 2.2f;
+            c.drawCircle(cx + (float) Math.cos(ang) * r * 0.55f, cy + (float) Math.sin(ang) * r * 0.55f, 5f, p);
+        }
     }
 
     private TextView sectionLabel(String value) { /* Paso72 */
