@@ -93,7 +93,7 @@ jobs:
       - name: Merge original APK, original split libraries and radio DEX
         run: |
           python3 - <<'PY'
-          import zipfile,sys,hashlib
+          import zipfile,sys,hashlib,copy
           original=zipfile.ZipFile('paso77-base.apk')
           rebuilt=zipfile.ZipFile('rebuilt-manifest.apk')
           split=zipfile.ZipFile('paso77-split.apk')
@@ -116,7 +116,7 @@ jobs:
                   if n.startswith('META-INF/') and n.upper().endswith(('.SF','.RSA','.DSA','.MF')):
                       continue
                   data=manifest if n=='AndroidManifest.xml' else original.read(n)
-                  out.writestr(item,data)
+                  out.writestr(copy.copy(item),data)
               for n,data in libs.items():
                   if n not in names:
                       zi=zipfile.ZipInfo(n); zi.compress_type=zipfile.ZIP_STORED; zi.external_attr=0o755<<16
