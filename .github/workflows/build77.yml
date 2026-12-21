@@ -21,11 +21,10 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0'
       - name: Gradle wrapper generate
         run: |
-          cd app
           gradle wrapper --gradle-version 8.7 --distribution-type bin
+          ls -la
       - name: Build AAR and extract classes.jar
         run: |
-          cd app
           ./gradlew :app:assembleRelease --stacktrace
       - name: Extract dex
         run: |
