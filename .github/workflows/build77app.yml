@@ -77,12 +77,18 @@ jobs:
       - name: Sign with stable release key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set +e
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
-          $BT/zipalign -p -f 4 merged.apk aligned.apk
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias ondaradio --key-pass env:ANDROID_KEYSTORE_PASSWORD --out paso77-final.apk aligned.apk
+          $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG77 zipalign=$?"
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso77-final.apk aligned.apk; ec=$?
+          echo "::error::DIAG77 apksigner exit=$ec"
           $BT/apksigner verify --verbose paso77-final.apk | head -15
+          exit $ec
       - name: Publish Release paso77
         uses: softprops/action-gh-release@v2
         with:
