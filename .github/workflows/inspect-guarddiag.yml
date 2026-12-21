@@ -1,0 +1,47 @@
+name: Inspect Paso91 GuardDiagProvider (isolated)
+on:
+  push:
+    branches:
+      - diag-guard-provider-inspection
+permissions:
+  contents: read
+  actions: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify historical DEX input
+        run: |
+          set -euo pipefail
+          test -s paso77-radio.dex
+          sha256sum paso77-radio.dex
+          file paso77-radio.dex
+      - name: Disassemble DEX without modifying APK sources
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar
+          java -jar /tmp/baksmali.jar disassemble paso77-radio.dex -o /tmp/paso91-smali
+          TARGET=/tmp/paso91-smali/com/ondaradio/radio/GuardDiagProvider.smali
+          test -s "$TARGET"
+          mkdir -p inspection
+          cp "$TARGET" inspection/GuardDiagProvider.smali
+          grep -R -n -E 'ondaradio-log|diagnostic|\.txt|\.log|FileOutputStream|openFileOutput|Environment|filesDir|externalFilesDir|Log\.' /tmp/paso91-smali/com/ondaradio/radio > inspection/provider-references.txt || true
+          grep -n -E '^\.class|^\.super|^\.implements|^\.field|^\.method|^    invoke-|^    const-string|^    move-result|^    return' "$TARGET" > inspection/provider-method-map.txt || true
+          {
+            echo "DEX SHA256:"
+            sha256sum paso77-radio.dex
+            echo
+            echo "Provider source:"
+            cat "$TARGET"
+            echo
+            echo "Radio package files:"
+            find /tmp/paso91-smali/com/ondaradio/radio -maxdepth 1 -type f -name '*.smali' -printf '%f\n' | sort
+          } > inspection/REPORT.txt
+      - name: Upload isolated inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: paso91-guarddiag-inspection
+          path: inspection/
+          if-no-files-found: error
+          retention-days: 7
