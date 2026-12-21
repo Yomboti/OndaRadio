@@ -1,4 +1,4 @@
-name: Build Paso88 Poweramp+Radio bundle (one-time)
+name: Build Paso89 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -49,8 +49,8 @@ jobs:
               t=t.replace('android:label="@7F0800CA" android:icon=', 'android:label="OndaRadio" android:icon=',1) if act.endswith('MainActivity') else t
           t=t.replace('android:label="@7F0800CA"','android:label="OndaRadio"')
           print('identidad82: vending fuera=', 'com.android.vending.splits.required' not in t, '| label OndaRadio=', t.count('android:label="OndaRadio"'))
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000010"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso88"',t,count=1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000011"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso89"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
               t=t.replace('</application>', act+'</application>',1)
@@ -65,14 +65,14 @@ jobs:
           import os
           yp='dec/apktool.yml'
           y=open(yp,encoding='utf-8').read()
-          y2=re.sub(r"versionCode: '[^']*'", "versionCode: '2000010'", y)
-          y2=re.sub(r"versionName: '[^']*'", "versionName: 'paso88'", y2)
+          y2=re.sub(r"versionCode:.*", "versionCode: '2000011'", y)
+          y2=re.sub(r"versionName:.*", "versionName: 'paso89'", y2)
           if y2==y:
-              print('::error::DIAG88 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
-              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000010'\napkFileName:",1)
-              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso88'\napkFileName:",1)
+              print('::error::DIAG89 apktool.yml NO tenia versionCode/Name con comillas simples; contenido:', y[:400])
+              if 'versionCode:' not in y2: y2=y2.replace('apkFileName:', "versionCode: '2000011'\napkFileName:",1)
+              if 'versionName:' not in y2: y2=y2.replace('apkFileName:', "versionName: 'paso89'\napkFileName:",1)
           open(yp,'w',encoding='utf-8').write(y2)
-          print('DIAG88 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
+          print('DIAG89 apktool.yml:', [l.strip() for l in y2.splitlines() if 'version' in l])
           PY
           rm -rf dec/res/values-sw320dp-h659dp-long-highdr-widecg-port-v26
       - name: Rebuild base APK
@@ -84,11 +84,11 @@ jobs:
           import zipfile
           z=zipfile.ZipFile('rebuilt.apk')
           man=z.read('AndroidManifest.xml')
-          # buscar versionCode: apktool escribe el entero en el binario; verificar presencia del string versionName paso88 y que 2000010 aparece como entero LE
+          # buscar versionCode: apktool escribe el entero en el binario; verificar presencia del string versionName paso89 y que 2000011 aparece como entero LE
           import struct
-          has_name=b'p\x00a\x00s\x00o\x008\x007' in man or b'paso88' in man
-          has_code=struct.pack('<I',2000010) in man
-          print('DIAG87 rebuilt manifest: versionName paso88?', has_name, '| versionCode 2000010 presente?', has_code)
+          has_name=b'p\x00a\x00s\x00o\x008\x007' in man or b'paso89' in man
+          has_code=struct.pack('<I',2000011) in man
+          print('DIAG87 rebuilt manifest: versionName paso89?', has_name, '| versionCode 2000011 presente?', has_code)
           PYEOF
       - name: Merge dex radio into rebuilt base (zip quirurgico)
         run: |
@@ -146,15 +146,15 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
           $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG86 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso88-final.apk aligned.apk; ec=$?
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso89-final.apk aligned.apk; ec=$?
           echo "::error::DIAG86 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso88-final.apk | head -15
-          $BT/aapt2 dump badging paso88-final.apk | grep -E "^package:|application-label:|application:" | head -5
+          $BT/apksigner verify --verbose paso89-final.apk | head -15
+          $BT/aapt2 dump badging paso89-final.apk | grep -E "^package:|application-label:|application:" | head -5
           exit $ec
       - name: Publish Release paso86
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso88
-          name: OndaRadio Paso88 (base Poweramp + radio, bundle)
-          body: "Paso88: igual que Paso86 pero verificada pieza por pieza (dex con fragmento de firma y header recalculado, arsc same-length, .so originales alineados a 4096, firma release estable verificada byte a byte, classes2 intacto, classes3 radio sin OkHttp) y con versionCode real 2000010 aplicado en el manifiesto recompilado (en Paso86 apktool conservaba 1039009). Pendiente: prueba fisica en el telefono; el registro nativo de Milk (libpowerampcore.so) es el unico bloqueo conocido y requiere el logcat de la corrida en el equipo."
-          files: paso88-final.apk
+          tag_name: paso89
+          name: OndaRadio Paso89 (base Poweramp + radio, bundle)
+          body: "Paso89: igual que Paso86 pero verificada pieza por pieza (dex con fragmento de firma y header recalculado, arsc same-length, .so originales alineados a 4096, firma release estable verificada byte a byte, classes2 intacto, classes3 radio sin OkHttp) y con versionCode real 2000011 aplicado en el manifiesto recompilado (en Paso86 apktool conservaba 1039009). Pendiente: prueba fisica en el telefono; el registro nativo de Milk (libpowerampcore.so) es el unico bloqueo conocido y requiere el logcat de la corrida en el equipo."
+          files: paso89-final.apk
