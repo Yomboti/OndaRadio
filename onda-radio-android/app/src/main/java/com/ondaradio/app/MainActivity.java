@@ -770,9 +770,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(12), dp(2), dp(12), dp(12));
         bar.setLayoutParams(lp);
-        bar.addView(bottomTab("\uD83D\uDCC1", "Biblioteca", v -> {
-            try { startActivity(new Intent(this, HistoryActivity.class)); }
-            catch (Exception e) { toast("Biblioteca no disponible"); }
+        bar.addView(bottomTab("\uD83D\uDCC1", "Radio", v -> { /* Paso75: sin Biblioteca; abre el escaner de radio (pantalla principal) */
+            if (searchInput != null) {
+                searchInput.requestFocus();
+                ui.post(() -> showKeyboard(searchInput));
+                try { listView.scrollToPosition(0); } catch (Exception ignored) {}
+            }
         }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(bottomTab("\uD83C\uDF9A", "Ecualizador", v -> showEqDialog()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(bottomTab("\uD83D\uDD0D", "Buscar", v -> {
