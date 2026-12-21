@@ -1,4 +1,4 @@
-name: Build Paso82 Poweramp+Radio bundle (one-time)
+name: Build Paso83 Poweramp+Radio bundle (one-time)
 on:
   workflow_dispatch:
 permissions:
@@ -38,7 +38,7 @@ jobs:
           t=t.replace('android:name="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:name="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           t=t.replace('android:sharedUserMaxSdkVersion="32"','',1)
           t=t.replace(' android:requiredSplitTypes="base__abi"','',1)
-          # Paso82: identidad visible OndaRadio (sin tocar codigo/clases/authorities internas)
+          # Paso83: identidad visible OndaRadio (sin tocar codigo/clases/authorities internas)
           t=t.replace('android:permission="com.maxmpz.audioplayer.permission.ACCESS_MILK_PRESETS"','android:permission="com.ondaradio.poweramp.permission.ACCESS_MILK_PRESETS"',1)
           for meta in ['com.android.vending.splits.required','com.android.stamp.source','com.android.stamp.type','com.android.vending.splits','com.android.vending.derived.apk.id']:
               t=re.sub(r'<meta-data android:name="'+re.escape(meta)+r'"[^>]*/>','',t)
@@ -49,8 +49,8 @@ jobs:
               t=t.replace('android:label="@7F0800CA" android:icon=', 'android:label="OndaRadio" android:icon=',1) if act.endswith('MainActivity') else t
           t=t.replace('android:label="@7F0800CA"','android:label="OndaRadio"')
           print('identidad82: vending fuera=', 'com.android.vending.splits.required' not in t, '| label OndaRadio=', t.count('android:label="OndaRadio"'))
-          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000004"',t,count=1)
-          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso82"',t,count=1)
+          t=re.sub(r'android:versionCode="[^"]*"','android:versionCode="2000005"',t,count=1)
+          t=re.sub(r'android:versionName="[^"]*"','android:versionName="paso83"',t,count=1)
           if 'com.ondaradio.radio.RadioScannerActivity' not in t:
               act='<activity android:exported="true" android:label="Radio" android:name="com.ondaradio.radio.RadioScannerActivity" android:theme="@android:style/Theme.Material.NoActionBar"></activity>'
               t=t.replace('</application>', act+'</application>',1)
@@ -74,7 +74,9 @@ jobs:
           import zipfile
           zo=zipfile.ZipFile('paso77-base.apk')
           zn=zipfile.ZipFile('rebuilt.apk')
-          man=zn.read('AndroidManifest.xml')  # Paso82: solo el manifiesto recompilado; arsc original intacto
+          man=zn.read('AndroidManifest.xml')  # Paso83: manifiesto recompilado; arsc original parcheado same-length
+          _arsc=zo.read('resources.arsc').replace('com.maxmpz.audioplayer'.encode('utf-16le'),'com.ondaradio.poweramp'.encode('utf-16le')).replace(b'com.maxmpz.audioplayer',b'com.ondaradio.poweramp')
+          print('arsc parcheado: quedan maxmpz=', _arsc.count(b'com.maxmpz.audioplayer'), 'nuevos=', _arsc.count(b'com.ondaradio.poweramp'))
           radio=open('paso77-radio.dex','rb').read()
           zs=zipfile.ZipFile('paso77-split.apk')
           split_libs={n:zs.read(n) for n in zs.namelist() if n.startswith('lib/')}
@@ -86,7 +88,7 @@ jobs:
               n=item.filename
               if n.startswith('META-INF/') and (n.endswith('.SF') or n.endswith('.RSA') or n.endswith('.MF')) and ('BNDLTOOL' in n or n=='META-INF/MANIFEST.MF'):
                   continue
-              data = man if n=='AndroidManifest.xml' else zo.read(n)
+              data = man if n=='AndroidManifest.xml' else (_arsc if n=='resources.arsc' else zo.read(n))
               zi=zipfile.ZipInfo(n, date_time=item.date_time)
               zi.compress_type=item.compress_type; zi.external_attr=item.external_attr; zi.create_system=item.create_system
               out.writestr(zi,data)
@@ -105,16 +107,16 @@ jobs:
           set +e
           echo "$KEYSTORE_B64" | base64 -d > /tmp/or.p12
           BT=$ANDROID_HOME/build-tools/35.0.0
-          $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG82 zipalign=$?"
-          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso82-final.apk aligned.apk; ec=$?
-          echo "::error::DIAG82 apksigner exit=$ec"
-          $BT/apksigner verify --verbose paso82-final.apk | head -15
-          $BT/aapt2 dump badging paso82-final.apk | grep -E "^package:|application-label:|application:" | head -5
+          $BT/zipalign -p -f 4 merged.apk aligned.apk; echo "::error::DIAG83 zipalign=$?"
+          $BT/apksigner sign --ks /tmp/or.p12 --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD --out paso83-final.apk aligned.apk; ec=$?
+          echo "::error::DIAG83 apksigner exit=$ec"
+          $BT/apksigner verify --verbose paso83-final.apk | head -15
+          $BT/aapt2 dump badging paso83-final.apk | grep -E "^package:|application-label:|application:" | head -5
           exit $ec
-      - name: Publish Release paso82
+      - name: Publish Release paso83
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paso82
+          tag_name: paso83
           name: OndaRadio Paso 81 (base Poweramp + radio, bundle)
-          body: "Paso82: identidad visible cambiada a OndaRadio (paquete com.ondaradio.poweramp, permiso propio renombrado en permiso y provider, metadatos vending/stamp/derived eliminados, nombre visible OndaRadio en launcher, firma estable, version interna 2000004); radio sin OkHttp (26 paises, solo musica, selector Auto/192+/128/96/64/48/32) como classes3.dex; GuardDiagProvider activo; libs arm64 incrustadas; resources.arsc original intacto; clases/authorities/acciones internas de Poweramp no tocadas."
-          files: paso82-final.apk
+          body: "Paso83: igual que Paso82 mas parche same-length del nombre de paquete dentro de resources.arsc (com.maxmpz.audioplayer->com.ondaradio.poweramp, UTF-16/UTF-8, sin recompilar recursos) para que la busqueda de temas por nombre de paquete encuentre los recursos; manifiesto con identidad OndaRadio y metadatos Play fuera; permiso propio renombrado; firma estable; version interna 2000005; radio como classes3.dex; GuardDiagProvider activo."
+          files: paso83-final.apk
