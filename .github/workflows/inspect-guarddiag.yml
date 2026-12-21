@@ -82,6 +82,36 @@ jobs:
             echo "=== Split native libraries ==="
             grep -E 'lib/arm64-v8a/.*\\.so' inspection/milk-jni/split-files.txt || true
           } > inspection/milk-jni/REPORT.txt
+      - name: Trace native JNI_OnLoad and plugin package initialization
+        run: |
+          set -euo pipefail
+          mkdir -p inspection/milk-jni/deep
+          sudo apt-get update -qq
+          sudo apt-get install -y llvm
+          LIB=/tmp/milk-libs/libpowerampcore.so
+          test -s "$LIB"
+          {
+            echo "=== ELF headers and load segments ==="
+            readelf -hW "$LIB"
+            readelf -lW "$LIB"
+            echo "=== Dynamic symbols and relocations ==="
+            readelf -Ws "$LIB"
+            readelf -rW "$LIB"
+          } > inspection/milk-jni/deep/elf-layout-symbols-relocations.txt
+          llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn --disassemble-symbols=JNI_OnLoad "$LIB" > inspection/milk-jni/deep/JNI_OnLoad.asm
+          llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn "$LIB" > inspection/milk-jni/deep/full-disassembly.asm
+          strings -a -t x "$LIB" | grep -i -E 'com\\.maxmpz\\.audioplayer|com/maxmpz/audioplayer|com/maxmpz/milk|MilkLoader|native_create|internal_plugininterface_set_package|milk_module_init|RegisterNatives|registerNatives' > inspection/milk-jni/deep/interesting-strings-offsets.txt || true
+          {
+            echo "=== JNI_OnLoad disassembly ==="
+            cat inspection/milk-jni/deep/JNI_OnLoad.asm
+            echo
+            echo "=== Relevant strings and file offsets ==="
+            cat inspection/milk-jni/deep/interesting-strings-offsets.txt
+            echo
+            echo "=== Candidate references in disassembly ==="
+            grep -n -i -E 'JNI_OnLoad|internal_plugininterface_set_package|milk_module_init|milk_nativeutils_init|MilkLoader|native_create|RegisterNatives|com.maxmpz.audioplayer' inspection/milk-jni/deep/full-disassembly.asm | head -500 || true
+          } > inspection/milk-jni/deep/TRACE-REPORT.txt
+          test -s inspection/milk-jni/deep/JNI_OnLoad.asm
       - name: Upload Milk JNI inspection
         uses: actions/upload-artifact@v4
         with:
