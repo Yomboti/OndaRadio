@@ -22,7 +22,6 @@ jobs:
           ./gradlew :app:testDebugUnitTest --stacktrace > /tmp/t.log 2>&1
           EC=$?
           python3 - <<'PY'
-          import re
           lines=open('/tmp/t.log',encoding='utf-8',errors='replace').read().splitlines()
           def emit(tag,s):
               s=s.replace(':',' ').replace('%',' ').strip()[:450]
