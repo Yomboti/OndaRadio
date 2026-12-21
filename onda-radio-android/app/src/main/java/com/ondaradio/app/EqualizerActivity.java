@@ -170,7 +170,7 @@ public class EqualizerActivity extends Activity {
             getSharedPreferences("ondaradio", MODE_PRIVATE).edit().putFloat("eq_preamp", pv).apply();
             if (enabledSwitch != null) sendSettings(enabledSwitch.isChecked()); /* Paso72: aplica el volumen al momento */
         });
-        preCol.addView(preSlider, new LinearLayout.LayoutParams(dp(40), 0, 1f));
+        preCol.addView(preSlider, new LinearLayout.LayoutParams(dp(48), 0, 1f)); /* Paso74 */
         TextView preName = text("Preamp", 12, true);
         preName.setGravity(Gravity.CENTER);
         android.widget.TextView preVal = text(String.format(java.util.Locale.US, "%.1f", savedPre), 11, false);
@@ -178,7 +178,7 @@ public class EqualizerActivity extends Activity {
         preLabel[0] = preVal;
         preCol.addView(preName, new LinearLayout.LayoutParams(-1, dp(22)));
         preCol.addView(preVal, new LinearLayout.LayoutParams(-1, dp(22)));
-        bandsRow.addView(preCol, new LinearLayout.LayoutParams(dp(56), -1));
+        bandsRow.addView(preCol, new LinearLayout.LayoutParams(dp(64), -1)); /* Paso74: preamp_knob_width 60 */
 
         LinearLayout bands = new LinearLayout(this);
         bands.setOrientation(LinearLayout.HORIZONTAL);
@@ -242,7 +242,7 @@ public class EqualizerActivity extends Activity {
         bassName.setGravity(Gravity.CENTER);
         knobRow.addView(bassName, new LinearLayout.LayoutParams(0, -2, 1f));
         View bassKnob = new ToneKnob(this, false);
-        bassKnob.setLayoutParams(new LinearLayout.LayoutParams(dp(72), dp(72)));
+        bassKnob.setLayoutParams(new LinearLayout.LayoutParams(dp(120), dp(120))); /* Paso74 */
         bassKnob.setOnClickListener(v -> {
             float cur = getSharedPreferences("ondaradio", MODE_PRIVATE).getFloat("eq_bass", 0f);
             float nv = cur >= 6f ? -6f : cur + 2f;
@@ -255,7 +255,7 @@ public class EqualizerActivity extends Activity {
         trebName.setGravity(Gravity.CENTER);
         knobRow.addView(trebName, new LinearLayout.LayoutParams(0, -2, 1f));
         View trebKnob = new ToneKnob(this, true);
-        trebKnob.setLayoutParams(new LinearLayout.LayoutParams(dp(72), dp(72)));
+        trebKnob.setLayoutParams(new LinearLayout.LayoutParams(dp(120), dp(120))); /* Paso74 */
         trebKnob.setOnClickListener(v -> {
             float cur = getSharedPreferences("ondaradio", MODE_PRIVATE).getFloat("eq_treb", 0f);
             float nv = cur >= 6f ? -6f : cur + 2f;
@@ -570,20 +570,19 @@ public class EqualizerActivity extends Activity {
             paint.setColor(Color.rgb(0, 230, 0));
             if (y < mid) c.drawLine(cx, y, cx, mid, paint); /* Paso72 fix */
             else if (y > mid) c.drawLine(cx, mid, cx, y, paint); /* Paso72 fix */
-            float hw = getWidth() * 0.34f, hh = dp(26);
+            float hw = dp(12), hh = dp(24); /* Paso74: EqLinearKnob_thumb 24x48 (Poweramp) */
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.rgb(46, 46, 46));
             android.graphics.RectF thumb = new android.graphics.RectF(cx - hw, y - hh, cx + hw, y + hh);
-            c.drawRoundRect(thumb, hardwareRadius(), hardwareRadius(), paint);
+            c.drawRoundRect(thumb, dp(16), dp(16), paint); /* Paso74: knob_thumb_radius 16 */
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(1.5f));
             paint.setColor(Color.rgb(120, 118, 112));
-            c.drawRoundRect(thumb, hardwareRadius(), hardwareRadius(), paint);
+            c.drawRoundRect(thumb, dp(16), dp(16), paint); /* Paso74 */
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.rgb(225, 220, 205));
             c.drawRect(cx - dp(7), y - dp(1.5f), cx + dp(7), y + dp(1.5f), paint);
         }
-        private float hardwareRadius() { return (getWidth() * 0.34f); }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE

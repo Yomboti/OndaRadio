@@ -201,6 +201,10 @@ public class MainActivity extends Activity {
         public void onSongChanged(String title) {
             ui.post(() -> applySongTitle(title));
         }
+
+        @Override public void onNavStation(int dir) { /* Paso74: desde la notificacion */
+            ui.post(() -> playPrevNext(dir));
+        }
     };
 
     /* Paso60: salto desde Historial/GUardadas (mismo contrato que web-release) */
@@ -441,7 +445,12 @@ public class MainActivity extends Activity {
         miniBar = buildMiniBar();
         root.addView(miniBar);
 
+        /* Paso74: barra inferior Poweramp (Biblioteca/Ecualizador/Buscar/Ajustes) */
+        LinearLayout bottomBar = buildBottomBar();
+        root.addView(bottomBar);
+
         TextView footer = new TextView(this);
+        footer.setVisibility(View.GONE); /* Paso74: reemplazado por barra inferior */
         footer.setText("Emisoras: Radio Browser · Carátulas: iTunes/Deezer");
         footer.setTextColor(Color.rgb(120, 120, 140));
         footer.setTextSize(11);
@@ -673,6 +682,10 @@ public class MainActivity extends Activity {
         actionsRow.addView(morePill);
         col.addView(actionsRow);
 
+        TextView setPill = makeChip("⚙ Ajustes", false); /* Paso74 estilo Poweramp */
+        setPill.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        actionsRow.addView(setPill);
+
         TextView diagPill = makeChip("🩺 Diagnóstico · Compartir log", false);
         diagPill.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         LinearLayout diagRow = new LinearLayout(this);
@@ -747,12 +760,56 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* Paso74: barra inferior estilo Poweramp */
+    private LinearLayout buildBottomBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackground(roundRect(Color.rgb(24, 24, 28), 18));
+        bar.setPadding(dp(8), dp(8), dp(8), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(12), dp(2), dp(12), dp(12));
+        bar.setLayoutParams(lp);
+        bar.addView(bottomTab("\uD83D\uDCC1", "Biblioteca", v -> {
+            try { startActivity(new Intent(this, HistoryActivity.class)); }
+            catch (Exception e) { toast("Biblioteca no disponible"); }
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(bottomTab("\uD83C\uDF9A", "Ecualizador", v -> showEqDialog()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(bottomTab("\uD83D\uDD0D", "Buscar", v -> {
+            if (searchInput != null) { searchInput.requestFocus(); ui.post(() -> showKeyboard(searchInput)); }
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(bottomTab("\u2699", "Ajustes", v -> startActivity(new Intent(this, SettingsActivity.class))), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return bar;
+    }
+
+    private LinearLayout bottomTab(String icon, String label, View.OnClickListener l) { /* Paso74 */
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView ic = new TextView(this);
+        ic.setText(icon); ic.setTextSize(22); ic.setGravity(Gravity.CENTER);
+        col.addView(ic);
+        TextView lb = new TextView(this);
+        lb.setText(label); lb.setTextSize(11); lb.setTextColor(Color.rgb(200, 200, 220)); lb.setGravity(Gravity.CENTER);
+        col.addView(lb);
+        col.setClickable(true);
+        col.setOnClickListener(l);
+        return col;
+    }
+
+    private void showKeyboard(View v) { /* Paso74 */
+        try {
+            android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if (imm != null && v != null) imm.showSoftInput(v, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        } catch (Exception ignored) {}
+    }
+
     private LinearLayout buildMiniBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(12), dp(8), dp(12), dp(8));
-        bar.setBackground(roundRect(Color.rgb(30, 27, 48), 18));
+        bar.setBackground(roundRect(Color.rgb(30, 27, 48), 12)); /* Paso74: corners_miniplayer_aa 12 */
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(12), dp(6), dp(12), dp(6));
         bar.setLayoutParams(lp);
@@ -760,7 +817,7 @@ public class MainActivity extends Activity {
         miniArtView = new ImageView(this);
         miniArtView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         miniArtView.setBackgroundColor(Color.rgb(45, 42, 62));
-        LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(dp(48), dp(48)); /* Paso74 */
         artLp.setMargins(0, 0, dp(10), 0);
         miniArtView.setLayoutParams(artLp);
         bar.addView(miniArtView);

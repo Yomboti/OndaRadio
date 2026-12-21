@@ -61,6 +61,8 @@ public class PlaybackService extends MediaSessionService {
     /* Paso67: reproductor persistente tipo Poweramp (notificacion con controles) */
     public static final String ACTION_TOGGLE_PLAY = "com.ondaradio.app.TOGGLE_PLAY";
     public static final String ACTION_STOP_PLAYBACK = "com.ondaradio.app.STOP_PLAYBACK";
+    public static final String ACTION_PREV_STATION = "com.ondaradio.app.PREV_STATION"; /* Paso74 */
+    public static final String ACTION_NEXT_STATION = "com.ondaradio.app.NEXT_STATION"; /* Paso74 */
     private static final int NOTIF_ID = 1001; /* Paso67 */
 
     /** Binder local: permite enlazar la Activity y recibir callbacks reales. */
@@ -79,6 +81,7 @@ public class PlaybackService extends MediaSessionService {
         void onStateChanged(boolean playing, String title);
         void onError(String message);
         void onSongChanged(String title);
+        default void onNavStation(int dir) {} /* Paso74 */
     }
 
     private MediaSession session;
@@ -331,6 +334,10 @@ public class PlaybackService extends MediaSessionService {
             } else if (ACTION_TOGGLE_PLAY.equals(action)) { /* Paso67 */
                 if (player != null) { if (player.isPlaying()) player.setPlayWhenReady(false); else player.setPlayWhenReady(true); }
                 refreshNotification(); /* Paso67 */
+            } else if (ACTION_PREV_STATION.equals(action)) { /* Paso74 */
+                if (callback != null) callback.onNavStation(-1);
+            } else if (ACTION_NEXT_STATION.equals(action)) { /* Paso74 */
+                if (callback != null) callback.onNavStation(1);
             } else if (ACTION_STOP_PLAYBACK.equals(action)) { /* Paso67 */
                 if (player != null) { player.setPlayWhenReady(false); player.stop(); }
                 stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE); /* Paso67 */
@@ -535,6 +542,17 @@ public class PlaybackService extends MediaSessionService {
         startForegroundNotification(currentStation); /* Paso61 */
     }
 
+    private Bitmap scaleArtwork(Bitmap src) { /* Paso74: max 320dp como Poweramp (compat_notification_large_icon) */
+        if (src == null) return null;
+        try {
+            float d = getResources().getDisplayMetrics().density;
+            int maxPx = (int) (320 * d);
+            if (src.getWidth() <= maxPx && src.getHeight() <= maxPx) return src;
+            float s = Math.min((float) maxPx / Math.max(1, src.getWidth()), (float) maxPx / Math.max(1, src.getHeight()));
+            return Bitmap.createScaledBitmap(src, Math.max(1, (int) (src.getWidth() * s)), Math.max(1, (int) (src.getHeight() * s)), true);
+        } catch (Exception ignored) { return src; }
+    }
+
     private void startForegroundNotification(Station station) {
         /* Paso67: reproductor persistente estilo Poweramp (caratula + titulo +
            artista + botones Play/Pause y Stop); la MediaSession alimenta los
@@ -559,9 +577,14 @@ public class PlaybackService extends MediaSessionService {
         String sub = (lastMetaSubtitle != null && !lastMetaSubtitle.isEmpty()) ? lastMetaSubtitle : "En vivo · OndaRadio";
         Bitmap art;
         synchronized (artworkLock) { art = lastArtwork; }
+        /* Paso74: notificacion estilo reproductor Poweramp (caratula grande 320dp max real, 4 acciones) */
+        Intent prev = new Intent(this, PlaybackService.class).setAction(ACTION_PREV_STATION);
+        PendingIntent piPrev = PendingIntent.getService(this, 3, prev, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent next = new Intent(this, PlaybackService.class).setAction(ACTION_NEXT_STATION);
+        PendingIntent piNext = PendingIntent.getService(this, 4, next, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder nb = new NotificationCompat.Builder(this, "playback")
                 .setSmallIcon(android.R.drawable.ic_media_play)
-                .setLargeIcon(art)
+                .setLargeIcon(scaleArtwork(art)) /* Paso74 */
                 .setContentTitle(title)
                 .setContentText(sub)
                 .setSubText("OndaRadio")
@@ -571,8 +594,10 @@ public class PlaybackService extends MediaSessionService {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setShowWhen(false)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .addAction(android.R.drawable.ic_media_previous, "Anterior", piPrev)
                 .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                         playing ? "Pausar" : "Reproducir", piToggle)
+                .addAction(android.R.drawable.ic_media_next, "Siguiente", piNext)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", piStop);
         /* Paso68b: el MediaStyle de Poweramp NO compila en Media3 1.4.1
            (getSessionCompat no es publico y el Token legacy no convierte,
