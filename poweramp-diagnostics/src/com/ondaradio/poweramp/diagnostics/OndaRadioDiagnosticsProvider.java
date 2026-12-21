@@ -1,0 +1,120 @@
+package com.ondaradio.poweramp.diagnostics;
+
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Process;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Early-start diagnostic recorder for OndaRadio's Poweramp-based APK.
+ * It records only this app's own lifecycle and fatal exceptions; it does not
+ * depend on privileged/global Logcat access and never suppresses other threads.
+ */
+public final class OndaRadioDiagnosticsProvider extends ContentProvider {
+    private static final Object LOCK = new Object();
+    private static File logFile;
+    private static Thread.UncaughtExceptionHandler previousHandler;
+
+    @Override public boolean onCreate() {
+        try {
+            if (getContext() == null) return true;
+            File dir = new File(getContext().getFilesDir(), "ondaradio-diagnostics");
+            if (!dir.exists() && !dir.mkdirs()) return true;
+            logFile = new File(dir, "OndaRadio_diagnostico.txt");
+            previousHandler = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+                writeFatal(thread, error);
+                if (previousHandler != null) {
+                    previousHandler.uncaughtException(thread, error);
+                } else {
+                    Process.killProcess(Process.myPid());
+                    System.exit(10);
+                }
+            });
+            append("START", "package=" + getContext().getPackageName()
+                    + " model=" + Build.MODEL + " sdk=" + Build.VERSION.SDK_INT
+                    + " pid=" + Process.myPid());
+            recordPreviousExits();
+        } catch (Throwable ignored) {
+            // Diagnostics must never prevent Poweramp from starting.
+        }
+        return true;
+    }
+
+    private static String timestamp() {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date());
+    }
+
+    private static void append(String type, String detail) {
+        File target = logFile;
+        if (target == null) return;
+        String line = timestamp() + " | " + type + " | "
+                + (detail == null ? "" : detail.replace('\r', ' ').replace('\n', ' '))
+                + "\n";
+        synchronized (LOCK) {
+            try (FileOutputStream out = new FileOutputStream(target, true)) {
+                out.write(line.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private static void writeFatal(Thread thread, Throwable error) {
+        File target = logFile;
+        if (target == null) return;
+        StringWriter sw = new StringWriter();
+        if (error != null) error.printStackTrace(new PrintWriter(sw));
+        String detail = "thread=" + (thread == null ? "unknown" : thread.getName())
+                + "\n" + sw;
+        synchronized (LOCK) {
+            try (FileOutputStream out = new FileOutputStream(target, true)) {
+                out.write((timestamp() + " | FATAL | " + detail + "\n")
+                        .getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getFD().sync();
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private void recordPreviousExits() {
+        if (Build.VERSION.SDK_INT < 30 || getContext() == null) return;
+        try {
+            ActivityManager am = (ActivityManager) getContext()
+                    .getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            if (am == null) return;
+            List<ApplicationExitInfo> exits =
+                    am.getHistoricalProcessExitReasons(getContext().getPackageName(), 0, 5);
+            if (exits == null) return;
+            for (ApplicationExitInfo info : exits) {
+                if (info != null) append("PREVIOUS_EXIT",
+                        "reason=" + info.getReason() + " status=" + info.getStatus()
+                                + " time=" + info.getTimestamp()
+                                + " description=" + info.getDescription());
+            }
+        } catch (Throwable error) {
+            append("EXIT_HISTORY_ERROR", error.toString());
+        }
+    }
+
+    @Override public Cursor query(Uri uri, String[] projection, String selection,
+                                  String[] selectionArgs, String sortOrder) { return null; }
+    @Override public String getType(Uri uri) { return null; }
+    @Override public Uri insert(Uri uri, ContentValues values) { return null; }
+    @Override public int delete(Uri uri, String selection, String[] selectionArgs) { return 0; }
+    @Override public int update(Uri uri, ContentValues values, String selection,
+                                String[] selectionArgs) { return 0; }
+}
