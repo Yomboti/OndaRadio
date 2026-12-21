@@ -136,6 +136,10 @@ jobs:
                       out.write(line+"\\n")
           PY
           llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn --start-address=0x307fa0 --stop-address=0x3081dc "$LIB" > inspection/milk-jni/deep/plugin-init-calls.asm
+          # JNI_OnLoad -> L750 -> L179: this range performs FindClass for
+          # com/maxmpz/milk/MilkLoader and calls JNIEnv RegisterNatives (slot 0x6b8).
+          llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn --start-address=0x12eda8 --stop-address=0x12ee58 "$LIB" > inspection/milk-jni/deep/milk-init-dispatch.asm
+          llvm-objdump -d --demangle --symbolize-operands --no-show-raw-insn --start-address=0x129084 --stop-address=0x129180 "$LIB" > inspection/milk-jni/deep/milkloader-register-natives.asm
           strings -a -t x "$LIB" | grep -i -E 'com\\.maxmpz\\.audioplayer|com/maxmpz/audioplayer|com/maxmpz/milk|MilkLoader|native_create|internal_plugininterface_set_package|milk_module_init|RegisterNatives|registerNatives' > inspection/milk-jni/deep/interesting-strings-offsets.txt || true
           {
             echo "=== JNI_OnLoad disassembly ==="
@@ -150,6 +154,12 @@ jobs:
             echo "=== Related plugin initialization callsites ==="
             cat inspection/milk-jni/deep/plugin-init-calls.asm
             echo
+            echo "=== JNI_OnLoad Milk initialization dispatch ==="
+            cat inspection/milk-jni/deep/milk-init-dispatch.asm
+            echo
+            echo "=== MilkLoader FindClass and RegisterNatives path ==="
+            cat inspection/milk-jni/deep/milkloader-register-natives.asm
+            echo
             echo "=== Candidate references in disassembly ==="
             grep -n -i -E 'JNI_OnLoad|internal_plugininterface_set_package|milk_module_init|milk_nativeutils_init|MilkLoader|native_create|RegisterNatives|com.maxmpz.audioplayer' inspection/milk-jni/deep/full-disassembly.asm | head -500 || true
           } > inspection/milk-jni/deep/TRACE-REPORT.txt
@@ -157,6 +167,7 @@ jobs:
           grep -q 'internal_plugininterface_set_package' inspection/milk-jni/deep/JNI_OnLoad.asm
           grep -q 'com.maxmpz.audioplayer' inspection/milk-jni/deep/plugin-package-string.txt
           test -s inspection/milk-jni/deep/plugin-init-calls.asm
+          grep -q 'RegisterNatives' inspection/milk-jni/deep/TRACE-REPORT.txt || grep -q '#0x6b8' inspection/milk-jni/deep/milkloader-register-natives.asm
       - name: Upload Milk JNI inspection
         uses: actions/upload-artifact@v4
         with:
