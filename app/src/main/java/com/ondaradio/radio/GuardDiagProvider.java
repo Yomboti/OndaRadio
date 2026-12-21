@@ -88,5 +88,5 @@ public class GuardDiagProvider extends ContentProvider {
     @Override public String getType(Uri u) { return null; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String[] p, String[] a) { return 0; }
-    @Override public int update(Uri u, ContentValues v, String[] p, String[] a) { return 0; }
+    public int update(Uri u, ContentValues v, String[] p, String[] a) { return 0; }
 }
