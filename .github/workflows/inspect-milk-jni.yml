@@ -1,0 +1,59 @@
+name: Inspect original Milk JNI linkage
+on:
+  push:
+    branches:
+      - diag-guard-provider-inspection
+    paths:
+      - ".github/workflows/inspect-milk-jni.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip binutils
+          mvn -q dependency:get -Dartifact=org.smali:baksmali:2.5.2
+      - name: Disassemble original Poweramp DEX and inspect native libraries
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/smali /tmp/native inspection
+          mvn -q dependency:get -Dartifact=org.smali:baksmali:2.5.2
+          CP="$(find "$HOME/.m2/repository" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')"
+          unzip -p paso77-base.apk classes.dex > /tmp/classes.dex
+          java -cp "$CP" org.jf.baksmali.Main disassemble /tmp/classes.dex -o /tmp/smali
+          TARGET=/tmp/smali/com/maxmpz/milk/MilkLoader.smali
+          test -s "$TARGET"
+          cp "$TARGET" inspection/MilkLoader.smali
+          grep -n -A8 -B4 -E 'native_create|native_release|\.method.*native' "$TARGET" > inspection/MilkLoader-native-methods.txt || true
+          unzip -l paso77-base.apk > inspection/base-contents.txt
+          unzip -l paso77-split.apk > inspection/split-contents.txt
+          unzip -p paso77-split.apk 'lib/arm64-v8a/*.so' > /dev/null || true
+          mkdir -p /tmp/libs
+          unzip -j paso77-split.apk 'lib/arm64-v8a/*.so' -d /tmp/libs
+          for f in /tmp/libs/*.so; do
+            b=$(basename "$f")
+            {
+              echo "===== $b ====="
+              readelf -Ws "$f" | grep -E 'JNI_OnLoad|MilkLoader|native_create|RegisterNatives' || true
+              strings -a "$f" | grep -i -E 'MilkLoader|native_create|native_release|milk' | head -250 || true
+            } >> inspection/native-symbols-and-strings.txt
+          done
+          echo "===== DEX declaration =====" >> inspection/REPORT.txt
+          cat inspection/MilkLoader-native-methods.txt >> inspection/REPORT.txt
+          echo "===== ELF symbols and strings =====" >> inspection/REPORT.txt
+          cat inspection/native-symbols-and-strings.txt >> inspection/REPORT.txt
+          echo "===== Base native entries =====" >> inspection/REPORT.txt
+          grep -E 'lib/arm64-v8a/.*\\.so' inspection/base-contents.txt >> inspection/REPORT.txt || true
+          echo "===== Split native entries =====" >> inspection/REPORT.txt
+          grep -E 'lib/arm64-v8a/.*\\.so' inspection/split-contents.txt >> inspection/REPORT.txt || true
+      - name: Upload JNI inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-milk-jni-inspection
+          path: inspection/
+          if-no-files-found: error
+          retention-days: 7
