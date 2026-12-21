@@ -84,13 +84,12 @@ jobs:
           _frag=bytes.fromhex('820265a00302010202145aa30724c8c62942518a25cdf518ab272ec141a8300d06092a864886f70d01010b0500304d311a301806035504030c114f6e6461526164696f2052656c6561736531223020060355040a0c19596f7362616e69732042')
           assert len(_frag)==96
           _dex[_base+8:_base+8+96]=_frag
-          _dex=bytes(_dex)
-          print('dex firma parcheado len ok', len(_dex)==len(zo.read('classes.dex')))
           # Paso85: recalcular firma SHA1 y checksum Adler32 del dex (Android rechaza dex con checksum viejo)
           import hashlib, zlib as _zl, struct as _st
           _dex[12:32]=hashlib.sha1(bytes(_dex[32:])).digest()
           _st.pack_into('<I', _dex, 8, _zl.adler32(bytes(_dex[12:])) & 0xffffffff)
           _dex=bytes(_dex)
+          print('dex firma parcheado len ok', len(_dex)==len(zo.read('classes.dex')))
           print('dex header recalculado ok')
           zs=zipfile.ZipFile('paso77-split.apk')
           split_libs={n:zs.read(n) for n in zs.namelist() if n.startswith('lib/')}
