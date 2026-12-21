@@ -1,6 +1,8 @@
 package com.ondaradio.poweramp.diagnostics;
 
-import android.app.Activity;\nimport android.app.ActivityManager;\nimport android.app.Application;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Application;
 import android.app.ApplicationExitInfo;
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -10,7 +12,10 @@ import android.os.Environment;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Process;\nimport android.os.Bundle;\nimport android.content.ComponentCallbacks2;\nimport android.content.res.Configuration;
+import android.os.Process;
+import android.os.Bundle;
+import android.content.ComponentCallbacks2;
+import android.content.res.Configuration;
 
 import java.io.File;
 import java.io.FileOutputStream;
