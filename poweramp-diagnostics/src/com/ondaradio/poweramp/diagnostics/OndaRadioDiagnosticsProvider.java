@@ -65,6 +65,8 @@ public final class OndaRadioDiagnosticsProvider extends ContentProvider {
                 }
             });
             append("START", "package=" + getContext().getPackageName()
+                    + " appClass=" + getContext().getApplicationContext().getClass().getName()
+                    + " classLoader=" + getContext().getClassLoader()
                     + " model=" + Build.MODEL + " sdk=" + Build.VERSION.SDK_INT
                     + " pid=" + Process.myPid());
             recordPreviousExits();
