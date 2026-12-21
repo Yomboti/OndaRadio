@@ -96,3 +96,14 @@ The diagnostic provider was therefore extended to record the mapped native-libra
 
 This check does not claim that a mapped library necessarily completed `JNI_OnLoad`; it only distinguishes whether the process has the library mapped at the observation point.
 
+### Control-flow confirmation
+
+Inspection of the full `BaseApplication` method confirms the continuation behavior:
+
+- The native initialization state is set to `1` before the two library loads.
+- If loading throws, the catch block logs `SoLoader: Failed to load native lib` and sets the state field `qh0.x` to `-1`.
+- The local success flag remains false, so Poweramp skips `BaseApplication.с()` and the following VM initialization assignments.
+- It nevertheless continues into widget/state-bus setup and returns from the application initialization method.
+
+Therefore, a native-library initialization failure can be swallowed at this layer and surface later in Milk as a missing JNI implementation. This is now a source-level confirmed failure path; what remains unknown is whether the user's actual process took it. The first-Activity native-library map record is designed to distinguish that path on-device.
+
